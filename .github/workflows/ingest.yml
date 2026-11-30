@@ -8,7 +8,6 @@
 # (by hand only), one publish job: ingest/<year>/<ST>-<sha>.json.gz, then ingest/current.json LAST (publish.mjs KIND=ingest, inside the
 # dataset's lock), then the Roads build is started with force, so the tiles carry it the same hour. A failed state keeps its live file;
 # the others still publish.
-# TEMPORARY: the push trigger below dry-runs every state on the branch (publishing off, no secrets used). Remove it before merging.
 #
 # Secrets (only on the publish job): R2_S3_ENDPOINT, R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (Object Read & Write, public tiles bucket only),
 # CLOUDFLARE_PURGE_TOKEN.
@@ -16,8 +15,6 @@
 name: Ingest
 
 on:
-  push:
-    branches: [ingest-everything-1130]  # TEMPORARY dry run; remove before merge
   workflow_dispatch:
     inputs:
       publish:
