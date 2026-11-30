@@ -251,17 +251,21 @@ test('ingest: each source sample goes to its nearest way only; a parking aisle n
   const r = conflate('LA', [-92, 31], `osm = [(1, {'highway': 'primary', 'name': 'Old Spanish Trail'}, line((0, 0), (1000, 0))),
        (2, {'highway': 'service', 'service': 'parking_aisle'}, line((300, 15), (700, 15))),             # 15 m beside US 90
        (3, {'highway': 'residential', 'name': 'Oak Street'}, line((0, 300), (600, 300))),
-       (4, {'highway': 'residential', 'name': 'Whiteville Road'}, line((0, 600), (600, 600)))]          # TIGER calls it Cabot Rd
+       (4, {'highway': 'residential', 'name': 'Whiteville Road'}, line((0, 600), (600, 600))),          # TIGER calls it Cabot Rd
+       (5, {'highway': 'residential', 'name': 'Young Road'}, line((0, 900), (600, 900)))]
 t = lambda i, name, pts, refs=[]: {'src': 'tiger', 'srcId': i, 'mtfcc': 'S1400', 'names': [name], 'refs': refs, 'coords': pts}
 src = [{'src': 'dot', 'srcId': 'us90', 'names': [], 'refs': ['US 90'], 'coords': line((0, 2), (1000, 2))},
        t('oak', 'Oak St', line((0, 302), (600, 302))),     # TIGER's own Oak St on it
        t('elm', 'Elm St', line((0, 318), (600, 318))),     # Elm St drawn a block off, 18 m beside Oak Street
-       t('cabot', 'Cabot Rd', line((0, 603), (600, 603)))]`);
+       t('cabot', 'Cabot Rd', line((0, 603), (600, 603))),
+       t('young', 'Young Rd', line((0, 902), (600, 902))),          # TIGER's two names for one road, on the same vertices
+       t('pr174', 'Parish Rd 174', line((0, 902), (600, 902)), ['PR 174'])]`);
   const by = Object.fromEntries(r.ways.map((e) => [e.way, e]));
   assert.deepEqual(by[1].refs, ['US 90']);
   assert.equal(by[2], undefined); // the aisle is nearer to nothing: the US 90 samples went to US 90's own way
   assert.equal(by[3], undefined); // TIGER confirms Oak Street there: Elm St is another street drawn off
   assert.deepEqual(by[4].names, ['Cabot Rd']); // no TIGER Whiteville there: Cabot Rd is this road's name too
+  assert.deepEqual([by[5].names, by[5].refs], [['Parish Rd 174'], ['PR 174']]); // an alternate name on Young Rd's own vertices: kept
 });
 
 test('ingest: an Interstate line drawn off for half a frontage road never numbers it (tertiary: guarded, needs 80%)', () => {

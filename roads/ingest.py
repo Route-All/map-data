@@ -481,8 +481,10 @@ def pass_osm(blocks, keys, n_osm, parts):
         osm, src, _ = load(blocks, key)
         if not any(o['home'] for o in osm):
             continue
-        six = index([s for s in src if s['s'] == 'tiger'])
         tig = [s for s in src if s['s'] == 'tiger']
+        six = index(tig)
+        keys_of = [[(name_key(v), v) for v in s['nm']] for s in tig]  # name keys once per block, not per sample
+        seg = lambda sid: (six.segs[sid][:2], six.segs[sid][2:4]) if six.segs[sid][:2] <= six.segs[sid][2:4] else (six.segs[sid][2:4], six.segs[sid][:2])
         for o in osm:
             if not o['home']:
                 continue
@@ -491,13 +493,16 @@ def pass_osm(blocks, keys, n_osm, parts):
             free = defaultdict(float)
             for x, y, br, w, _, _ in samples(o['g']):
                 tot += w
-                near = [tig[h[0]] for h in six.near(x, y, TOL_M, br)]
-                if near:
-                    tcov += w
-                names = {v for s in near for v in s['nm']}
-                if not any(name_key(v) in nk for v in names):
-                    for v in names:
-                        free[v] += w
+                hits = six.near(x, y, TOL_M, br)
+                if not hits:
+                    continue
+                tcov += w
+                # TIGER keeps a road's other names as lines on the very same vertices (Young Rd and Parish Rd 174): a name whose line lies
+                # on a line of the way's own name is that road's too. Only a line of its own, beside it, is another street drawn off.
+                own = {seg(sid) for k, _, sid in hits if any(key in nk for key, _ in keys_of[k])} if nk else ()
+                got = {v for k, _, sid in hits if not own or seg(sid) in own for key, v in keys_of[k] if key not in nk}
+                for v in got:
+                    free[v] += w
             xs, ys = [p[0] for p in o['g']], [p[1] for p in o['g']]
             parts.put(str(o['l'] % PARTS), {'l': o['l'], 'w': o['w'], 'h': o['h'], 'nk': o['nk'], 'rk': o['rk'], 't': tot, 'f': free,
                                             'b': [min(ys), min(xs), max(ys), max(xs)]})
@@ -572,7 +577,9 @@ def copyable(s, o):
     """Whether a source line can be an offset copy of OSM way o at all: not when both carry a name and the names differ (Olivier Ave 43 m
     from Oak Tree Road, Eugene Evans Rd 52 m from Lewis Evans Road: two roads), nor a local road beside a bigger class (an unnamed S1400
     48 m from Natchitoches Highway is a side road, not the highway drawn off)."""
-    if s['nm'] and o['nk'] and not ({name_key(n) for n in s['nm']} & set(o['nk'])):
+    if '_nk' not in s:
+        s['_nk'] = {name_key(n) for n in s['nm']}
+    if s['_nk'] and o['nk'] and not (s['_nk'] & set(o['nk'])):
         return False
     return not (s['s'] == 'tiger' and s['m'] not in ('S1100', 'S1200', 'S1630') and o['h'] not in LOCAL_WAYS_ALL)
 
