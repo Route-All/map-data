@@ -315,7 +315,7 @@ test('ingest: the build drops a new way OSM has mapped since the ingest ran', as
   assert.match(out, /1 new ways \(1 OSM has mapped since, 0 unverified left out\)/);
 });
 
-test('ingest: the 20 name additions checked on Google (round 4): spills at junctions and onto parallel ways drop, the rest stay', () => {
+test('ingest: the 22 name additions checked on Google (rounds 4-5): spills at junctions and onto parallel ways drop, the rest stay', () => {
   // tests/ingest-fixture/la-reviewed: today's OSM, TIGER/Line 2025 and LaDOTD lines within ~400 m of each way, trimmed from the full sets.
   const F = path.join(FIX, 'la-reviewed'), out = tmp('ingest-reviewed-');
   execFileSync('python3', [path.join(DIR, 'ingest.py'), 'LA', path.join(F, 'osm.opl'), out, '--tiger', F, '--dot', path.join(F, 'dot-LA.json')], { stdio: 'pipe' });
@@ -340,6 +340,9 @@ test('ingest: the 20 name additions checked on Google (round 4): spills at junct
   assert.ok(has(13432153, 'Laroux Rd'));
   // OSM's own Orange Grove Road meets Autumn Ridge Drive at its bend, mid-way, not end to end: never added to Autumn Ridge (round 5).
   assert.ok(!has(12667590, 'Orange Grove Rd'));
+  // Google puts Turn Row on the road ~200 m east and Easy St elsewhere, but TIGER's own lines lie on these very ways (0 m, 4 m) and OSM
+  // names neither road: no rule here can tell them apart without copying Google, so they stay (round 5, reported).
+  assert.ok(has(13491024, 'Turn Row') && has(320612441, 'Easy St'));
 
 });
 

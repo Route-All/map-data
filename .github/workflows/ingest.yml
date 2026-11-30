@@ -2,7 +2,8 @@
 # network give each OpenStreetMap way, and the roads only they have. Run by hand once a year when TIGER/Line publishes (and after a DOT recipe
 # changes); the daily Roads build reads the published files (roads/ingest.mjs fetch) and never downloads TIGER itself.
 #
-# One job per state, 20 at a time (wall clock is about Texas's ~80 min); each uploads its file and its coverage (<ST>.coverage.json: the
+# The extracts are fetched three at a time (Geofabrik refuses many at once), then one job per state, 20 at a time (wall clock is about the
+# fetch, ~15 min, plus Texas's ~80 min); each uploads its file and its coverage (<ST>.coverage.json: the
 # road-names audit's road-missing / name-missing measure, from ingest.py). A summary job prints one table of every state. With `publish`
 # (by hand only), one publish job: ingest/<year>/<ST>-<sha>.json.gz, then ingest/current.json LAST (publish.mjs KIND=ingest, inside the
 # dataset's lock), then the Roads build is started with force, so the tiles carry it the same hour. A failed state keeps its live file;
@@ -55,8 +56,52 @@ jobs:
           for s in $want; do case " $all " in *" $s "*) ;; *) echo "::error::unknown state $s"; exit 1;; esac; done
           echo "states=$(printf '%s\n' $want | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
 
-  state:
+  # The extracts first, three at a time: Geofabrik refuses runners that download many at once (dry run 2026-11-30: AL, MA, ME, AR and MI
+  # "Could not connect" for 30 min with 20 jobs downloading). Each is cut to highways, waterways and railways and handed on as an artifact.
+  fetch:
     needs: plan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        st: ${{ fromJson(needs.plan.outputs.states) }}
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install osmium
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+
+      - name: Fetch ${{ matrix.st }}
+        env:
+          ST: ${{ matrix.st }}
+        run: |
+          name=$(grep -o "'[a-z-]*': '$ST'" designation.py | head -1 | cut -d"'" -f2)  # Geofabrik's name for the state (designation.py ABBR)
+          [ -n "$name" ] || { echo "::error::no Geofabrik extract for $ST"; exit 1; }
+          mkdir -p .build/pbf
+          curl -fsSL --retry 30 --retry-all-errors --retry-delay 60 --retry-max-time 1800 --connect-timeout 30 --speed-limit 100000 --speed-time 60 \
+            -A "RouteAll roads build" -o .build/pbf/state.osm.pbf "https://download.geofabrik.de/north-america/us/$name-latest.osm.pbf"
+          osmium tags-filter .build/pbf/state.osm.pbf w/highway w/waterway w/railway -o .build/hw.pbf --overwrite  # water and rail: no link crosses them
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pbf-${{ matrix.st }}
+          path: roads/.build/hw.pbf
+          retention-days: 1
+          compression-level: 0
+
+  state:
+    needs: [plan, fetch]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -79,21 +124,16 @@ jobs:
       - name: Install osmium
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
 
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pbf-${{ matrix.st }}
+          path: roads/.build
+
       - name: Ingest ${{ matrix.st }}
         env:
           ST: ${{ matrix.st }}
           TIGER_YEAR: ${{ inputs.year || '2025' }}
         run: |
-          name=$(grep -o "'[a-z-]*': '$ST'" designation.py | head -1 | cut -d"'" -f2)  # Geofabrik's name for the state (designation.py ABBR)
-          [ -n "$name" ] || { echo "::error::no Geofabrik extract for $ST"; exit 1; }
-          mkdir -p .build/pbf
-          # Twenty jobs start at once and Geofabrik refuses a burst of connections from one network (dry run 2026-11-30: AL and MA
-          # "Could not connect" five times in 33 s): start up to 3 min apart, and keep trying for up to 30 min, a minute apart.
-          sleep $((RANDOM % 180))
-          curl -fsSL --retry 30 --retry-all-errors --retry-delay 60 --retry-max-time 1800 --connect-timeout 30 --speed-limit 100000 --speed-time 60 \
-            -A "RouteAll roads build" -o .build/pbf/state.osm.pbf "https://download.geofabrik.de/north-america/us/$name-latest.osm.pbf"
-          osmium tags-filter .build/pbf/state.osm.pbf w/highway w/waterway w/railway -o .build/hw.pbf --overwrite  # water and rail: no link crosses them
-          rm -f .build/pbf/state.osm.pbf
           osmium add-locations-to-ways .build/hw.pbf -f opl -o - | python3 ingest.py "$ST" - .build/ingest-out
           rm -f .build/hw.pbf
 
