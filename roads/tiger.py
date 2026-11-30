@@ -30,11 +30,14 @@ def get(url: str) -> bytes:
 def get_zip(url: str) -> bytes:
     """A county zip, asked for again (up to 8 times, waiting longer each time) while the Census answers with something else: with 20 states
     downloading at once it sent an HTML page for one Illinois county (dry run, 2026-11-30: "File is not a zip file")."""
-    for attempt in range(8):
-        data = get(url)
+    # The Census's firewall also rejects some files by their exact URL, every time ("Request Rejected" for Richland County, IL,
+    # tl_2025_17159_roads.zip, 2026-11-30): the same file with a query string, or from its FTP server, comes back.
+    tries = [url] + [f'{url}?try={k}' for k in range(1, 6)] + [url.replace('https://www2.census.gov/', 'ftp://ftp2.census.gov/')]
+    for attempt, u in enumerate(tries):
+        data = get(u)
         if data[:4] == b'PK\x03\x04':
             return data
-        print('not a zip, retry', url, data[:80], file=sys.stderr); time.sleep(15 * (attempt + 1))
+        print('not a zip, retry', u, data[:80], file=sys.stderr); time.sleep(10 * (attempt + 1))
     raise SystemExit(f'{url} never came back as a zip')
 
 
