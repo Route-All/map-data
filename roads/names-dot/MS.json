@@ -1,0 +1,201 @@
+{
+ "about": "MS: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://arcsrv.mfc.ms.gov/server/rest/services/Hosted/MS_MDOT_Centerlines/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "entries": [
+  {
+   "state": "MS",
+   "ref": "MS 145",
+   "names": [
+    "NORTH FILLMORE STREET"
+   ],
+   "box": [
+    34.9309,
+    -88.5232,
+    34.9415,
+    -88.5167
+   ],
+   "source": "MDOT Road Centerlines / LRM, November 2025 (MDOT_LRM_Nov25, served by MARIS): the DOT's MS 145 line lies on NORTH FILLMORE STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "MS",
+   "ref": "MS 145",
+   "names": [
+    "SOUTH TATE STREET"
+   ],
+   "box": [
+    34.895,
+    -88.5505,
+    34.9105,
+    -88.5403
+   ],
+   "source": "MDOT Road Centerlines / LRM, November 2025 (MDOT_LRM_Nov25, served by MARIS): the DOT's MS 145 line lies on SOUTH TATE STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "MS",
+   "ref": "MS 198",
+   "names": [
+    "LAWRENCE STREET"
+   ],
+   "box": [
+    31.2859,
+    -90.4789,
+    31.2908,
+    -90.4661
+   ],
+   "source": "MDOT Road Centerlines / LRM, November 2025 (MDOT_LRM_Nov25, served by MARIS): the DOT's MS 198 line lies on LAWRENCE STREET (no ref on the map) for 60%+ of 5 way(s) within 30 m"
+  },
+  {
+   "state": "MS",
+   "ref": "MS 314",
+   "names": [
+    "MS 314"
+   ],
+   "box": [
+    34.4023,
+    -89.6115,
+    34.4212,
+    -89.5827
+   ],
+   "source": "MDOT Road Centerlines / LRM, November 2025 (MDOT_LRM_Nov25, served by MARIS): the DOT's MS 314 line lies on MS 314 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "MS",
+   "ref": "MS 369",
+   "names": [
+    "COUNTY ROAD 304"
+   ],
+   "box": [
+    34.9298,
+    -88.9338,
+    34.9417,
+    -88.9144
+   ],
+   "source": "MDOT Road Centerlines / LRM, November 2025 (MDOT_LRM_Nov25, served by MARIS): the DOT's MS 369 line lies on COUNTY ROAD 304 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "MS",
+   "ref": "MS 369",
+   "names": [
+    "COUNTY ROAD 327"
+   ],
+   "box": [
+    34.8472,
+    -89.0036,
+    34.8785,
+    -88.9954
+   ],
+   "source": "MDOT Road Centerlines / LRM, November 2025 (MDOT_LRM_Nov25, served by MARIS): the DOT's MS 369 line lies on COUNTY ROAD 327 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "MS",
+   "ref": "MS 369",
+   "names": [
+    "COUNTY ROAD 333"
+   ],
+   "box": [
+    34.8768,
+    -88.9937,
+    34.9126,
+    -88.9692
+   ],
+   "source": "MDOT Road Centerlines / LRM, November 2025 (MDOT_LRM_Nov25, served by MARIS): the DOT's MS 369 line lies on COUNTY ROAD 333 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "MS",
+   "ref": "MS 369",
+   "names": [
+    "COUNTY ROAD 338"
+   ],
+   "box": [
+    34.8744,
+    -89.0003,
+    34.8808,
+    -88.9897
+   ],
+   "source": "MDOT Road Centerlines / LRM, November 2025 (MDOT_LRM_Nov25, served by MARIS): the DOT's MS 369 line lies on COUNTY ROAD 338 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "MS",
+   "ref": "MS 369",
+   "names": [
+    "RIDGE ROAD"
+   ],
+   "box": [
+    34.9317,
+    -88.9184,
+    34.9417,
+    -88.8991
+   ],
+   "source": "MDOT Road Centerlines / LRM, November 2025 (MDOT_LRM_Nov25, served by MARIS): the DOT's MS 369 line lies on RIDGE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "MS",
+   "ref": "MS 427",
+   "names": [
+    "REMUS ROAD"
+   ],
+   "box": [
+    32.8264,
+    -89.3564,
+    32.8963,
+    -89.3415
+   ],
+   "source": "MDOT Road Centerlines / LRM, November 2025 (MDOT_LRM_Nov25, served by MARIS): the DOT's MS 427 line lies on REMUS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "MS",
+   "ref": "MS 430",
+   "names": [
+    "BLACK HAWK ROAD"
+   ],
+   "box": [
+    33.324,
+    -90.0906,
+    33.3702,
+    -90.0086
+   ],
+   "source": "MDOT Road Centerlines / LRM, November 2025 (MDOT_LRM_Nov25, served by MARIS): the DOT's MS 430 line lies on BLACK HAWK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "MS",
+   "ref": "MS 430",
+   "names": [
+    "SEVEN PINES ROAD"
+   ],
+   "box": [
+    33.3662,
+    -90.0987,
+    33.4047,
+    -90.0867
+   ],
+   "source": "MDOT Road Centerlines / LRM, November 2025 (MDOT_LRM_Nov25, served by MARIS): the DOT's MS 430 line lies on SEVEN PINES ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "MS",
+   "ref": "MS 570",
+   "names": [
+    "WEST TOPISAW SOUTH"
+   ],
+   "box": [
+    31.2824,
+    -90.3151,
+    31.3147,
+    -90.3033
+   ],
+   "source": "MDOT Road Centerlines / LRM, November 2025 (MDOT_LRM_Nov25, served by MARIS): the DOT's MS 570 line lies on WEST TOPISAW SOUTH (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "MS",
+   "ref": "US 49",
+   "names": [
+    "HIGHWAY 49 SOUTH"
+   ],
+   "box": [
+    32.2729,
+    -90.1602,
+    32.2802,
+    -90.1557
+   ],
+   "source": "MDOT Road Centerlines / LRM, November 2025 (MDOT_LRM_Nov25, served by MARIS): the DOT's US 49 line lies on HIGHWAY 49 SOUTH (no ref on the map) for 60%+ of 3 way(s) within 30 m"
+  }
+ ]
+}

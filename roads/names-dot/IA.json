@@ -1,0 +1,117 @@
+{
+ "about": "IA: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://gis.iowadot.gov/agshost/rest/services/RAMS/Road_Network/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "entries": [
+  {
+   "state": "IA",
+   "ref": "IA 102",
+   "names": [
+    "WEST MARKET STREET"
+   ],
+   "box": [
+    41.4677,
+    -92.6631,
+    41.4717,
+    -92.6495
+   ],
+   "source": "Iowa DOT Road Network (RAMS): the DOT's IA 102 line lies on WEST MARKET STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "IA",
+   "ref": "IA 281",
+   "names": [
+    "FAIRBANK STREET"
+   ],
+   "box": [
+    42.6363,
+    -92.0637,
+    42.6403,
+    -92.0552
+   ],
+   "source": "Iowa DOT Road Network (RAMS): the DOT's IA 281 line lies on FAIRBANK STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "IA",
+   "ref": "IA 376",
+   "names": [
+    "SINGING HILLS BOULEVARD"
+   ],
+   "box": [
+    42.4323,
+    -96.3781,
+    42.4367,
+    -96.3721
+   ],
+   "source": "Iowa DOT Road Network (RAMS): the DOT's IA 376 line lies on SINGING HILLS BOULEVARD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "IA",
+   "ref": "IA 450",
+   "names": [
+    "450TH STREET"
+   ],
+   "box": [
+    42.9953,
+    -95.9985,
+    42.9994,
+    -95.9905
+   ],
+   "source": "Iowa DOT Road Network (RAMS): the DOT's IA 450 line lies on 450TH STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "IA",
+   "ref": "IA 470",
+   "names": [
+    "3RD STREET"
+   ],
+   "box": [
+    42.7149,
+    -96.2523,
+    42.7219,
+    -96.2481
+   ],
+   "source": "Iowa DOT Road Network (RAMS): the DOT's IA 470 line lies on 3RD STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "IA",
+   "ref": "IA 48",
+   "names": [
+    "SOUTH BROADWAY STREET"
+   ],
+   "box": [
+    40.996,
+    -95.2348,
+    41.0074,
+    -95.2308
+   ],
+   "source": "Iowa DOT Road Network (RAMS): the DOT's IA 48 line lies on SOUTH BROADWAY STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "IA",
+   "ref": "IA 812",
+   "names": [
+    "GORDON DRIVE"
+   ],
+   "box": [
+    42.4877,
+    -96.4103,
+    42.4923,
+    -96.4009
+   ],
+   "source": "Iowa DOT Road Network (RAMS): the DOT's IA 812 line lies on GORDON DRIVE (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "IA",
+   "ref": "IA 965",
+   "names": [
+    "CORAL RIDGE AVENUE"
+   ],
+   "box": [
+    41.6865,
+    -91.611,
+    41.698,
+    -91.6064
+   ],
+   "source": "Iowa DOT Road Network (RAMS): the DOT's IA 965 line lies on CORAL RIDGE AVENUE (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+  }
+ ]
+}
