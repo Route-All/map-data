@@ -945,7 +945,7 @@ def main():
             if not cs:
                 raise SystemExit(f'{st}: the Census lists no county files')
             for c in cs:
-                yield c, tiger.get(f'{tiger.BASE}tl_{tiger.YEAR}_{c}_roads.zip')  # read in memory, one county at a time: nothing unpacked
+                yield c, tiger.get_zip(f'{tiger.BASE}tl_{tiger.YEAR}_{c}_roads.zip')  # read in memory, one county at a time: nothing unpacked
 
     note = {'tiger': f'U.S. Census Bureau TIGER/Line {tiger.YEAR} roads (public domain)', 'osm': 'OpenStreetMap via Geofabrik (ODbL 1.0)'}
     has_recipe = os.path.exists(os.path.join(dot.HERE, 'dot-recipes', f'{st}.json'))
