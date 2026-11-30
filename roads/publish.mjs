@@ -220,29 +220,38 @@ async function publishFuel(store, holding) {
  * mileposts/v1/<id>/ and mileposts/current.json.
  */
 /**
- * Ingest files (ingest.py, the Ingest workflow): <WORK>/ingest-out/<ST>.json.gz to ingest/<year>/<ST>.json.gz (the TIGER/Line year the file
- * was built from), then ingest/current.json LAST: { states: { LA: { path, year, bytes, sha256, builtAt } } }, the states not in this run kept
- * as they were. A state's file is replaced in place within a year, so the build (ingest.mjs fetch) checks it against the pointer's size and
- * SHA-256 and builds that state from OSM alone if they differ; both are purged from the edge.
+ * Ingest files (ingest.py, the Ingest workflow): <WORK>/ingest-out/<ST>.json.gz to ingest/<year>/<ST>-<sha256 first 16>.json.gz (named by
+ * content, so an object never changes and a publish that fails midway leaves the pointer naming only complete files), then
+ * ingest/current.json LAST: { states: { LA: { path, year, bytes, sha256, ways, new, builtAt } } }, the states not in this run kept as they
+ * were. A state whose named ways or new ways fall more than a fifth below the live file's is refused (a TIGER outage, an empty county
+ * list, an OSM extract cut short), unless INGEST_SHRINK_OK=1.
  */
 async function publishIngest(store, holding) {
   const { sha256 } = await import('./store.mjs');
-  const zlib = await import('node:zlib');
+  const { ingestLines } = await import('./ingest.mjs');
   const dir = path.join(WORK, 'ingest-out');
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^[A-Z]{2}\.json\.gz$/.test(f)).sort() : [];
   if (!files.length) throw new Error(`no ingest files in ${dir}`);
+  const live = (await store.getJson('ingest/current.json')) ?? { states: {} };
   const states = {}, builtAt = new Date(nowMs()).toISOString().replace(/\.\d+Z$/, 'Z');
   for (const f of files) {
-    const bytes = fs.readFileSync(path.join(dir, f)), body = JSON.parse(zlib.gunzipSync(bytes)), st = f.slice(0, 2);
-    if (body.state !== st || !/^\d{4}$/.test(String(body.year)) || !Array.isArray(body.ways) || !Array.isArray(body.new)) throw new Error(`${f} is not an ingest file for ${st}`);
-    const key = `ingest/${body.year}/${f}`;
-    await store.put(key, bytes, { type: 'application/gzip', cache: POINTER_CACHE });
-    await purgeEdge(key);
-    states[st] = { path: key, year: String(body.year), bytes: bytes.length, sha256: sha256(bytes), builtAt };
-    console.log(`${key}: ${body.ways.length} ways named, ${body.new.length} new ways, ${(bytes.length / 1e6).toFixed(1)} MB`);
+    const st = f.slice(0, 2), file = path.join(dir, f);
+    let head = null, ways = 0, fresh = 0;
+    for await (const e of ingestLines(file)) {
+      if (!head) { head = e; continue; }
+      if (e.way != null) ways++; else if (e.id != null) fresh++;
+    }
+    if (head?.state !== st || !/^\d{4}$/.test(String(head.year))) throw new Error(`${f} is not an ingest file for ${st}`);
+    const was = live.states[st];
+    if (was?.ways != null && process.env.INGEST_SHRINK_OK !== '1' && (ways < 0.8 * was.ways || fresh < 0.8 * was.new)) {
+      throw new Error(`${st}: ${ways} named ways and ${fresh} new ways, live has ${was.ways} and ${was.new}: more than a fifth fewer (INGEST_SHRINK_OK=1 to publish anyway)`);
+    }
+    const bytes = fs.readFileSync(file), sum = sha256(bytes), key = `ingest/${head.year}/${st}-${sum.slice(0, 16)}.json.gz`;
+    await store.put(key, bytes, { type: 'application/gzip', cache: TILE_CACHE });
+    states[st] = { path: key, year: String(head.year), bytes: bytes.length, sha256: sum, ways, new: fresh, builtAt };
+    console.log(`${key}: ${ways} ways named, ${fresh} new ways, ${(bytes.length / 1e6).toFixed(1)} MB`);
   }
   await holding();
-  const live = (await store.getJson('ingest/current.json')) ?? { states: {} };
   await store.put('ingest/current.json', JSON.stringify({ states: { ...live.states, ...states } }), { cache: POINTER_CACHE });
   await purgeEdge('ingest/current.json');
   console.log(`live: ingest for ${Object.keys(states).join(' ')}`);

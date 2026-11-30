@@ -92,12 +92,15 @@ could not be built.
   never numbers a local street beside it. Thresholds and rules: the file's docstring. It works in 0.25-degree blocks spooled to disk
   (Louisiana: 8 minutes, 0.5 GB), so every state fits a 7 GB runner.
 - `.github/workflows/ingest.yml` (by hand: a state list or "all", and the TIGER year) runs it one job per state and publishes with
-  `KIND=ingest node publish.mjs`: `ingest/<year>/<ST>.json.gz`, then `ingest/current.json` (each state's path, size, SHA-256) last.
+  `KIND=ingest node publish.mjs`: `ingest/<year>/<ST>-<sha256>.json.gz` (named by content, never overwritten), then
+  `ingest/current.json` (each state's path, size, SHA-256 and counts) last. A state whose counts fall more than a fifth below the live
+  file's is refused (`INGEST_SHRINK_OK=1` overrides).
   TIGER is ~6 GB of county zips a year, so the daily build never downloads it.
-- The daily build (`build.sh`) fetches each state's file (`node ingest.mjs fetch`, checked against the pointer; from `STORE_DIR` when set),
+- The daily build (`build.sh`) fetches each state's file (`node ingest.mjs fetch`, checked against the pointer, three tries; from
+  `STORE_DIR` when set). A missing pointer, an unlisted state or a mismatched file FAILS the build; `INGEST=off` builds from OSM alone
+  (needed until the first Ingest publish).
   and `tile.mjs` lists each matched way in one more group per added name (same id and geometry, OSM's own group first) and adds the new
-  ways to the v2 tiles; `names.py` indexes the same names and numbers. A missing or mismatched file builds that state from OSM alone, as
-  before. An entry whose way no longer lies inside the box it had is ignored, so re-run the Ingest after large OSM edits as well as
+  ways to the v2 tiles, dropping one today's OSM now runs along; `names.py` indexes the same names and numbers. An entry whose way no longer lies inside the box it had is ignored, so re-run the Ingest after large OSM edits as well as
   once a year.
 - v2 tiles also keep every drivable class, named or not (tracks, driveways, parking aisles, private roads), with its class, and index
   OSM's own `alt_name`, `old_name`, `official_name`, `loc_name`, `short_name`, `name_1`, `name_2`, `reg_ref`, `nat_ref` and `unsigned_ref`
@@ -105,7 +108,7 @@ could not be built.
 
 ```bash
 cd roads
-osmium tags-filter louisiana.osm.pbf w/highway -o hw.pbf && osmium add-locations-to-ways hw.pbf -f opl -o - | python3 ingest.py LA - .build/ingest-out
+osmium tags-filter louisiana.osm.pbf w/highway w/waterway w/railway -o hw.pbf && osmium add-locations-to-ways hw.pbf -f opl -o - | python3 ingest.py LA - .build/ingest-out
 STORE_DIR=/tmp/out KIND=ingest node publish.mjs   # .build/ingest-out/*.json.gz into /tmp/out/ingest/
 ```
 

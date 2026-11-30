@@ -7,22 +7,28 @@ permit printing "LA-3247 > Cabot Rd" could not be built on our map.
   python3 ingest.py <ST> <osm.opl | -> <out dir> [--tiger <dir of tl_<year>_<county>_roads.zip>] [--dot <roadbeds.json> | --no-dot]
 
 reads one state's OpenStreetMap highways (OPL with node locations, as build.sh makes them:
-`osmium tags-filter <pbf> w/highway -o hw.pbf && osmium add-locations-to-ways hw.pbf -f opl -o -`), the Census Bureau's TIGER/Line roads
+`osmium tags-filter <pbf> w/highway w/waterway w/railway -o hw.pbf && osmium add-locations-to-ways hw.pbf -f opl -o -`), the Census Bureau's TIGER/Line roads
 (tiger.py: every county zip, downloaded unless --tiger names a folder of them) and the state DOT's route network (dot.py, from
-dot-recipes/<ST>.json, unless --dot names a saved [{printed, pts}] file), and writes <out dir>/<ST>.json.gz (gzip JSON, mtime 0):
+dot-recipes/<ST>.json, unless --dot names a saved [{printed, pts}] file), and writes <out dir>/<ST>.json.gz: gzip JSON lines, mtime 0, a
+header { state, year, format: "ingest-jsonl-1", sources }, then one OSM way entry or new way per line:
 
-  { state, year, sources, ways: [{way, box, names, refs}], new: [{id, geom, names, refs, class, src, srcId}] }
+  { way, box, names, refs }                              an OSM way, and the names / numbers it lacks
+  { id, geom, names, refs, class, service?, src, srcId } a road no OSM way covers
 
-- `ways`: OSM ways a source runs along, with every source name / number the way's own `name` / `ref` (what the tiles index) lacks.
+- way entries: OSM ways a source runs along, with every source name / number the way's own `name` / `ref` (what the tiles index) lacks.
   `box` [south, west, north, east] is the way's extent at ingest time, padded ~20 m: tile.mjs and names.py apply an entry only while
   every point of the way still lies inside it (a later OSM merge that stretches the id onto other pavement turns it into a no-op).
-- `new`: source roads (pieces of them) no OSM way runs along: their own geometry, with a synthetic id that cannot collide with OSM's.
-  ids are negative: -(first 52 bits of SHA-1 of "<src>:<srcId>:<piece>"), and unique inside the file. [[lon, lat], ...] at 5 decimals.
+- new ways: source roads (pieces of them) no OSM way runs along: their own geometry, with a synthetic id that cannot collide with OSM's.
+  ids are negative: -(first 52 bits of SHA-1 of "<ST>:<src>:<stable source id>:<piece's first point>:<piece's last point>"; TIGER's
+  LINEARID, a DOT route's number), the same on every rerun and unique inside the file. [[lon, lat], ...] at 5 decimals.
 
 Matching is line to line, never point to nearest (a point pass once tied I-10 to a cross street). Both lines are sampled every STEP_M
 (midpoints of equal cuts of each segment, weighted by length); a sample counts where a segment of the other line lies within TOL_M and runs
 within ANGLE degrees of the same bearing (either direction).
-  An OSM way takes a source value where samples weighing at least SHARE of its length lie on source lines carrying that value.
+  Each source sample goes to ONE OSM way: the nearest it can run on. A way takes a number its samples cover for SHARE of its length; a
+  name for SHARE or MIN_ALONG_M, and only where TIGER does not confirm the way's own different name on the same stretch (a TIGER street
+  drawn a block off is another street); across a class gap (guard_m: an Interstate onto anything not a freeway, a US or state route onto
+  a local way, a local name onto a freeway) only on a way GUARD[...] long, covered for GUARD_SHARE of it.
   A source sample is on our map where an OSM drivable way (any class) runs beside it within TOL_M. Else it is an OFFSET COPY of an OSM way
   (TIGER is often 40-150 m off in rural Louisiana), unless both are named and the names differ, or a local TIGER road lies beside a bigger
   OSM class (copyable): beside any such OSM way within NEAR_SAME_M (an alley or service drive,
@@ -30,8 +36,9 @@ within ANGLE degrees of the same bearing (either direction).
   runs along, when at least ORPHAN_SHARE of what the line lacks runs beside that one way and the way is at least half as long. A copy's
   names and numbers go to the OSM way it copies. A DOT line within NEAR_SAME_M of TIGER or OSM is that road (DOT lines are generalised).
   Every other run of samples is a road our map lacks: a new way, kept whatever its class, its name or its connections. At a cut it joins
-  the pavement the next sample lies on (the nearest point, added as a vertex); at the line's own ends, OSM pavement within TOL_M (the
-  nearest node within SNAP_NODE_M, else the nearest point); everywhere else it keeps TIGER's own vertices, so new ways meet each other at
+  the pavement the next sample lies on (the nearest point, added as a vertex); at the line's own ends, OSM pavement within LINK_M (the
+  nearest node within SNAP_NODE_M, else the nearest point); never across water or rail, onto a bridge, tunnel or other layer, or (for a
+  road that is not one) onto a freeway (joinable, crosses); everywhere else it keeps TIGER's own vertices, so new ways meet each other at
   the nodes TIGER's lines share (a subdivision OSM lacks comes in whole and joined).
 Memory: lines are cut into chunks of at most CHUNK_M and spooled to BLOCK-degree block files; each block is matched on its own, so a state
 of any size fits a 7 GB runner (pass_osm, pass_sources, finish_ways).
@@ -230,48 +237,73 @@ class Index:
 
 # ---- streaming: every line cut into chunks of at most CHUNK_M, each spooled to the blocks it can reach ----
 # A state is worked in BLOCK-degree blocks so Texas and California fit a 7 GB runner: a chunk is matched in the block holding its middle
-# vertex (its home), against every chunk whose box lies within PAD of that block. A chunk is at most CHUNK_M long, so everything within
-# FAR_M of any of its samples is there. Totals per OSM way (one way can be several chunks in several blocks) are added up at the end.
+# vertex (its home), against every chunk whose box lies within PAD_M of that block. Segments longer than CHUNK_M are cut first (a 6 km
+# straight DOT segment is three chunks), so every point of a chunk lies within CHUNK_M of its home vertex and everything within FAR_M of
+# it is loaded. Totals per OSM way (one way can be several chunks in several blocks) are added up at the end.
 BLOCK = 0.25
 CHUNK_M = 2000.0
-PAD = 0.025  # > CHUNK_M + FAR_M, in degrees of latitude; longitude is padded by the same degrees, wider in metres
 FAR_M = 150.0
+PAD_M = CHUNK_M + FAR_M + 300.0  # spread() pads latitude and longitude by this many METRES (longitude degrees widen with latitude)
 ORPHAN_SHARE = 0.7  # of a line's uncovered length beside ONE unmatched OSM way, 60-150 m off, for it to be that way drawn offset
 STRICT = {'S1730', 'S1640'}  # alleys and service drives lie beside other streets by design: only beside an unmatched way are they its copy
 PARTS = 64
+LINK_M = TOL_M  # the longest edge a new way adds to reach OSM pavement
 # A name along at least MIN_ALONG_M of a way is its name there too, whatever share of the way that is: OSM often runs one way across two TIGER
 # roads (Abington Road carries Parish Rd 1108 for part of its length). Names only: a number marks a route, and a way under a number the route
 # leaves halfway would send the router down the rest of it.
 MIN_ALONG_M = 200.0
-# Class guard: a road a truck enters only at interchanges (an Interstate, a Kentucky parkway, TIGER's primary roads) never lends its name or
-# number to a local street that merely runs beside it (KYTC's HR 9006 line lies within 30 m of Car Wash Road, Francis Drive, Spriggs Street
-# and Ousley Drive in Floyd and Knott counties), nor a local street its name to a freeway. Across that gap a value counts only on a way at
-# least GUARD_LONG_M long that runs beside the source for GUARD_SHARE of its length.
+# Class guard, for every source: a value crosses between a road and a way of another tier only onto a way at least GUARD[...] metres long
+# that the source runs beside for GUARD_SHARE of its length. An Interstate or Kentucky parkway never numbers a road that is not a motorway or
+# trunk (KYTC's HR 9006 line lies within 30 m of Car Wash Road, Francis Drive, Spriggs Street and Ousley Drive in Floyd and Knott counties; a
+# tertiary frontage road beside an offset I-35 line), a US or state route never a parking aisle or a short street beside it, and a local
+# street never names a freeway.
 LIMITED_WAYS = {'motorway', 'motorway_link', 'trunk', 'trunk_link'}
-LOCAL_WAYS = {'residential', 'unclassified', 'service', 'track', 'living_street', 'road', 'busway', 'escape'}
+MAJOR_WAYS = {'primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link'}
 LIMITED_REF = re.compile(r'^(?:I|WK|BG|JC|AU|HR|LN|NP|GR|PP|CU|MP|DB) \d')
-GUARD_LONG_M = 1000.0
 GUARD_SHARE = 0.8
+GUARD = {('limited', 'major'): 1000.0, ('limited', 'local'): 1000.0, ('major', 'local'): 300.0, ('local', 'limited'): 1000.0}
+NOT_RAILS = {'abandoned', 'disused', 'razed', 'dismantled', 'construction', 'proposed', 'platform', 'station', 'stop', 'halt', 'crossing',
+             'level_crossing', 'signal', 'switch', 'buffer_stop', 'turntable', 'roundhouse'}
 
 
-def tier(src):
-    """'limited', 'major' or 'local' for a source line (record or dict with s/m/rf)."""
-    if src.get('m') in ('S1100', 'S1630') or any(LIMITED_REF.match(r) for r in src.get('rf', ())):
+def way_tier(highway):
+    return 'limited' if highway in LIMITED_WAYS else 'major' if highway in MAJOR_WAYS else 'local'
+
+
+def src_tier(s):
+    """'limited', 'major' or 'local' for a source chunk record (s / m / rf)."""
+    if s.get('m') in ('S1100', 'S1630') or any(LIMITED_REF.match(r) for r in s.get('rf', ())):
         return 'limited'
-    return 'major' if src.get('m') == 'S1200' or src.get('s') == 'dot' else 'local'
+    return 'major' if s.get('m') == 'S1200' or s.get('s') == 'dot' else 'local'
 
 
-def guarded(src, highway):
-    """Whether the source's values reach a way of this class only by the long-and-parallel rule."""
-    t = tier(src)
-    return (t == 'limited' and highway in LOCAL_WAYS) or (t == 'local' and highway in LIMITED_WAYS)
+def guard_m(s, highway):
+    """0, or the length a way of this class must have (run beside for GUARD_SHARE of it) to take this source's values."""
+    return GUARD.get((src_tier(s), way_tier(highway)), 0.0)
+
+
+def covers(s, o):
+    """Whether OSM way o can be the pavement a source line runs on: never a freeway for a local road (a frontage road beside one)."""
+    return not (src_tier(s) == 'local' and o['h'] in LIMITED_WAYS)
+
+
+def joinable(s, o):
+    """Whether a new way may be joined onto OSM way o: never a bridge, tunnel or other layer (a local road ending under an overpass), never
+    a freeway unless the source is one."""
+    return not o['e'] and (src_tier(s) == 'limited' or o['h'] not in LIMITED_WAYS)
 
 
 def chunked(coords):
-    out, cur, L = [], [coords[0]], 0.0
+    # Long segments cut first, so no chunk is longer than CHUNK_M whatever its vertices.
+    dense = [coords[0]]
     for p in coords[1:]:
-        if p == cur[-1]:
+        if p == dense[-1]:
             continue
+        a = dense[-1]
+        n = math.ceil(seg_len(a[0], a[1], p[0], p[1]) / (CHUNK_M / 2))
+        dense += [(a[0] + (p[0] - a[0]) * k / n, a[1] + (p[1] - a[1]) * k / n) for k in range(1, n)] + [p]
+    out, cur, L = [], [dense[0]], 0.0
+    for p in dense[1:]:
         d = seg_len(cur[-1][0], cur[-1][1], p[0], p[1])
         if L + d > CHUNK_M and len(cur) > 1:
             out.append(cur)
@@ -311,8 +343,10 @@ class Spool:
 
     def spread(self, rec, coords):
         xs, ys = [c[0] for c in coords], [c[1] for c in coords]
-        for r in range(math.floor((min(ys) - PAD) / BLOCK), math.floor((max(ys) + PAD) / BLOCK) + 1):
-            for c in range(math.floor((min(xs) - PAD) / BLOCK), math.floor((max(xs) + PAD) / BLOCK) + 1):
+        dy = PAD_M / M_PER_DEG
+        dx = dy / max(0.05, math.cos(max(abs(min(ys)), abs(max(ys))) * RAD))
+        for r in range(math.floor((min(ys) - dy) / BLOCK), math.floor((max(ys) + dy) / BLOCK) + 1):
+            for c in range(math.floor((min(xs) - dx) / BLOCK), math.floor((max(xs) + dx) / BLOCK) + 1):
                 self.put(f'{r}_{c}', rec)
 
     def flush(self):
@@ -326,16 +360,20 @@ class Spool:
         self.flush()
         return sorted(f[:-6] for f in os.listdir(self.d) if f.endswith('.jsonl'))
 
-    def read(self, key):
+    def lines(self, key):
         p = os.path.join(self.d, f'{key}.jsonl')
-        if not os.path.exists(p):
-            return []
-        with open(p, encoding='utf-8') as f:
-            return [json.loads(l) for l in f]
+        if os.path.exists(p):
+            with open(p, encoding='utf-8') as f:
+                for l in f:
+                    yield json.loads(l)
+
+    def read(self, key):
+        return list(self.lines(key))
 
 
-def read_opl(lines):
-    """OSM drivable ways from OPL with node locations, one at a time: (id, tags, [(lon, lat), ...])."""
+def read_opl(lines, barriers=None):
+    """OSM drivable ways from OPL with node locations, one at a time: (id, tags, [(lon, lat), ...]). Waterways and live railways go to
+    `barriers` (a list, or a callable) when given: a new way's link to OSM never crosses one."""
     unesc = lambda s: re.sub(r'%([0-9a-fA-F]+)%', lambda m: chr(int(m.group(1), 16)), s)
     for line in lines:
         if not line.startswith('w'):
@@ -347,22 +385,37 @@ def read_opl(lines):
             if '=' in kv:
                 k, v = kv.split('=', 1)
                 tags[unesc(k)] = unesc(v)
-        if not tags.get('highway') or tags['highway'] in NOT_FOR_VEHICLES:
+        hw = tags.get('highway')
+        if not hw or hw in NOT_FOR_VEHICLES:
+            if barriers is not None and (tags.get('waterway') or (tags.get('railway') and tags['railway'] not in NOT_RAILS)):
+                coords = [(float(m.group(1)), float(m.group(2))) for m in re.finditer(r'x(-?[\d.]+)y(-?[\d.]+)', fields.get('N') or '')]
+                if len(coords) > 1:
+                    barriers(coords)
             continue
         coords = [(float(m.group(1)), float(m.group(2))) for m in re.finditer(r'x(-?[\d.]+)y(-?[\d.]+)', fields.get('N') or '')]
         if len(coords) > 1:
             yield int(parts[0][1:]), tags, coords
 
 
+def opl_way(wid, tags, coords):
+    """One way as an OPL line with node locations (what read_opl reads), for tests and hand runs."""
+    esc = lambda v: ''.join(c if c.isalnum() or c in '_:.-' else f'%{ord(c):x}%' for c in str(v))
+    return f"w{wid} T{','.join(f'{esc(k)}={esc(v)}' for k, v in tags.items())} N{','.join(f'n{i}x{x}y{y}' for i, (x, y) in enumerate(coords))}"
+
+
 def tiger_sources(st, county_zips):
     """TIGER roads as sources, county by county: one per kept feature (one record per name per county)."""
     import tiger
+    n = 0
     for county, data in county_zips:
+        n += 1
         for r in tiger.county_roads(data, county):
             for k, part in enumerate(r['parts']):
                 if len(part) > 1:
                     yield {'src': 'tiger', 'srcId': f"{county}:{r['tlid']}" + (f':{k}' if k else ''), 'mtfcc': r['mtfcc'],
                            'names': [r['name']] if r['name'] else [], 'refs': tiger_refs(st, r['name'], r['rttyp']), 'coords': part}
+    if not n:
+        raise SystemExit(f'{st}: no TIGER county files')
 
 
 def dot_sources(st, roadbeds):
@@ -372,17 +425,26 @@ def dot_sources(st, roadbeds):
             yield {'src': 'dot', 'srcId': str(x.get('id', i)), 'names': [], 'refs': [ref], 'coords': [(lon, lat) for lat, lon in x['pts']]}
 
 
-def spool_inputs(st, osm, sources, work):
-    """Phase 1: OSM ways and source lines, as chunks, into the block files. Returns the number of OSM ways."""
+def elevated(t):
+    return t.get('bridge', 'no') not in ('no', '') or t.get('tunnel', 'no') not in ('no', '') or t.get('layer', '0') not in ('0', '')
+
+
+def spool_inputs(st, osm_lines, sources, work):
+    """Phase 1: OSM ways, waterways and railways, and source lines, as chunks, into the block files. Returns (blocks, OSM ways, sources)."""
     blocks = Spool(os.path.join(work, 'blocks'))
+    def barrier(coords):
+        for c in chunked(coords):
+            blocks.spread({'k': 'b', 'g': flat(c)}, c)
     n = 0
-    for wid, tags, coords in osm:
+    for wid, tags, coords in read_opl(osm_lines, barrier):
         cs = chunked(coords)
         nk = [name_key(tags['name'])] if tags.get('name') else []
         rk = sorted({ref_key(r) for r in (tags.get('ref') or '').split(';') if r.strip()})
         for ci, c in enumerate(cs):
-            blocks.spread({'k': 'o', 'l': n, 'c': ci, 'n': len(cs), 'w': wid, 'h': tags['highway'], 'nk': nk, 'rk': rk, 'g': flat(c)}, c)
+            blocks.spread({'k': 'o', 'l': n, 'c': ci, 'n': len(cs), 'w': wid, 'h': tags['highway'], 'e': elevated(tags), 'nk': nk, 'rk': rk, 'g': flat(c)}, c)
         n += 1
+    if not n:
+        raise SystemExit(f'{st}: no OSM ways')
     m = 0
     for s in sources:
         cs = chunked([tuple(p) for p in s['coords']])
@@ -391,16 +453,16 @@ def spool_inputs(st, osm, sources, work):
                            'nm': s['names'], 'rf': s['refs'], 'g': flat(c)}, c)
         m += 1
     log(f'{st}: {n} OSM ways, {m} source lines spooled')
-    return blocks, n
+    return blocks, n, m
 
 
 def load(blocks, key):
-    osm, src = [], []
-    for r in blocks.read(key):
+    osm, src, bar = [], [], []
+    for r in blocks.lines(key):
         r['g'] = unflat(r['g'])
         r['home'] = block_of(*r['g'][len(r['g']) // 2]) == key
-        (osm if r['k'] == 'o' else src).append(r)
-    return osm, src
+        (osm if r['k'] == 'o' else src if r['k'] == 's' else bar).append(r)
+    return osm, src, bar
 
 
 def index(lines):
@@ -410,41 +472,35 @@ def index(lines):
     return ix
 
 
-def nearest_point(ix, hits, x, y):
-    _, _, sid = min(hits, key=lambda h: h[1])
-    ax, ay, bx, by = ix.segs[sid][:4]
-    return point_seg(x, y, ax, ay, bx, by)[1]
-
-
 def pass_osm(blocks, keys, n_osm, parts):
-    """Phase 2: each OSM chunk's length, how much of it TIGER runs along, and each source value along it (spooled per way). Returns
-    `matched`: the OSM ways TIGER runs along for at least SHARE of their length (a way TIGER misses is one a TIGER line may be an offset copy of)."""
+    """Phase 2: each OSM chunk's length, how much of it TIGER runs along (`matched`: at least SHARE, so a TIGER line beside it is no copy
+    of it), and per other TIGER name beside it, the length where no TIGER line of the way's OWN name runs too (`free`): where TIGER
+    confirms the way's own name, a line of another name beside it is another street drawn off, and names nothing here."""
     matched, multi = bytearray(n_osm), {}
     for key in keys:
-        osm, src = load(blocks, key)
+        osm, src, _ = load(blocks, key)
         if not any(o['home'] for o in osm):
             continue
-        six = index(src)
+        six = index([s for s in src if s['s'] == 'tiger'])
+        tig = [s for s in src if s['s'] == 'tiger']
         for o in osm:
             if not o['home']:
                 continue
-            nk, rk = set(o['nk']), set(o['rk'])
-            tot, tcov, vw = 0.0, 0.0, defaultdict(float)
+            nk = set(o['nk'])
+            tot = tcov = 0.0
+            free = defaultdict(float)
             for x, y, br, w, _, _ in samples(o['g']):
                 tot += w
-                vals, tig = set(), False
-                for k in {h[0] for h in six.near(x, y, TOL_M, br)}:
-                    s = src[k]
-                    tig = tig or s['s'] == 'tiger'
-                    g = '!' if guarded(s, o['h']) else ''  # '!': across the class gap (finish_ways)
-                    vals |= {('n' + g, v) for v in s['nm'] if name_key(v) not in nk} | {('r' + g, v) for v in s['rf'] if ref_key(v) not in rk}
-                if tig:
+                near = [tig[h[0]] for h in six.near(x, y, TOL_M, br)]
+                if near:
                     tcov += w
-                for v in vals:
-                    vw[v] += w
+                names = {v for s in near for v in s['nm']}
+                if not any(name_key(v) in nk for v in names):
+                    for v in names:
+                        free[v] += w
             xs, ys = [p[0] for p in o['g']], [p[1] for p in o['g']]
-            parts.put(str(o['l'] % PARTS), {'l': o['l'], 'w': o['w'], 'nk': o['nk'], 'rk': o['rk'], 't': tot, 'b': [min(ys), min(xs), max(ys), max(xs)],
-                                            'v': [[k, v, w] for (k, v), w in vw.items()]})
+            parts.put(str(o['l'] % PARTS), {'l': o['l'], 'w': o['w'], 'h': o['h'], 'nk': o['nk'], 'rk': o['rk'], 't': tot, 'f': free,
+                                            'b': [min(ys), min(xs), max(ys), max(xs)]})
             if o['n'] == 1:
                 matched[o['l']] = tcov >= SHARE * tot
             else:
@@ -456,21 +512,35 @@ def pass_osm(blocks, keys, n_osm, parts):
     return matched
 
 
-def snap(pt, ix):
-    """The point on OSM pavement within TOL_M of pt where a new way joins it: the nearest OSM node within SNAP_NODE_M, else the nearest
-    point on a way; None when there is none."""
+def crosses(bix, a, b):
+    """Whether segment a-b crosses a waterway or railway."""
+    (ax, ay), (bx, by) = a, b
+    if (ax, ay) == (bx, by):
+        return False
+    mx, my = (ax + bx) / 2, (ay + by) / 2
+    def ccw(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    for _, _, sid in bix.near(mx, my, seg_len(ax, ay, bx, by) / 2 + 1):
+        c, d = bix.segs[sid][:2], bix.segs[sid][2:4]
+        if (ccw(a, b, c) > 0) != (ccw(a, b, d) > 0) and (ccw(c, d, a) > 0) != (ccw(c, d, b) > 0):
+            return True
+    return False
+
+
+def link_to(pt, hits, oix, osm, bix, node_m=SNAP_NODE_M):
+    """The point on OSM pavement a new way's end at pt joins: among `hits` (index hits, already filtered), the nearest OSM node within
+    node_m, else the nearest point on a way; only within LINK_M and not across water or rail. None when there is none."""
     x, y = pt
-    hits = ix.near(x, y, TOL_M)
-    if not hits:
-        return None
     best = None
-    for _, _, sid in hits:
-        ax, ay, bx, by = ix.segs[sid][:4]
-        for nx, ny in ((ax, ay), (bx, by)):
-            d = seg_len(x, y, nx, ny)
-            if d <= SNAP_NODE_M and (best is None or d < best[0]):
-                best = (d, (nx, ny))
-    return best[1] if best else nearest_point(ix, hits, x, y)
+    for owner, m, sid in sorted(hits, key=lambda h: h[1]):
+        ax, ay, bx, by = oix.segs[sid][:4]
+        cands = [((nx, ny), seg_len(x, y, nx, ny)) for nx, ny in ((ax, ay), (bx, by))]
+        cands = [c for c in cands if c[1] <= node_m] or [(point_seg(x, y, ax, ay, bx, by)[1], m)]
+        for p, d in sorted(cands, key=lambda c: c[1]):
+            if d <= LINK_M and not crosses(bix, pt, p) and (best is None or d < best[1] or (d <= node_m and best[1] > node_m)):
+                best = (p, d)
+                break
+    return best[0] if best else None
 
 
 def sub_line(coords, a, b):
@@ -488,6 +558,8 @@ def sub_line(coords, a, b):
 
 
 def new_id(key, used):
+    """-(first 52 bits of SHA-1 of key): key is state, source, the source's own stable id and the piece's ends, so a rerun mints the same id
+    and two states never mint one id for different roads (a clash inside one file takes the next hash)."""
     while True:
         i = -(int(hashlib.sha1(key.encode()).hexdigest()[:13], 16) or 1)
         if i not in used:
@@ -502,21 +574,26 @@ def copyable(s, o):
     48 m from Natchitoches Highway is a side road, not the highway drawn off)."""
     if s['nm'] and o['nk'] and not ({name_key(n) for n in s['nm']} & set(o['nk'])):
         return False
-    return not (s['s'] == 'tiger' and s['m'] not in ('S1100', 'S1200', 'S1630') and o['h'] not in LOCAL_WAYS)
+    return not (s['s'] == 'tiger' and s['m'] not in ('S1100', 'S1200', 'S1630') and o['h'] not in LOCAL_WAYS_ALL)
 
 
-def pass_sources(blocks, keys, matched, dup, new_out, stats):
-    """Phase 3: each source chunk's samples: on OSM pavement (within TOL_M, same bearing), an offset copy of an OSM way (dup: its values go
-    to that way), or not on our map: a new way, joined to OSM where it meets it and to the other new ways through the vertices TIGER's
+LOCAL_WAYS_ALL = {'residential', 'unclassified', 'service', 'track', 'living_street', 'road', 'busway', 'escape'}
+
+
+def pass_sources(st, blocks, keys, matched, parts, new_out, stats):
+    """Phase 3: each source sample goes to ONE OSM way, the nearest it can run on (within TOL_M, same bearing): that way may take the
+    source's names and numbers (finish_ways). Else the sample is an offset copy of an OSM way (its values go to that way), or on no
+    pavement of ours: a run of those is a new way, joined to OSM where it meets it and to the other new ways through the vertices TIGER's
     lines share."""
     used = set()
     for key in keys:
-        osm, src = load(blocks, key)
+        osm, src, bar = load(blocks, key)
         if not any(s['home'] for s in src):
             continue
-        oix, six = index(osm), index(src)
-        tix = index([s for s in src if s['s'] == 'tiger'])
-        length, hw_of = defaultdict(float), {o['l']: o['h'] for o in osm}
+        oix, six, bix = index(osm), index(src), index(bar)
+        tig = [s for s in src if s['s'] == 'tiger']
+        tix = index(tig)
+        length, hw = defaultdict(float), {o['l']: o for o in osm}
         for o in osm:
             length[o['l']] += sum(seg_len(*o['g'][i], *o['g'][i + 1]) for i in range(len(o['g']) - 1))
         for s in src:
@@ -525,42 +602,55 @@ def pass_sources(blocks, keys, matched, dup, new_out, stats):
             ss = samples(s['g'])
             if not ss:
                 continue
-            state, link = [None] * len(ss), [None] * len(ss)  # 'c' on OSM, ('d', lid) its copy, ('?', lid) maybe its copy, None not on our map
+            # state: 'c' on OSM pavement (way lid), ('d', lid) an offset copy of it, ('?', lid) maybe one, None not on our map; link: where
+            # a new way ending next to this sample joins OSM.
+            state, link, onto = [None] * len(ss), [None] * len(ss), [None] * len(ss)
             for i, (x, y, br, w, _, _) in enumerate(ss):
-                h = oix.near(x, y, TOL_M, br)
-                if h:
-                    state[i], link[i] = 'c', nearest_point(oix, h, x, y)
-                    continue
-                if s['s'] == 'dot' and (tix.near(x, y, NEAR_SAME_M, br) or oix.near(x, y, NEAR_SAME_M, br)):
-                    state[i] = 'c'  # a DOT line beside TIGER's or OSM's: generalised, not a road of its own
-                    continue
-                h = [q for q in oix.near(x, y, NEAR_SAME_M, br) if copyable(s, osm[q[0]]) and (s['m'] not in STRICT or not matched[osm[q[0]]['l']])]
+                h = [q for q in oix.near(x, y, TOL_M, br) if covers(s, osm[q[0]])]
                 if h:
                     q = min(h, key=lambda q: q[1])
-                    state[i], link[i] = ('d', osm[q[0]]['l']), nearest_point(oix, [q], x, y)
+                    state[i], onto[i] = 'c', osm[q[0]]['l']
+                    link[i] = ((x, y), [q for q in h if joinable(s, osm[q[0]])])  # resolved by link_to only where a new way ends here
+                    continue
+                if s['s'] == 'dot':
+                    h = [q for q in oix.near(x, y, NEAR_SAME_M, br) if covers(s, osm[q[0]])]
+                    if h or tix.near(x, y, NEAR_SAME_M, br):
+                        state[i] = 'c'  # a DOT line beside TIGER's or OSM's: generalised, not a road of its own
+                        link[i] = ((x, y), [q for q in h if joinable(s, osm[q[0]])])
+                        if h:
+                            onto[i] = osm[min(h, key=lambda q: q[1])[0]]['l']
+                        continue
+                h = [q for q in oix.near(x, y, NEAR_SAME_M, br) if copyable(s, osm[q[0]]) and (s['m'] not in STRICT or not matched[osm[q[0]]['l']])]
+                if h:
+                    state[i] = ('d', osm[min(h, key=lambda q: q[1])[0]]['l'])
                     continue
                 h = [q for q in oix.near(x, y, FAR_M, br) if copyable(s, osm[q[0]]) and not matched[osm[q[0]]['l']]]
                 if h:
-                    q = min(h, key=lambda q: q[1])
-                    state[i], link[i] = ('?', osm[q[0]]['l']), nearest_point(oix, [q], x, y)
+                    state[i] = ('?', osm[min(h, key=lambda q: q[1])[0]]['l'])
             # 60-150 m: a copy only when most of what OSM lacks here runs beside ONE unmatched way, about as long.
-            open_w = sum(w for (_, _, _, w, _, _), st in zip(ss, state) if st is None or st[0] == '?')
+            open_w = sum(q[3] for q, st_ in zip(ss, state) if st_ is None or st_[0] == '?')
             cand = defaultdict(float)
-            for (_, _, _, w, _, _), st in zip(ss, state):
-                if st and st[0] == '?':
-                    cand[st[1]] += w
+            for q, st_ in zip(ss, state):
+                if st_ and st_[0] == '?':
+                    cand[st_[1]] += q[3]
             ok = {lid for lid, w in cand.items() if w >= ORPHAN_SHARE * open_w and length[lid] >= 0.5 * w}
-            for i, st in enumerate(state):
-                if st and st[0] == '?':
-                    state[i] = ('d', st[1]) if st[1] in ok else None
-                    if state[i] is None:
-                        link[i] = None
-            for (_, _, _, w, _, _), st in zip(ss, state):
-                if st and st[0] == 'd':
-                    stats['dup_m'] += w
-                    g = '!' if guarded(s, hw_of[st[1]]) else ''
-                    for v in [('n' + g, v) for v in s['nm']] + [('r' + g, v) for v in s['rf']]:
-                        dup[st[1]][v] += w
+            for i, st_ in enumerate(state):
+                if st_ and st_[0] == '?':
+                    state[i] = ('d', st_[1]) if st_[1] in ok else None
+                if st_ and st_[0] in ('d', '?') and state[i]:
+                    onto[i] = state[i][1]
+                    stats['dup_m'] += ss[i][3]
+            # Values: per OSM way, the length of this line's samples that went to it, for each name and number the way lacks.
+            got = defaultdict(float)
+            for q, lid, st_ in zip(ss, onto, state):
+                if lid is not None:
+                    got[(lid, 'c' if isinstance(st_, tuple) else 'n')] += q[3]
+            for (lid, nkind), w in got.items():
+                o = hw[lid]
+                g = guard_m(s, o['h'])
+                v = [[nkind, x, g] for x in s['nm'] if name_key(x) not in set(o['nk'])] + [['r', x, g] for x in s['rf'] if ref_key(x) not in set(o['rk'])]
+                if v:
+                    parts.put(str(lid % PARTS), {'l': lid, 'v': [[k, x, g, w] for k, x, g in v]})
             # Runs not on our map: new ways.
             i, n, last = 0, len(ss), len(s['g']) - 2
             while i < n:
@@ -575,10 +665,15 @@ def pass_sources(blocks, keys, matched, dup, new_out, stats):
                     a = (ss[i - 1][4], ss[i - 1][5]) if i > 0 else (0, 0.0)
                     b = (ss[j + 1][4], ss[j + 1][5]) if j + 1 < n else (last, 1.0)
                     geom = sub_line(s['g'], a, b)
-                    # Joined to OSM: at a cut, onto the pavement the next sample lies on (or the way it is a copy of); at the line's own
-                    # ends, onto OSM pavement within TOL_M. A chunk's inner end is the next chunk's first vertex, as are TIGER's junctions.
-                    head = link[i - 1] if i > 0 else (snap(geom[0], oix) if s['c'] == 0 else None)
-                    tail = link[j + 1] if j + 1 < n else (snap(geom[-1], oix) if s['c'] == s['n'] - 1 else None)
+                    ends = [(round(geom[0][0], 5), round(geom[0][1], 5)), (round(geom[-1][0], 5), round(geom[-1][1], 5))]
+                    # Joined to OSM: at a cut, onto the pavement the next sample lies on; at the line's own ends, onto OSM pavement within
+                    # LINK_M. Never across water or rail, never onto a bridge or a freeway (joinable). A chunk's inner end is the next
+                    # chunk's first vertex, as are TIGER's junctions.
+                    def end_link(p):
+                        return link_to(p, [q for q in oix.near(p[0], p[1], LINK_M) if joinable(s, osm[q[0]])], oix, osm, bix)
+                    cut = lambda k: link_to(link[k][0], link[k][1], oix, osm, bix, 0) if link[k] and link[k][1] else None
+                    head = cut(i - 1) if i > 0 else (end_link(geom[0]) if s['c'] == 0 else None)
+                    tail = cut(j + 1) if j + 1 < n else (end_link(geom[-1]) if s['c'] == s['n'] - 1 else None)
                     geom = ([head] if head else []) + geom + ([tail] if tail else [])
                     geom = [(round(x, 5), round(y, 5)) for x, y in geom]
                     geom = [p for k, p in enumerate(geom) if k == 0 or p != geom[k - 1]]
@@ -587,10 +682,10 @@ def pass_sources(blocks, keys, matched, dup, new_out, stats):
                         pw, vw = 0.0, defaultdict(float)
                         for x, y, br, w, _, _ in ss[i:j + 1]:
                             pw += w
-                            got = set()
+                            gv = set()
                             for k in {h[0] for h in six.near(x, y, TOL_M, br)}:
-                                got |= {('n', v) for v in src[k]['nm']} | {('r', v) for v in src[k]['rf']}
-                            for v in got:
+                                gv |= {('n', v) for v in src[k]['nm']} | {('r', v) for v in src[k]['rf']}
+                            for v in gv:
                                 vw[v] += w
                         names, refs = list(s['nm']), list(s['rf'])
                         for (kind, v), w in sorted(vw.items()):
@@ -599,47 +694,64 @@ def pass_sources(blocks, keys, matched, dup, new_out, stats):
                                     names.append(v)
                                 if kind == 'r' and ref_key(v) not in {ref_key(q) for q in refs}:
                                     refs.append(v)
-                        hw, service = CLASS.get(s['m'], (None, None))
-                        if hw is None:  # a DOT route: its network's class
+                        hw_, service = CLASS.get(s['m'], (None, None))
+                        if hw_ is None:  # a DOT route: its network's class
                             r0 = (refs or [''])[0]
-                            hw = 'motorway' if r0.startswith('I ') else 'primary' if r0.startswith('US ') else 'secondary'
+                            hw_ = 'motorway' if r0.startswith('I ') else 'primary' if r0.startswith('US ') else 'secondary'
+                        stable = s['i'] if s['s'] == 'tiger' else '|'.join(s['rf'])  # TIGER's LINEARID; a DOT row id changes when the DOT republishes
                         sid = s['i'] + (f'#{s["c"]}' if s['n'] > 1 else '')
-                        new_out.put('new', {'id': new_id(f"{s['s']}:{sid}:{i}", used), 'geom': [list(p) for p in geom], 'names': names, 'refs': refs,
-                                            'class': hw, **({'service': service} if service else {}), 'src': s['s'], 'srcId': sid})
+                        new_out.put('new', {'id': new_id(f"{st}:{s['s']}:{stable}:{ends[0]}:{ends[1]}", used), 'geom': [list(p) for p in geom],
+                                            'names': names, 'refs': refs, 'class': hw_, **({'service': service} if service else {}),
+                                            'src': s['s'], 'srcId': sid})
                 i = j + 1
 
 
-def finish_ways(parts, dup):
-    """Phase 4: per OSM way, the source values along at least SHARE of its length (directly, or as the way a copy runs beside)."""
-    ways = []
+def finish_ways(parts, out):
+    """Phase 4: per OSM way, the source values its samples went to: a number along at least SHARE of the way; a name along SHARE of it or
+    MIN_ALONG_M, unless TIGER confirms the way's own different name there (the line beside it is another street drawn off); across a class
+    gap (guard_m) only on a way that long, beside it for GUARD_SHARE. Writes each entry as it is decided; returns how many."""
+    count = 0
     for key in parts.keys():
         agg = {}
-        for r in parts.read(key):
-            a = agg.setdefault(r['l'], {'w': r['w'], 'nk': set(r['nk']), 'rk': set(r['rk']), 't': 0.0, 'b': list(r['b']), 'v': defaultdict(float)})
+        for r in parts.lines(key):
+            a = agg.setdefault(r['l'], {'t': 0.0, 'f': defaultdict(float), 'b': None, 'v': defaultdict(float)})
+            if 'v' in r:
+                for k, x, g, w in r['v']:
+                    a['v'][(k, x, g)] += w
+                continue
+            a['w'], a['nk'] = r['w'], r['nk']
             a['t'] += r['t']
-            a['b'] = [min(a['b'][0], r['b'][0]), min(a['b'][1], r['b'][1]), max(a['b'][2], r['b'][2]), max(a['b'][3], r['b'][3])]
-            for k, v, w in r['v']:
-                a['v'][(k, v)] += w
-        for lid, a in agg.items():
-            for (k, v), w in dup.get(lid, {}).items():
-                if (k[0] == 'n' and name_key(v) not in a['nk']) or (k[0] == 'r' and ref_key(v) not in a['rk']):
-                    a['v'][(k, v)] += w
+            for x, w in r['f'].items():
+                a['f'][x] += w
+            a['b'] = r['b'] if a['b'] is None else [min(a['b'][0], r['b'][0]), min(a['b'][1], r['b'][1]), max(a['b'][2], r['b'][2]), max(a['b'][3], r['b'][3])]
+        for lid in sorted(agg):
+            a = agg[lid]
             t = a['t']
-            def ok(k, w):
-                if k.endswith('!'):
-                    return t >= GUARD_LONG_M and w >= GUARD_SHARE * t
-                return w >= SHARE * t or (k == 'n' and w >= MIN_ALONG_M)
-            vals = [(k[0], v) for (k, v), w in a['v'].items() if t and ok(k, w)]
-            names = sorted({v for k, v in vals if k == 'n'}, key=lambda v: (name_key(v), v))
+            if not a['v'] or not t or a['b'] is None:
+                continue
+            def ok(k, x, g, w):
+                if g:
+                    return t >= g and w >= GUARD_SHARE * t
+                if k == 'r':
+                    return w >= SHARE * t
+                # A TIGER name also needs that much of the way where TIGER does not confirm the way's own name (pass_osm).
+                need = min(SHARE * t, MIN_ALONG_M)
+                # A name from a copy ('c') passed copyable() instead: the way it copies has no name or the same one.
+                return (w >= SHARE * t or w >= MIN_ALONG_M) and (k == 'c' or a['f'].get(x, 0.0) >= need)
+            vals = defaultdict(float)
+            for (k, x, g), w in a['v'].items():
+                if ok(k, x, g, w):
+                    vals[(k, x)] += w
+            names = sorted({x for k, x in vals if k in ('n', 'c')}, key=lambda v: (name_key(v), v))
             names = [x for i, x in enumerate(names) if i == 0 or name_key(x) != name_key(names[i - 1])]
-            refs = sorted({v for k, v in vals if k == 'r'})
+            refs = sorted({x for k, x in vals if k == 'r'})
             refs = [x for i, x in enumerate(refs) if i == 0 or ref_key(x) != ref_key(refs[i - 1])]
             if names or refs:
                 s, w, n, e = a['b']
-                ways.append({'way': a['w'], 'box': [round(s - 0.0002, 5), round(w - 0.0002, 5), round(n + 0.0002, 5), round(e + 0.0002, 5)],
-                             'names': names, 'refs': refs})
-    ways.sort(key=lambda e: e['way'])
-    return ways
+                out({'way': a['w'], 'box': [round(s - 0.0002, 5), round(w - 0.0002, 5), round(n + 0.0002, 5), round(e + 0.0002, 5)],
+                     'names': names, 'refs': refs})
+                count += 1
+    return count
 
 
 T0 = time.time()
@@ -647,36 +759,33 @@ def log(msg):
     print(f'  {time.time() - T0:7.0f} s  {msg}', file=sys.stderr, flush=True)
 
 
-def conflate(st, osm, sources, work):
-    """osm: iterable of (id, tags, coords); sources: iterable of {src, srcId, names, refs, coords, mtfcc?} -> {'ways': [...], 'new': [...]},
-    in bounded memory (spooled through `work`)."""
-    blocks, n_osm = spool_inputs(st, osm, sources, work)
+def conflate(st, osm_lines, sources, work, out):
+    """osm_lines: OPL lines; sources: iterable of {src, srcId, names, refs, coords, mtfcc?}; out(entry) gets each way entry, then each new
+    way, in bounded memory (spooled through `work`). Returns (ways, new)."""
+    blocks, n_osm, n_src = spool_inputs(st, osm_lines, sources, work)
+    if not n_src:
+        raise SystemExit(f'{st}: no source lines')
     keys = blocks.keys()
     parts = Spool(os.path.join(work, 'parts'))
     matched = pass_osm(blocks, keys, n_osm, parts)
     log(f'{st}: OSM ways measured in {len(keys)} blocks')
-    dup, new_out, stats = defaultdict(lambda: defaultdict(float)), Spool(os.path.join(work, 'new')), defaultdict(float)
-    pass_sources(blocks, keys, matched, dup, new_out, stats)
-    new = sorted(new_out.read('new') if new_out.keys() else [], key=lambda e: (e['src'], e['srcId'], e['id']))
-    log(f'{st}: {len(new)} new ways; {stats["dup_m"] / 1000:.0f} km of source lines read as offset copies of OSM ways')
-    ways = finish_ways(parts, dup)
-    log(f'{st}: {len(ways)} OSM ways named or numbered')
-    return {'ways': ways, 'new': new}
-
-
-def write(out_dir, st, year, result, sources_note):
-    body = {'state': st, 'year': year, 'sources': sources_note, **result}
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, f'{st}.json.gz')
-    with open(path, 'wb') as f:
-        f.write(gzip.compress(json.dumps(body, separators=(',', ':'), ensure_ascii=False).encode(), 9, mtime=0))
-    return path
+    new_out, stats = Spool(os.path.join(work, 'new')), defaultdict(float)
+    pass_sources(st, blocks, keys, matched, parts, new_out, stats)
+    ways = finish_ways(parts, out)
+    log(f'{st}: {ways} OSM ways named or numbered')
+    new = 0
+    if new_out.keys():
+        for w in new_out.lines('new'):
+            out(w)
+            new += 1
+    log(f'{st}: {new} new ways; {stats["dup_m"] / 1000:.0f} km of source lines read as offset copies of OSM ways')
+    return ways, new
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('state')
-    ap.add_argument('osm', help='OPL with node locations, or - for stdin')
+    ap.add_argument('osm', help='OPL with node locations (highways, waterways, railways), or - for stdin')
     ap.add_argument('out')
     ap.add_argument('--tiger', help='folder of tl_<year>_<county>_roads.zip (default: download every county of the state, one at a time)')
     ap.add_argument('--dot', help='saved DOT roadbeds [{printed, pts}] (default: fetch dot-recipes/<ST>.json)')
@@ -695,7 +804,10 @@ def main():
                 if m and m.group(1).startswith(tiger.FIPS[st]):
                     yield m.group(1), open(os.path.join(a.tiger, f), 'rb').read()
         else:
-            for c in tiger.counties(tiger.FIPS[st]):
+            cs = tiger.counties(tiger.FIPS[st])
+            if not cs:
+                raise SystemExit(f'{st}: the Census lists no county files')
+            for c in cs:
                 yield c, tiger.get(f'{tiger.BASE}tl_{tiger.YEAR}_{c}_roads.zip')  # read in memory, one county at a time: nothing unpacked
 
     note = {'tiger': f'U.S. Census Bureau TIGER/Line {tiger.YEAR} roads (public domain)', 'osm': 'OpenStreetMap via Geofabrik (ODbL 1.0)'}
@@ -708,11 +820,16 @@ def main():
             yield from dot_sources(st, json.load(open(a.dot)))
         elif has_recipe and not a.no_dot:
             yield from dot_sources(st, dot.fetch_all(dot.recipe(st)))
-    osm = read_opl(sys.stdin if a.osm == '-' else open(a.osm))
-    result = conflate(st, osm, sources(), work)
-    path = write(a.out, st, tiger.YEAR, result, note)
+    os.makedirs(a.out, exist_ok=True)
+    path, tmp = os.path.join(a.out, f'{st}.json.gz'), os.path.join(a.out, f'.{st}.json.gz.tmp')
+    # JSON lines, gzip, mtime 0: a header, then one OSM way entry or new way per line (format: the module docstring).
+    with gzip.GzipFile(tmp, 'wb', 9, mtime=0) as f:
+        f.write((json.dumps({'state': st, 'year': tiger.YEAR, 'format': 'ingest-jsonl-1', 'sources': note}, separators=(',', ':')) + '\n').encode())
+        write = lambda e: f.write((json.dumps(e, separators=(',', ':'), ensure_ascii=False) + '\n').encode())
+        ways, new = conflate(st, sys.stdin if a.osm == '-' else open(a.osm), sources(), work, write)
+    os.replace(tmp, path)
     shutil.rmtree(work, ignore_errors=True)
-    print(json.dumps({'state': st, 'ways': len(result['ways']), 'new': len(result['new']), 'bytes': os.path.getsize(path)}))
+    print(json.dumps({'state': st, 'ways': ways, 'new': new, 'bytes': os.path.getsize(path)}))
 
 
 if __name__ == '__main__':

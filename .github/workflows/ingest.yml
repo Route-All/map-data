@@ -80,7 +80,7 @@ jobs:
           mkdir -p .build/pbf
           curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 --speed-limit 100000 --speed-time 60 -A "RouteAll roads build" \
             -o .build/pbf/state.osm.pbf "https://download.geofabrik.de/north-america/us/$name-latest.osm.pbf"
-          osmium tags-filter .build/pbf/state.osm.pbf w/highway -o .build/hw.pbf --overwrite
+          osmium tags-filter .build/pbf/state.osm.pbf w/highway w/waterway w/railway -o .build/hw.pbf --overwrite  # water and rail: no link crosses them
           rm -f .build/pbf/state.osm.pbf
           osmium add-locations-to-ways .build/hw.pbf -f opl -o - | python3 ingest.py "$ST" - .build/ingest-out
           rm -f .build/hw.pbf

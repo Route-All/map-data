@@ -185,25 +185,27 @@ for line in sys.stdin:
 # ids), so the index ties the same names and numbers the tiles carry. "Cabot Rd" is LA 3247 at Ville Platte (OSM: Whiteville Road, LA 29).
 INGEST = os.path.join(os.environ['INGEST_DIR'], f'{STATE}.json.gz') if os.environ.get('INGEST_DIR') else None
 if INGEST and os.path.exists(INGEST):
-    with gzip.open(INGEST) as f:
-        body = json.load(f)
-    for e in body['ways']:
-        if e['way'] not in ways:
-            continue
-        t, coords = ways[e['way']]
-        s, w, n, ea = e['box']
-        if not coords or any(not (s <= y <= n and w <= x <= ea) for x, y in coords):
-            continue
-        t = dict(t)
-        if e['refs']:
-            t['ref'] = ';'.join(refs_of(t) + e['refs'])
-        if e['names']:
-            t['ingest:name'] = ';'.join(e['names'])
-        ways[e['way']] = (t, coords)
-    for w in body['new']:
-        if w['refs']:
-            ways[w['id']] = ({'highway': w['class'], 'name': (w['names'] or [''])[0], 'ingest:name': ';'.join(w['names'][1:]), 'ref': ';'.join(w['refs'])},
-                             [tuple(p) for p in w['geom']])
+    # gzip JSON lines (ingest.py): a header, then OSM way entries ({way, ...}) and new ways ({id, ...}), read one at a time.
+    with gzip.open(INGEST, 'rt', encoding='utf-8') as f:
+        next(f, None)
+        for line in f:
+            e = json.loads(line)
+            if 'way' in e:
+                if e['way'] not in ways:
+                    continue
+                t, coords = ways[e['way']]
+                s, w, n, ea = e['box']
+                if not coords or any(not (s <= y <= n and w <= x <= ea) for x, y in coords):
+                    continue
+                t = dict(t)
+                if e['refs']:
+                    t['ref'] = ';'.join(refs_of(t) + e['refs'])
+                if e['names']:
+                    t['ingest:name'] = ';'.join(e['names'])
+                ways[e['way']] = (t, coords)
+            elif e.get('refs'):
+                ways[e['id']] = ({'highway': e['class'], 'name': (e['names'] or [''])[0], 'ingest:name': ';'.join(e['names'][1:]), 'ref': ';'.join(e['refs'])},
+                                 [tuple(p) for p in e['geom']])
 
 # name -> ref -> set of half-degree cells where that name carries that ref. A name alone is not enough: "MAIN STREET" carries dozens of
 # routes across a state, so the app only reads a label as a route inside the cells where the two go together.

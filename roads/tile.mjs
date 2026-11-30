@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 import { MAX_TILE_BYTES, PER_DEGREE } from './query.mjs';
 import { encodeTile3, headLength, blockOf, SCHEMA, TAGS } from '../format/roadTile.mjs';
 import { withWayExtras } from './waysExtra.mjs';
-import { loadIngest, extraRows, freshFeature } from './ingest.mjs';
+import { loadIngest, extraRows, freshFeature, osmCoverage } from './ingest.mjs';
 
 // Ways Overpass would also return but a truck can never drive. The app's name match would
 // otherwise happily snap a route onto a footpath that shares a street's name.
@@ -19,9 +19,12 @@ export const NOT_FOR_VEHICLES = new Set(['footway', 'path', 'cycleway', 'steps',
   'proposed', 'construction', 'platform', 'elevator']);
 // v2 keeps every road a car can drive, named or not (owner, 2026-11-30: "every road, street, alley ... no more misses"): tracks,
 // driveways, parking aisles and private roads too, each with its class (`highway`, `service`, `access` tags), so a reader that picks a road
-// for a truck still prefers the bigger ones. The app's readers that pick a road by themselves already filter by class or by name
-// (routing.ts selectRoadFeature: motorway to tertiary; mapData localRoadsIn: motorway to residential; localRampsIn: ramps), so an
-// unnamed driveway reaches none of them. Left out unnamed: roads no car may use (busways, bus guideways, race tracks).
+// for a truck still prefers the bigger ones. The app's readers (app services/mapData.ts): readRoadElements and localRoadsMatching read by
+// ref or name, so an unnamed way never reaches them; localRampsIn reads ramps only; localRoadsIn reads motorway to residential, so a track,
+// driveway or parking aisle (service) never reaches it, while an unnamed residential or unclassified way does, as before. localRoadsNear
+// (nearest roads) has no class filter: routing.ts tilequerySnap keeps motorway to tertiary only (selectRoadFeature DRIVABLE_CLASSES),
+// permitRoute.ts tilequery matches by name or number (isRoad), the road labels draw names. Left out unnamed: roads no car may use
+// (busways, bus guideways, race tracks).
 const NOT_FOR_CARS_UNNAMED = new Set(['bus_guideway', 'busway', 'raceway']);
 export const keepUnnamed = (p) => !NOT_FOR_CARS_UNNAMED.has(p.highway);
 // OSM's own other names and numbers, indexed in v2 as extra groups of the way (as the ingest's): a permit prints the one the sign or the
@@ -72,9 +75,9 @@ async function add(work, state) {
   fs.mkdirSync(raw, { recursive: true });
   fs.mkdirSync(raw2, { recursive: true });
   const buffered = new Map(), buffered2 = new Map();
-  let bytes = 0, ways = 0, named = 0, extra = 0, fresh = 0;
+  let bytes = 0, ways = 0, named = 0, extra = 0, fresh = 0, mapped = 0;
   // TIGER/Line's and the state DOT's names and numbers for this state's ways, and the roads only they have (ingest.mjs; none: OSM only).
-  const ingest = state ? loadIngest(work, state) : null;
+  const ingest = state ? await loadIngest(work, state) : null;
   const flush = () => {
     for (const [key, lines] of buffered) fs.appendFileSync(path.join(raw, key), lines.join(''));
     for (const [key, lines] of buffered2) fs.appendFileSync(path.join(raw2, key), lines.join(''));
@@ -110,8 +113,12 @@ async function add(work, state) {
     }
     if (bytes > 256e6) flush();
   }
-  // Roads only TIGER or the DOT has: v2 only, through the same rules as OSM's (an unnamed track or parking aisle stays out).
-  for (const w of ingest?.fresh ?? []) {
+  // Roads only TIGER or the DOT has: v2 only, through the same rules as OSM's. One OSM has mapped since the ingest ran (today's OSM, just
+  // written to raw2, runs along half of it, ingest.py's rules) is OSM's now and dropped, so it is never there twice.
+  flush();
+  const covered = ingest ? osmCoverage(work) : null;
+  for await (const w of ingest?.fresh() ?? []) {
+    if (covered(w)) { mapped++; continue; }
     const { feature, extra: more } = freshFeature(w);
     const out = toLine(feature, null, more);
     if (!out) continue;
@@ -123,7 +130,7 @@ async function add(work, state) {
   if (routed.length) fs.appendFileSync(path.join(work, 'routed.jsonl'), routed.join(''));
   // A state with no roads means the download or the export went wrong, not an empty state.
   if (!named) throw new Error('no roads in this extract');
-  console.log(`  ${named} named ways, ${ways} for v2${ingest ? `; ingest: ${extra} extra name/number rows, ${fresh} new ways` : ''}`);
+  console.log(`  ${named} named ways, ${ways} for v2${ingest ? `; ingest: ${extra} extra name/number rows, ${fresh} new ways (${mapped} OSM has mapped since)` : ''}`);
 }
 
 // Dedupes a tile's lines by way id (border tiles get the same way from two states) and packs
