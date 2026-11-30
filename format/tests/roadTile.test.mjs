@@ -167,3 +167,24 @@ test('ingest: a way under another ref and name is listed in both groups, OSM\'s 
   assert.deepEqual(t.tags('12640110'), { highway: 'tertiary' });
   assert.equal(waysNear([t], [-92.2333, 30.7307], 30).length, 1);
 });
+
+test('ingest rows: in every tile a way\'s own OSM group comes before any added group, so an old reader keeping the first keeps OSM\'s whole way', () => {
+  // A reader on today's app code keeps the first group it meets per way id (mapData readRoadElements, localRampsIn, waysNear). encodeTile3
+  // puts a way's first row (OSM's own: tile.mjs writes it first) in the first two chunk layers and every further row in the last two, so
+  // reading chunks in order, as the app does, meets OSM's whole way first, never an added name's clipped part.
+  const coords = [30.72705, -92.22929, 30.7307, -92.2333, 30.74457, -92.24735];
+  const osm = { id: '12640110', ref: 'LA 29', name: 'Whiteville Road', coords, tags: { highway: 'tertiary' } };
+  const part = { ...osm, ref: 'LA 29', name: 'Cabot Rd', coords: coords.slice(2) }; // a name on part of the way only
+  const refs = { ...osm, ref: 'LA 3247', name: 'Whiteville Road' };
+  for (const order of [[osm, part, refs], [osm, refs, part]]) {
+    const bytes = encodeTile3(order, '122_-369');
+    const head = decodeHead(bytes.subarray(0, headLength(bytes)));
+    const first = new Map();
+    head.chunks.forEach((c) => {
+      const t = decodeChunks([bytes.subarray(c.offset, c.offset + c.length)]);
+      for (let g = 0; g < t.groupCount(); g++) for (const w of t.group(g).ways) if (!first.has(w.id)) first.set(w.id, { ...t.group(g), coords: w.coords });
+    });
+    const got = first.get('12640110');
+    assert.deepEqual([got.ref, got.name, got.coords.length], ['LA 29', 'Whiteville Road', 3]);
+  }
+});

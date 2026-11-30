@@ -113,6 +113,9 @@ test('ingest: the tiles find 12640110 by "CABOT RD" and "LA 3247", keep Whitevil
     const listed = t.chunks.flatMap((c) => Array.from({ length: c.groupCount() }, (_, g) => c.group(g))).flatMap((g) => g.ways.filter((w) => w.id === '12640110'));
     assert.equal(listed.length, 4);
     for (const l of listed) assert.deepEqual(l.coords, listed[0].coords);
+    // A reader keeping the first group per way id, reading chunks in order (today's app), meets OSM's own whole way first.
+    const first = t.chunks.flatMap((c) => Array.from({ length: c.groupCount() }, (_, g) => c.group(g))).find((g) => g.ways.some((w) => w.id === '12640110'));
+    assert.deepEqual([first.ref, first.name], ['LA 29', 'Whiteville Road']);
     // ...and returned once: the nearest-road reader gives one candidate, OSM's name first, every ref and name it carries.
     const near = waysNear(t.chunks, [-92.2335, 30.7307], 40).filter((w) => w.wayId === '12640110');
     assert.equal(near.length, 1);

@@ -97,20 +97,12 @@ jobs:
       - name: Install osmium
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
 
+      # Geofabrik refuses some runners' addresses for half an hour or more (dry run 2026-11-30: TX, after 30 min): give up after 10 and let
+      # fetch-again try from another runner.
       - name: Fetch ${{ matrix.st }}
         env:
-          ST: ${{ matrix.st }}
           TIGER_YEAR: ${{ inputs.year || '2025' }}
-        run: |
-          name=$(grep -o "'[a-z-]*': '$ST'" designation.py | head -1 | cut -d"'" -f2)  # Geofabrik's name for the state (designation.py ABBR)
-          [ -n "$name" ] || { echo "::error::no Geofabrik extract for $ST"; exit 1; }
-          mkdir -p .build/pbf
-          curl -fsSL --retry 30 --retry-all-errors --retry-delay 60 --retry-max-time 1800 --connect-timeout 30 --speed-limit 100000 --speed-time 60 \
-            -A "RouteAll roads build" -o .build/pbf/state.osm.pbf "https://download.geofabrik.de/north-america/us/$name-latest.osm.pbf"
-          osmium tags-filter .build/pbf/state.osm.pbf w/highway w/waterway w/railway -o .build/hw.pbf --overwrite  # water and rail: no link crosses them
-          rm -f .build/pbf/state.osm.pbf
-          # The Census's county zips here too, not in the 20-wide matrix (one county came back as an HTML page under that load).
-          python3 tiger.py "$ST" .build/tiger
+        run: ./fetch-state.sh "${{ matrix.st }}" 10
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -121,8 +113,59 @@ jobs:
           retention-days: 1
           compression-level: 0
 
-  state:
+  # The states fetch could not get, again, each on a new runner (another address), trying Geofabrik for up to 30 min.
+  fetch-again:
     needs: [plan, fetch]
+    if: ${{ !cancelled() && inputs.from_run == '' && needs.fetch.result == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        st: ${{ fromJson(needs.plan.outputs.states) }}
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - name: Fetched already?
+        id: had
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: .
+        run: echo "n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=pbf-${{ matrix.st }}" --jq .total_count)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.had.outputs.n == '0'
+        with:
+          persist-credentials: false
+
+      - name: Install osmium
+        if: steps.had.outputs.n == '0'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+
+      - name: Fetch ${{ matrix.st }}
+        if: steps.had.outputs.n == '0'
+        env:
+          TIGER_YEAR: ${{ inputs.year || '2025' }}
+        run: ./fetch-state.sh "${{ matrix.st }}" 30
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.had.outputs.n == '0'
+        with:
+          name: pbf-${{ matrix.st }}
+          path: |
+            roads/.build/hw.pbf
+            roads/.build/tiger/
+          retention-days: 1
+          compression-level: 0
+
+  state:
+    needs: [plan, fetch, fetch-again]
     if: ${{ !cancelled() && inputs.from_run == '' }}
     runs-on: ubuntu-latest
     permissions:
