@@ -261,6 +261,7 @@ COPY_M = 40.0  # a source line beside an OSM way this close, same bearing, for m
 # industrial yard; Orange Grove Rd down Autumn Ridge Drive, OSM's Orange Grove Road meeting it at the bend), unless that way continues this
 # one: joined end to end within 2 m, bearings within ANGLE. A number may also be its other carriageway's (within NEAR_SAME_M, same bearing).
 CARRIER_M = 300.0
+CARRIER_DEG = CARRIER_M / M_PER_DEG  # coarse cells: a point's 3x3 cells hold the ways within about CARRIER_M of it (less east-west far north)
 # Class guard, for every source: a value crosses between a road and a way of another tier only onto a way at least GUARD[...] metres long
 # that the source runs beside for GUARD_SHARE of its length. An Interstate or Kentucky parkway never numbers a road that is not a motorway or
 # trunk (KYTC's HR 9006 line lies within 30 m of Car Wash Road, Francis Drive, Spriggs Street and Ousley Drive in Floyd and Knott counties; a
@@ -509,6 +510,17 @@ def pass_osm(blocks, keys, n_osm, parts):
         if not any(o['home'] for o in osm):
             continue
         six, oix = index(src), index(osm)
+        # The names and numbers of OSM ways by coarse cell (CARRIER_M square): what ways near a point carry, without measuring every segment.
+        carried = defaultdict(set)
+        for k_, o2 in enumerate(osm):
+            ks = {(k_, key) for key in ({'n' + k for k in o2['ak']} | {'r' + k for k in o2['rk']})}
+            if ks:
+                cells = set()
+                for (ax, ay), (bx, by) in zip(o2['g'], o2['g'][1:]):
+                    m = max(1, math.ceil(max(abs(bx - ax), abs(by - ay)) / (CARRIER_DEG / 2)))
+                    cells |= {(math.floor((ay + (by - ay) * t / m) / CARRIER_DEG), math.floor((ax + (bx - ax) * t / m) / CARRIER_DEG)) for t in range(m + 1)}
+                for c in cells:
+                    carried[c] |= ks
         keys_of = [[(name_key(v), v) for v in s['nm']] for s in src]  # name keys once per block, not per sample
         seg = lambda sid: (six.segs[sid][:2], six.segs[sid][2:4]) if six.segs[sid][:2] <= six.segs[sid][2:4] else (six.segs[sid][2:4], six.segs[sid][:2])
         for o in osm:
@@ -569,7 +581,8 @@ def pass_osm(blocks, keys, n_osm, parts):
             near, twin = set(), set()
             for k_, (x, y, br, _, _, _) in enumerate(ss):
                 if k_ % 10 == 0 or k_ == len(ss) - 1:
-                    near |= {key for q in oix.near(x, y, CARRIER_M) if osm[q[0]]['l'] != o['l'] for key in keys(osm[q[0]])}
+                    cy, cx = math.floor(y / CARRIER_DEG), math.floor(x / CARRIER_DEG)
+                    near |= {key for dy in (-1, 0, 1) for dx in (-1, 0, 1) for o2, key in carried.get((cy + dy, cx + dx), ()) if osm[o2]['l'] != o['l']}
                 twin |= {'r' + k for q in oix.near(x, y, NEAR_SAME_M, br) if osm[q[0]]['l'] != o['l'] for k in osm[q[0]]['rk']}
             xs, ys = [p[0] for p in o['g']], [p[1] for p in o['g']]
             parts.put(str(o['l'] % PARTS), {'l': o['l'], 'c': o['c'], 'w': o['w'], 'h': o['h'], 'nk': o['nk'], 'rk': o['rk'], 't': tot, 'ti': ti, 'conf': conf,
