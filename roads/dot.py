@@ -46,8 +46,8 @@ def query(url, params):
 
 
 def fetch(r):
-    """[{printed, id, pts: [[lat, lon], ...]}], one per path of every kept feature."""
-    out, off, page = [], 0, r.get('page', 2000)
+    """{printed, id, pts: [[lat, lon], ...]}, one per path of every kept feature, page by page."""
+    off, page = 0, r.get('page', 2000)
     while True:
         d = query(r['url'], {'where': r['where'], 'outFields': r['fields'], 'returnGeometry': 'true', 'outSR': 4326,
                              **({'maxAllowableOffset': r.get('offset', 0.0001)} if r.get('offset', 0.0001) else {}),
@@ -58,16 +58,14 @@ def fetch(r):
             a = f['attributes']; p = printed_of(r, a)
             for k, path in enumerate((f.get('geometry') or {}).get('paths', [])):
                 pts = [[round(y, 5), round(x, 5)] for x, y in path]
-                if p and len(pts) > 1: out.append({'printed': p, 'id': f"{a.get('OBJECTID', off)}.{k}", 'pts': pts})
+                if p and len(pts) > 1: yield {'printed': p, 'id': f"{a.get('OBJECTID', off)}.{k}", 'pts': pts}
         print(off, len(fs), file=sys.stderr)
         if not fs or (len(fs) < page and not d.get('exceededTransferLimit')): break
         off += len(fs)
-    return out
 
 
 def fetch_all(r):
     """A recipe, or one with `parts` (several layers): their rows together."""
-    out = []
     for i, part in enumerate(r.get('parts') or [r]):
-        out += [{**x, 'id': f'{i}:{x["id"]}'} for x in fetch({**{k: v for k, v in r.items() if k != 'parts'}, **part})]
-    return out
+        for x in fetch({**{k: v for k, v in r.items() if k != 'parts'}, **part}):
+            yield {**x, 'id': f'{i}:{x["id"]}'}

@@ -1,0 +1,4 @@
+{"state": "DC", "url": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_WebMercator/MapServer/163",
+ "where": "STREETTYPE = 'I'", "fields": "OBJECTID,STREETNAME", "page": 2000,
+ "printed": [{"field": "STREETNAME", "match": "^INTERSTATE (\\d+)$", "out": "I-$1"}],
+ "notes": "DDOT Roadway Block (DC GIS open data). Only the Interstates carry their number here; DC's US routes run on named avenues the layer gives by street name only."}

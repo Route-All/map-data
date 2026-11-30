@@ -1,0 +1,4 @@
+{"state": "NC", "url": "https://gis11.services.ncdot.gov/arcgis/rest/services/NCDOT_RoadCharacteristicsQtr/MapServer/0",
+ "where": "RouteClass IN ('1','2','3','4')", "fields": "OBJECTID,RouteName", "page": 2000,
+ "printed": [{"field": "RouteName", "match": "^(I|US|NC|SR)-0*(\\d+[A-Z]?)(?: (BUS|ALT|BYP|TRK|CONN|SPUR))?$", "out": "$1-$2$3"}],
+ "notes": "NCDOT Road Characteristics (quarterly): RouteClass 1 Interstate, 2 US, 3 NC, 4 Secondary Road (SR-nnnn). Licence: none named (restricted class in CATALOG.md); owner approved every state's DOT data, 2026-11-30."}

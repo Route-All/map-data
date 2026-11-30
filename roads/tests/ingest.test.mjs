@@ -90,16 +90,17 @@ test('ingest: the tiles find 12640110 by "CABOT RD" and "LA 3247", keep Whitevil
     // OSM's own name and ref are still there, on the same way.
     const own = waysIn(t, 'name', /^Whiteville Road$/);
     assert.deepEqual(own.map((g) => [g.ref, g.ways.map((w) => w.id)]), [['LA 29', ['12640110']]]);
-    // Listed twice (its own group and Cabot Rd / LA 3247's), with one geometry...
+    // Listed three times (its own group, its OSM name_1 "State Route 29", and Cabot Rd / LA 3247), with one geometry...
     const listed = t.chunks.flatMap((c) => Array.from({ length: c.groupCount() }, (_, g) => c.group(g))).flatMap((g) => g.ways.filter((w) => w.id === '12640110'));
-    assert.equal(listed.length, 2);
-    assert.deepEqual(listed[0].coords, listed[1].coords);
+    assert.equal(listed.length, 3);
+    for (const l of listed) assert.deepEqual(l.coords, listed[0].coords);
     // ...and returned once: the nearest-road reader gives one candidate, OSM's name first, every ref and name it carries.
     const near = waysNear(t.chunks, [-92.2335, 30.7307], 40).filter((w) => w.wayId === '12640110');
     assert.equal(near.length, 1);
     assert.equal(near[0].name, 'Whiteville Road');
     assert.deepEqual(near[0].ref.split(';'), ['LA 29', 'LA 3247']);
-    assert.deepEqual(near[0].names, ['Whiteville Road', 'Cabot Rd']);
+    assert.equal(near[0].names[0], 'Whiteville Road');
+    assert.deepEqual([...near[0].names].sort(), ['Cabot Rd', 'State Route 29', 'Whiteville Road']);
     assert.equal(near[0].tags.highway, 'tertiary');
     // The app's ref reader (mapData readRoadElements): ways by id, the first group's tags.
     const read = new Map();
@@ -161,4 +162,58 @@ print(json.dumps([tiger_refs(st, n, t) for st, n, t in [('LA', 'I- 10', 'I'), ('
   + [map_ref(st, p) for st, p in [('LA', 'LA-3247'), ('TX', 'IH-35'), ('TX', 'SH-21'), ('TX', 'SL-8'), ('NE', 'NE-2'), ('MI', 'M-96'), ('VA', 'US-58 BUS'), ('WV', 'WV-2SPR')]]))`;
   assert.deepEqual(JSON.parse(execFileSync('python3', ['-c', py], { encoding: 'utf8' })), [['I 10'], ['US 65'], ['LA 7'], ['N 2'], ['PR 859'], ['CR 12'], ['CR HH'], ['FM 123'], [],
     'LA 3247', 'I 35', 'TX 21', 'Loop 8', 'N 2', 'M 96', 'US 58 Business', 'WV 2 Spur']);
+});
+
+test('ingest: an offset copy names its OSM way (not across two names); a subdivision OSM lacks comes in whole and joined; an alley beside a street stays', () => {
+  // Made-up lines on an empty stretch, metres from the origin (30 N, 92 W).
+  const py = `import sys, json, tempfile; sys.path.insert(0, ${JSON.stringify(DIR)}); import ingest
+m = lambda x, y: (-92 + x / (111320 * 0.866), 30 + y / 110574)
+line = lambda *pts: [m(*p) for p in pts]
+osm = [(1, {'highway': 'residential'}, line((0, 0), (1000, 0))),                        # TIGER runs 45 m off it
+       (2, {'highway': 'residential'}, line((0, -2000), (1000, -2000))),                      # TIGER runs 100 m off it
+       (5, {'highway': 'residential', 'name': 'Oak Tree Road'}, line((0, -4000), (1000, -4000))),  # another named road 43 m off
+       (3, {'highway': 'residential', 'name': 'Main St'}, line((0, 4000), (1000, 4000)))]    # TIGER runs on it; an alley 40 m behind
+t = lambda i, name, mtfcc, pts: {'src': 'tiger', 'srcId': i, 'mtfcc': mtfcc, 'names': [name] if name else [], 'refs': [], 'coords': pts}
+src = [t('a', 'Offset Rd', 'S1400', line((0, 45), (1000, 45))),
+       t('b', 'Far Copy Rd', 'S1400', line((0, -1900), (1000, -1900))),
+       t('c', 'Main St', 'S1400', line((0, 4000), (1000, 4000))),
+       t('d', '', 'S1730', line((0, 4040), (1000, 4040))),
+       t('e', 'Michelle Ln', 'S1400', line((3000, 3000), (3000, 2300))),
+       t('f', 'Cross Ln', 'S1400', line((2700, 2300), (3000, 2300), (3300, 2300))),
+       t('g', 'Olivier Ave', 'S1400', line((0, -3957), (1000, -3957)))]
+r = ingest.conflate('LA', osm, src, tempfile.mkdtemp())
+print(json.dumps(r))`;
+  const r = JSON.parse(execFileSync('python3', ['-c', py], { encoding: 'utf8' }));
+  const named = Object.fromEntries(r.ways.map((e) => [e.way, e.names]));
+  assert.deepEqual(named[1], ['Offset Rd']); // 45 m off, any name: a copy, its name on OSM's way
+  assert.deepEqual(named[2], ['Far Copy Rd']); // 100 m off, beside a way no TIGER line runs along, as long: a copy
+  assert.equal(named[3], undefined); // Main St already
+  const fresh = Object.fromEntries(r.new.map((w) => [w.srcId, w]));
+  assert.deepEqual(Object.keys(fresh).sort(), ['d', 'e', 'f', 'g']); // g: two names, two roads, however close
+  assert.equal(named[5], undefined);
+  assert.equal(fresh.d.service, 'alley'); // beside a street TIGER also has: its own road
+  // Michelle Ln ends on Cross Ln's middle vertex: the two new ways share that node, with no OSM way anywhere near.
+  const key = (p) => p.join(',');
+  assert.ok(fresh.f.geom.map(key).includes(key(fresh.e.geom.at(-1))));
+});
+
+test('ingest: a limited-access route never numbers a local street beside it (KYTC HR 9006 by Car Wash Road)', () => {
+  const py = `import sys, json, tempfile; sys.path.insert(0, ${JSON.stringify(DIR)}); import ingest
+m = lambda x, y: (-82.84 + x / (111320 * 0.793), 37.48 + y / 110574)
+line = lambda *pts: [m(*p) for p in pts]
+osm = [(1, {'highway': 'motorway'}, line((0, 0), (3000, 0))),                               # the parkway's own lanes, unnumbered on OSM
+       (2, {'highway': 'residential', 'name': 'Car Wash Road'}, line((800, 20), (1200, 20))),  # 20 m beside it for 400 m
+       (3, {'highway': 'residential', 'name': 'Long Road'}, line((0, -15), (3000, -15))),     # beside it for all of 3 km
+       (4, {'highway': 'residential', 'name': 'Abington Road'}, line((0, 500), (2000, 500)))]  # one way, two TIGER names
+src = [{'src': 'dot', 'srcId': 'hr', 'names': [], 'refs': ['HR 9006'], 'coords': line((0, 0), (3000, 0))},
+       {'src': 'tiger', 'srcId': 't1', 'mtfcc': 'S1400', 'names': ['Abington Rd'], 'refs': [], 'coords': line((0, 500), (1500, 500))},
+       {'src': 'tiger', 'srcId': 't2', 'mtfcc': 'S1400', 'names': ['Parish Rd 1108'], 'refs': ['PR 1108'], 'coords': line((1500, 500), (2000, 500))}]
+print(json.dumps(ingest.conflate('KY', osm, src, tempfile.mkdtemp())))`;
+  const r = JSON.parse(execFileSync('python3', ['-c', py], { encoding: 'utf8' }));
+  const by = Object.fromEntries(r.ways.map((e) => [e.way, e]));
+  assert.deepEqual(by[1].refs, ['HR 9006']);
+  assert.equal(by[2], undefined); // a short local street beside the parkway: never HR 9006
+  assert.deepEqual(by[3].refs, ['HR 9006']); // long and beside it all the way: the guard lets it through
+  // A name along 500 m of a 2 km way is its name there; the number along a quarter of it is not the way's.
+  assert.deepEqual([by[4].names, by[4].refs], [['Parish Rd 1108'], []]);
 });

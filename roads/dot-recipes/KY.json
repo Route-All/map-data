@@ -1,7 +1,7 @@
 {
  "state": "KY",
  "url": "https://services2.arcgis.com/CcI36Pduqd0OR4W9/arcgis/rest/services/KYTC_All_Roads/FeatureServer/0",
- "where": "RT_PREFIX IN ('I','US','KY') AND STATUS = 'ACCEPTED' AND (RT_SUFFIX IS NULL OR RT_SUFFIX IN ('W','E','A','B','S')) AND (RD_NAME IS NULL OR RD_NAME NOT LIKE '%RAMP%')",
+ "where": "(RT_PREFIX IN ('I','US','KY') OR (RT_NUMBER >= 9000 AND RT_NUMBER < 9010 AND RT_PREFIX IN ('WK','BG','JC','AU','HR','LN','NP','GR','PP','CU','MP','DB'))) AND STATUS = 'ACCEPTED' AND (RT_SUFFIX IS NULL OR RT_SUFFIX IN ('W','E','A','B','S')) AND (RD_NAME IS NULL OR RD_NAME NOT LIKE '%RAMP%')",
  "fields": "OBJECTID,ROUTE_LBL,RT_PREFIX,RT_SUFFIX,ROUTE_TYPE,RD_NAME",
  "printed": [
   {
@@ -18,9 +18,14 @@
    "field": "ROUTE_LBL",
    "match": "^KY-0*(\\d+[A-Z]?)$",
    "out": "KY-$1"
+  },
+  {
+   "field": "ROUTE_LBL",
+   "match": "^(WK|BG|JC|AU|HR|LN)-?0*(9\\d{3})$",
+   "out": "$1-$2"
   }
  ],
- "notes": "KYTC All Roads (KYTC_All_Roads/FeatureServer/0). Licence: CC0 (public domain). Printed from ROUTE_LBL ('KY-55', 'US-31W', 'US-127B'). Where: RT_PREFIX I/US/KY, STATUS 'ACCEPTED' (drops 'NOT OPEN'), RD_NAME not containing RAMP. Suffixes kept as KYTC writes them: W/E (US-31W, US-25E, real split routes), A (US-41A, US-60A alternates), B (US-127B, US-68B bypasses), S (US-641S, KY-15S spurs). Left out: X (business routes, e.g. US-31EX = US-31E Business in Glasgow, KY-55X in Columbia), C (connectors, KY-480C), T (1 row), and compound WB/EX/WX (US-31W Bypass, US-31E/31W Business), because KYTC's letter is not how they are signed or printed. Also left out: parkway prefixes (WK, BG, AU, HR, LN, JC: unnumbered parkways), county roads (CR), city streets, private and federal roads. Each road repeats per county; 'NC' in RD_NAME marks the non-cardinal roadbed and is kept.",
+ "notes": "KYTC All Roads (KYTC_All_Roads/FeatureServer/0). Licence: CC0 (public domain). Printed from ROUTE_LBL ('KY-55', 'US-31W', 'US-127B'). Where: RT_PREFIX I/US/KY, STATUS 'ACCEPTED' (drops 'NOT OPEN'), RD_NAME not containing RAMP. Suffixes kept as KYTC writes them: W/E (US-31W, US-25E, real split routes), A (US-41A, US-60A alternates), B (US-127B, US-68B bypasses), S (US-641S, KY-15S spurs). Left out: X (business routes, e.g. US-31EX = US-31E Business in Glasgow, KY-55X in Columbia), C (connectors, KY-480C), T (1 row), and compound WB/EX/WX (US-31W Bypass, US-31E/31W Business), because KYTC's letter is not how they are signed or printed. Also left out: parkway prefixes (WK, BG, AU, HR, LN, JC: unnumbered parkways), county roads (CR), city streets, private and federal roads. Each road repeats per county; 'NC' in RD_NAME marks the non-cardinal roadbed and is kept. Parkways added 2026-11-30 (permits print WK-9001, BG-9002 ...; a fleet customer reported KY parkway numbers missing).",
  "tested": {
   "rows": 91609,
   "sample": [

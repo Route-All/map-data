@@ -17,11 +17,23 @@ import { loadIngest, extraRows, freshFeature } from './ingest.mjs';
 // otherwise happily snap a route onto a footpath that shares a street's name.
 export const NOT_FOR_VEHICLES = new Set(['footway', 'path', 'cycleway', 'steps', 'pedestrian', 'bridleway', 'corridor',
   'proposed', 'construction', 'platform', 'elevator']);
-// v2 also keeps roads with no name or number in the classes a truck uses, so pickup and delivery legs have real
-// geometry; tracks, driveways and parking aisles stay out (plan 1.1).
-const NOT_FOR_TRUCKS_UNNAMED = new Set(['track', 'bus_guideway', 'raceway', 'escape', 'busway']);
-const UNNAMED_SERVICE_OUT = new Set(['parking_aisle', 'driveway', 'drive-through']);
-export const keepUnnamed = (p) => !NOT_FOR_TRUCKS_UNNAMED.has(p.highway) && !(p.highway === 'service' && UNNAMED_SERVICE_OUT.has(p.service));
+// v2 keeps every road a car can drive, named or not (owner, 2026-11-30: "every road, street, alley ... no more misses"): tracks,
+// driveways, parking aisles and private roads too, each with its class (`highway`, `service`, `access` tags), so a reader that picks a road
+// for a truck still prefers the bigger ones. The app's readers that pick a road by themselves already filter by class or by name
+// (routing.ts selectRoadFeature: motorway to tertiary; mapData localRoadsIn: motorway to residential; localRampsIn: ramps), so an
+// unnamed driveway reaches none of them. Left out unnamed: roads no car may use (busways, bus guideways, race tracks).
+const NOT_FOR_CARS_UNNAMED = new Set(['bus_guideway', 'busway', 'raceway']);
+export const keepUnnamed = (p) => !NOT_FOR_CARS_UNNAMED.has(p.highway);
+// OSM's own other names and numbers, indexed in v2 as extra groups of the way (as the ingest's): a permit prints the one the sign or the
+// DOT uses. Not old_ref: a retired number on the pavement it left is read only where no way carries it today (TAGS, the app's guard).
+export const OTHER_NAMES = ['alt_name', 'old_name', 'official_name', 'loc_name', 'short_name', 'name_1', 'name_2'];
+export const OTHER_REFS = ['reg_ref', 'nat_ref', 'unsigned_ref'];
+const values = (v) => String(v ?? '').split(';').map((x) => x.trim()).filter(Boolean);
+function otherRows(p) {
+  const own = new Set(values(p.name)), ownRef = new Set(values(p.ref));
+  return [...new Set(OTHER_NAMES.flatMap((k) => values(p[k])))].filter((n) => !own.has(n)).map((name) => ({ ref: p.ref ?? '', name }))
+    .concat([...new Set(OTHER_REFS.flatMap((k) => values(p[k])))].filter((r) => !ownRef.has(r)).map((ref) => ({ ref, name: p.name ?? '' })));
+}
 // v2 is read straight from R2 (no Worker), so its cap is only a sanity bound: dense tiles are never pruned to fit
 // (spec section 4). Boston's is 3.8 MB; New York's will be larger.
 const V2_MAX_TILE_BYTES = 16 * 1024 * 1024;
@@ -50,7 +62,7 @@ export function toLine(feature, ingest = null, extra = []) {
   const head = `${p['@id']}\t${clean(p.ref)}\t${clean(p.name)}\t${flat}`;
   const tags = JSON.stringify(Object.fromEntries(TAGS.filter((t) => p[t] != null).map((t) => [t, String(p[t])])));
   const entry = ingest?.byWay.get(String(p['@id']));
-  const rows = [...(entry ? extraRows(entry, feature.geometry.coordinates, p.ref, p.name) : []), ...extra];
+  const rows = [...otherRows(p), ...(entry ? extraRows(entry, feature.geometry.coordinates, p.ref, p.name) : []), ...extra];
   const v2 = `${head}\t${tags}\n${rows.map((r) => `${p['@id']}\t${clean(r.ref)}\t${clean(r.name)}\t${flat}\t${tags}\n`).join('')}`;
   return { v1: named ? `${head}\n` : null, v2, keys, extra: rows.length };
 }

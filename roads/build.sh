@@ -16,9 +16,10 @@ STATES=${STATES:-"alabama alaska arizona arkansas california colorado connecticu
 WORK=${WORK:-.build}
 rm -rf "$WORK/routed.jsonl" "$WORK/raw" "$WORK/raw2" "$WORK/tiles" "$WORK/tiles2" "$WORK/manifest2.json" "$WORK/sources.txt" "$WORK/build.json" "$WORK/pois-raw" "$WORK/pois" "$WORK/pois.json" "$WORK/extras.jsonl" "$WORK/signs.jsonl" "$WORK/weigh-station-gaps.geojson" "$WORK/signals-raw.csv" "$WORK/signals" "$WORK/signals.json" "$WORK/names" "$WORK/names.json" "$WORK/exits" "$WORK/frontage" "$WORK/frontage.json" "$WORK/milestones" "$WORK/mileposts" "$WORK/mileposts.json" "$WORK/ingest"
 mkdir -p "$WORK/pbf"
-# The tags the app reads plus v2's raw evidence (format/roadTile.mjs TAGS). area_tags=false keeps closed ways
+# The tags the app reads plus v2's raw evidence (format/roadTile.mjs TAGS), and OSM's other names and numbers (tile.mjs OTHER_NAMES /
+# OTHER_REFS, indexed in v2). area_tags=false keeps closed ways
 # (roundabouts) as lines.
-echo '{"attributes":{"id":true},"linear_tags":true,"area_tags":false,"include_tags":["highway","ref","name","oneway","junction","service","layer","bridge","tunnel","access","hgv","maxheight","maxwidth","maxweight","old_ref"]}' > "$WORK/export.json"
+echo '{"attributes":{"id":true},"linear_tags":true,"area_tags":false,"include_tags":["highway","ref","name","oneway","junction","service","layer","bridge","tunnel","access","hgv","maxheight","maxwidth","maxweight","old_ref","alt_name","old_name","official_name","loc_name","short_name","name_1","name_2","reg_ref","nat_ref","unsigned_ref"]}' > "$WORK/export.json"
 echo '{"attributes":{"id":true},"linear_tags":true,"area_tags":false,"include_tags":["highway","ref","destination","destination:lanes","destination:street","exit_to"]}' > "$WORK/signs.json"
 # Traffic signals (signals.mjs): the node, its id and what kind of signal it is.
 echo '{"attributes":{"id":true},"linear_tags":false,"area_tags":false,"include_tags":["highway","traffic_signals"]}' > "$WORK/signal-tags.json"
