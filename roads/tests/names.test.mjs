@@ -466,3 +466,27 @@ test('names: NCDOT permits print NC-42 for Veterans Parkway (NC 36): OSM old_ref
   assert.equal(nc.names['CLAYTON BYPASS SCENIC BYWAY']['NC 42'], undefined); // the I 42;NC 36 mainline is not NC 42
   assert.ok(!JSON.parse(fs.readFileSync(path.join(DIR, 'names-extra.json'))).entries.some((e) => e.ref === 'NC 42'));
 });
+
+test('names: DOT-matched ties from names-dot/<ST>.json, read inside their boxes only (road-names audit 2026-11-30)', () => {
+  // LaDOTD's LA 427 runs on Perkins Road (no ref on the map) and LA 957 on ways the map refs LA 955; a Perkins Road outside the box stays
+  // unnumbered, and another state's entry in the file is ignored.
+  const dot = fs.mkdtempSync(path.join(os.tmpdir(), 'names-dot-')), work = fs.mkdtempSync(path.join(os.tmpdir(), 'names-'));
+  fs.writeFileSync(path.join(dot, 'LA.json'), JSON.stringify({ entries: [
+    { state: 'LA', ref: 'LA 427', names: ['PERKINS ROAD'], box: [30.38, -91.13, 30.42, -91.08], source: 'test' },
+    { state: 'LA', ref: 'LA 957', on: ['LA 955'], box: [30.80, -91.30, 30.86, -91.20], source: 'test' },
+    { state: 'MS', ref: 'MS 1', names: ['PERKINS ROAD'], box: [30.38, -91.13, 30.42, -91.08], source: 'test' },
+  ] }));
+  const seg = (a, b, y) => [[a, y], [b, y]];
+  execFileSync('python3', [path.join(DIR, 'names.py'), 'louisiana', path.join(work, 'names')], { env: { ...process.env, NAMES_DOT_DIR: dot }, input: [
+    way(1, { highway: 'secondary', name: 'Perkins Road' }, seg(-91.12, -91.10, 30.40)),
+    way(2, { highway: 'secondary', name: 'Perkins Road' }, seg(-90.50, -90.48, 30.40)),
+    way(3, { highway: 'secondary', ref: 'LA 955', name: 'Old Hwy' }, seg(-91.28, -91.25, 30.83)),
+  ].join('\n') + '\n' });
+  const idx = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(work, 'names', 'LA.json.gz'))));
+  assert.deepEqual(idx.unsigned['LA 427'], ['PERKINS ROAD']);
+  assert.deepEqual(Object.keys(idx.names['PERKINS ROAD']), ['LA 427']);
+  const cells = decode(idx.names['PERKINS ROAD']['LA 427']);
+  assert.ok(cells.includes('3040:-9111') && !cells.some((c) => c.endsWith(':-9049')));
+  assert.equal(idx.unsigned['MS 1'], undefined);
+  assert.ok(decode(idx.aliases['LA 957']['LA 955']).includes('3083:-9127'));
+});
