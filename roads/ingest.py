@@ -94,7 +94,7 @@ def map_ref(st, printed):
     return f'{net} {num}{letter}' + (f' {WORDS[word]}' if word else '')
 
 
-_TIGER_NUM = re.compile(r'(\d+)([A-Z]?)\b(?:\s+(Bus|Business|Byp|Bypass|Alt|Truck|Spur|Conn|Loop)\b)?', re.I)
+_TIGER_NUM = re.compile(r'(?<![\d-])(\d+)([A-Z]?)\b(?![-/.]\d)(?:\s+(Bus|Business|Byp|Bypass|Alt|Truck|Spur|Conn|Loop)\b)?', re.I)  # not "2-25", "12 1/2"
 
 
 def tiger_refs(st, name, rttyp):

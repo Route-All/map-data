@@ -188,9 +188,9 @@ test('ingest: publish names files by content, then the pointer; refuses a shrunk
 test('ingest: TIGER route names and DOT printed numbers as the map\'s refs', () => {
   const py = `import sys, json; sys.path.insert(0, ${JSON.stringify(DIR)}); from ingest import tiger_refs, map_ref
 print(json.dumps([tiger_refs(st, n, t) for st, n, t in [('LA', 'I- 10', 'I'), ('LA', 'Hwy 65', 'U'), ('LA', 'State Rte 7', 'S'), ('NE', 'State Hwy 2', 'S'),
-  ('LA', 'Parish Rd 859', 'C'), ('WI', 'County Rd 12', 'C'), ('WI', 'Co Rd HH', 'C'), ('TX', 'Farm to Market Rd 123', 'S'), ('LA', 'Cabot Rd', 'M')]]
+  ('LA', 'Parish Rd 859', 'C'), ('WI', 'County Rd 12', 'C'), ('WI', 'Co Rd HH', 'C'), ('TX', 'Farm to Market Rd 123', 'S'), ('LA', 'Cabot Rd', 'M'), ('LA', 'Parish Rd 2-25', 'C')]]
   + [map_ref(st, p) for st, p in [('LA', 'LA-3247'), ('TX', 'IH-35'), ('TX', 'SH-21'), ('TX', 'SL-8'), ('NE', 'NE-2'), ('MI', 'M-96'), ('VA', 'US-58 BUS'), ('WV', 'WV-2SPR')]]))`;
-  assert.deepEqual(JSON.parse(execFileSync('python3', ['-c', py], { encoding: 'utf8' })), [['I 10'], ['US 65'], ['LA 7'], ['N 2'], ['PR 859'], ['CR 12'], ['CR HH'], ['FM 123'], [],
+  assert.deepEqual(JSON.parse(execFileSync('python3', ['-c', py], { encoding: 'utf8' })), [['I 10'], ['US 65'], ['LA 7'], ['N 2'], ['PR 859'], ['CR 12'], ['CR HH'], ['FM 123'], [], [],
     'LA 3247', 'I 35', 'TX 21', 'Loop 8', 'N 2', 'M 96', 'US 58 Business', 'WV 2 Spur']);
 });
 
