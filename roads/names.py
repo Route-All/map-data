@@ -186,6 +186,7 @@ for line in sys.stdin:
 INGEST = os.path.join(os.environ['INGEST_DIR'], f'{STATE}.json.gz') if os.environ.get('INGEST_DIR') else None
 if INGEST and os.path.exists(INGEST):
     # gzip JSON lines (ingest.py): a header, then OSM way entries ({way, ...}) and new ways ({id, ...}), read one at a time.
+    ingest_parts = []
     with gzip.open(INGEST, 'rt', encoding='utf-8') as f:
         next(f, None)
         for line in f:
@@ -198,11 +199,16 @@ if INGEST and os.path.exists(INGEST):
                 if not coords or any(not (s <= y <= n and w <= x <= ea) for x, y in coords):
                     continue
                 t = dict(t)
+                at = e.get('at') or {}
                 if e['refs']:
-                    t['ref'] = ';'.join(refs_of(t) + e['refs'])
-                if e['names']:
-                    t['ingest:name'] = ';'.join(e['names'])
+                    t['ref'] = ';'.join(refs_of(t) + [r for r in e['refs'] if r not in at])
+                whole = [n for n in e['names'] if n not in at]
+                if whole:
+                    t['ingest:name'] = ';'.join(whole)
                 ways[e['way']] = (t, coords)
+                # A name or number along part of the way only: tied on that part (ingest_parts, below), as the tiles list it.
+                for v, span in at.items():
+                    ingest_parts.append((v, v in e['refs'], refs_of(t), span, coords, t))
             elif e.get('refs'):
                 ways[e['id']] = ({'highway': e['class'], 'name': (e['names'] or [''])[0], 'ingest:name': ';'.join(e['names'][1:]), 'ref': ';'.join(e['refs'])},
                                  [tuple(p) for p in e['geom']])
@@ -495,6 +501,23 @@ for e in EXTRA:
                 # As given, even a name shaped like a number ("OLD 119" is PennDOT's SR 3093), which add_name leaves out.
                 names[nm][e['ref']] |= cells
                 unsigned[e['ref']].add(nm)
+
+def clip(coords, span):
+    """The part of a [(lon, lat)] line from span[0] to span[1] metres along it (ingest.mjs clip)."""
+    out, at, (lo, hi) = [], 0.0, span
+    for (ax, ay), (bx, by) in zip(coords, coords[1:]):
+        L = math.hypot((bx - ax) * math.cos(math.radians((ay + by) / 2)), by - ay) * 6371008.8 * math.pi / 180
+        if L and at + L >= lo and at <= hi:
+            f = lambda d: (ax + (bx - ax) * d / L, ay + (by - ay) * d / L)
+            if not out:
+                out.append((ax, ay) if at >= lo else f(lo - at))
+            out.append((bx, by) if at + L <= hi else f(hi - at))
+        at += L
+    return out if len(out) > 1 else coords
+for v, is_ref, rs, span, coords, way_tags in (ingest_parts if INGEST and os.path.exists(INGEST) else ()):
+    cells = cells_of(clip(coords, span))
+    for n, r in ([(n, v) for n in names_of(way_tags)] if is_ref else [(v, r) for r in rs]):
+        add_name(n, r, cells)
 
 # Frontage: non-freeway ways beside a ref's main lanes.
 grid = defaultdict(list)  # cell -> [(ref, bearing)]
