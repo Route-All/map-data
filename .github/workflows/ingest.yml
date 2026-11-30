@@ -8,6 +8,8 @@
 # (by hand only), one publish job: ingest/<year>/<ST>-<sha>.json.gz, then ingest/current.json LAST (publish.mjs KIND=ingest, inside the
 # dataset's lock), then the Roads build is started with force, so the tiles carry it the same hour. A failed state keeps its live file;
 # the others still publish.
+# `from_run` (a run id): publish that run's per-state files without fetching or ingesting again (minutes, not hours), only when that run
+# was built from the very commit being dispatched.
 #
 # Secrets (only on the publish job): R2_S3_ENDPOINT, R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (Object Read & Write, public tiles bucket only),
 # CLOUDFLARE_PURGE_TOKEN.
@@ -29,11 +31,16 @@ on:
         description: TIGER/Line year
         type: string
         default: '2025'
+      from_run:
+        description: Publish this run's per-state files instead of ingesting (same commit only)
+        type: string
+        default: ''
 
 permissions: {}
 
+# Dry runs side by side; one publish at a time.
 concurrency:
-  group: ingest
+  group: ingest-${{ inputs.publish && 'publish' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -41,9 +48,20 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
     outputs:
       states: ${{ steps.list.outputs.states }}
     steps:
+      - name: The run to publish from was built from this commit
+        if: ${{ inputs.from_run != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ inputs.from_run }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FROM" --jq .head_sha)
+          [ "$sha" = "$GITHUB_SHA" ] || { echo "::error::run $FROM was built from $sha, this is $GITHUB_SHA: never publish output from other code"; exit 1; }
+          echo "publishing run $FROM's files ($sha)"
+
       - id: list
         env:
           STATES: ${{ inputs.states || 'all' }}
@@ -57,6 +75,7 @@ jobs:
   # "Could not connect" for 30 min with 20 jobs downloading). Each is cut to highways, waterways and railways and handed on as an artifact.
   fetch:
     needs: plan
+    if: ${{ inputs.from_run == '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -104,7 +123,7 @@ jobs:
 
   state:
     needs: [plan, fetch]
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && inputs.from_run == '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -150,7 +169,7 @@ jobs:
 
   summary:
     needs: state
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && inputs.from_run == '' }}
     runs-on: ubuntu-latest
     permissions: {}
     timeout-minutes: 10
@@ -176,12 +195,12 @@ jobs:
               f.write(table + '\n')
 
   publish:
-    needs: state
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.publish }}
+    needs: [plan, state]
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.publish && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      actions: write  # to start the Roads build
+      actions: write  # to start the Roads build, and read another run's artifacts
     timeout-minutes: 30
     defaults:
       run:
@@ -204,6 +223,8 @@ jobs:
           pattern: ingest-*
           merge-multiple: true
           path: roads/.build/ingest-out
+          run-id: ${{ inputs.from_run || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Publish
         env:

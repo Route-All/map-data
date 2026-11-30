@@ -93,7 +93,8 @@ could not be built.
   (Louisiana: 8 minutes, 0.5 GB), so every state fits a 7 GB runner.
 - `.github/workflows/ingest.yml` (by hand: a state list or "all", the TIGER year, and `publish`; off is a dry run) runs it one job per
   state, 20 at a time, each with its coverage (`<ST>.coverage.json`: the audit's road-missing / name-missing points and how many are now
-  routed or named), prints one table of every state, and with `publish` on publishes with
+  routed or named), prints one table of every state, and with `publish` on publishes with (or, with `from_run`, publishes an earlier
+  run's per-state files, built from the same commit, in minutes)
   `KIND=ingest node publish.mjs`: `ingest/<year>/<ST>-<sha256>.json.gz` (named by content, never overwritten), then
   `ingest/current.json` (each state's path, size, SHA-256 and counts) last. A state whose counts fall more than a fifth below the live
   file's is refused (`INGEST_SHRINK_OK=1` overrides). Then it starts the Roads build with `force`, so the tiles carry it the same hour.
