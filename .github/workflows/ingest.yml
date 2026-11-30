@@ -84,7 +84,7 @@ jobs:
           ST: ${{ matrix.st }}
           TIGER_YEAR: ${{ inputs.year || '2025' }}
         run: |
-          name=$(grep -o "'[a-z-]*': '$ST'" names.py | head -1 | cut -d"'" -f2)  # Geofabrik's name for the state (names.py ABBR)
+          name=$(grep -o "'[a-z-]*': '$ST'" designation.py | head -1 | cut -d"'" -f2)  # Geofabrik's name for the state (designation.py ABBR)
           [ -n "$name" ] || { echo "::error::no Geofabrik extract for $ST"; exit 1; }
           mkdir -p .build/pbf
           # Twenty jobs start at once and Geofabrik refuses a burst of connections from one network (dry run 2026-11-30: AL and MA

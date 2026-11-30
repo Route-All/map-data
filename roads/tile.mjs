@@ -68,7 +68,7 @@ export function toLine(feature, ingest = null, extra = []) {
   const rows = [...otherRows(p), ...(entry ? extraRows(entry, feature.geometry.coordinates, p.ref, p.name) : []), ...extra];
   // A row the ingest gives only part of the way carries that part's geometry (same id): a name lies only where its source ran.
   const flatOf = (r) => (r.span ? clip(feature.geometry.coordinates, r.span).map(([lon, lat]) => `${r5(lat)},${r5(lon)}`).join(',') : flat);
-  const v2 = `${head}\t${tags}\n${rows.map((r) => `${p['@id']}\t${clean(r.ref)}\t${clean(r.name)}\t${flatOf(r)}\t${tags}\n`).join('')}`;
+  const v2 = `${head}\t${tags}\n${rows.map((r) => [r, flatOf(r)]).filter(([, f]) => f).map(([r, f]) => `${p['@id']}\t${clean(r.ref)}\t${clean(r.name)}\t${f}\t${tags}\n`).join('')}`;
   return { v1: named ? `${head}\n` : null, v2, keys, extra: rows.length };
 }
 

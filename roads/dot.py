@@ -66,6 +66,10 @@ def fetch(r):
 
 def fetch_all(r):
     """A recipe, or one with `parts` (several layers): their rows together."""
+    n = 0
     for i, part in enumerate(r.get('parts') or [r]):
         for x in fetch({**{k: v for k, v in r.items() if k != 'parts'}, **part}):
+            n += 1
             yield {**x, 'id': f'{i}:{x["id"]}'}
+    if not n:  # a layer that answers with nothing has moved or changed its fields: never an empty state
+        raise SystemExit(f"{r['state']}: the DOT layer gave no routes ({r['url']})")

@@ -233,7 +233,7 @@ async function publishIngest(store, holding) {
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^[A-Z]{2}\.json\.gz$/.test(f)).sort() : [];
   if (!files.length) throw new Error(`no ingest files in ${dir}`);
   const live = (await store.getJson('ingest/current.json')) ?? { states: {} };
-  const states = {}, builtAt = new Date(nowMs()).toISOString().replace(/\.\d+Z$/, 'Z');
+  const states = {}, shrunk = [], builtAt = new Date(nowMs()).toISOString().replace(/\.\d+Z$/, 'Z');
   for (const f of files) {
     const st = f.slice(0, 2), file = path.join(dir, f);
     let head = null, ways = 0, fresh = 0;
@@ -244,7 +244,10 @@ async function publishIngest(store, holding) {
     if (head?.state !== st || !/^\d{4}$/.test(String(head.year))) throw new Error(`${f} is not an ingest file for ${st}`);
     const was = live.states[st];
     if (was?.ways != null && process.env.INGEST_SHRINK_OK !== '1' && (ways < 0.8 * was.ways || fresh < 0.8 * was.new)) {
-      throw new Error(`${st}: ${ways} named ways and ${fresh} new ways, live has ${was.ways} and ${was.new}: more than a fifth fewer (INGEST_SHRINK_OK=1 to publish anyway)`);
+      // One state's shrink keeps that state's live file; the others still publish.
+      console.error(`::error::${st}: ${ways} named ways and ${fresh} new ways, live has ${was.ways} and ${was.new}: more than a fifth fewer; kept the live file (INGEST_SHRINK_OK=1 to publish anyway)`);
+      shrunk.push(st);
+      continue;
     }
     const bytes = fs.readFileSync(file), sum = sha256(bytes), key = `ingest/${head.year}/${st}-${sum.slice(0, 16)}.json.gz`;
     await store.put(key, bytes, { type: 'application/gzip', cache: TILE_CACHE });
@@ -255,6 +258,7 @@ async function publishIngest(store, holding) {
   await store.put('ingest/current.json', JSON.stringify({ states: { ...live.states, ...states } }), { cache: POINTER_CACHE });
   await purgeEdge('ingest/current.json');
   console.log(`live: ingest for ${Object.keys(states).join(' ')}`);
+  if (shrunk.length) throw new Error(`not published (shrank): ${shrunk.join(' ')}`);
 }
 
 async function publishNames(store, holding, kind = 'names') {
