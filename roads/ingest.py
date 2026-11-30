@@ -34,7 +34,7 @@ Order: TIGER pieces no OSM way covers become new ways first; then TIGER and DOT 
 number on a TIGER-only road lands on its new way); then DOT pieces neither covers become new ways too.
 No filtering: every source road and value is kept (tile.mjs applies the tiles' own unnamed-class rule to new ways as it does to OSM's).
 """
-import argparse, gzip, hashlib, io, json, math, os, re, shutil, sys, tempfile
+import argparse, gzip, hashlib, json, math, os, re, sys, time
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -91,20 +91,25 @@ _TIGER_NUM = re.compile(r'(\d+)([A-Z]?)\b(?:\s+(Bus|Business|Byp|Bypass|Alt|Truc
 
 def tiger_refs(st, name, rttyp):
     """The route number a TIGER road name says: "State Rte 1170" (RTTYP S) -> "LA 1170", "US Hwy 167 Bus" (U) -> "US 167 Business",
-    "I- 49" (I) -> "I 49", "Co Rd 12" (C) -> "CR 12", "Farm to Market Rd 123" -> "FM 123". RTTYP M (common name) / O: none."""
+    "I- 49" (I) -> "I 49", "Hwy 65" (U) -> "US 65", "Co Rd 12" (C) -> "CR 12", "Parish Rd 859" (C) -> "PR 859", "Co Rd HH" (C) -> "CR HH",
+    "Farm to Market Rd 123" -> "FM 123". RTTYP M (common name) / O: none. The FULLNAME itself is always kept as a name too."""
     if rttyp not in ('I', 'U', 'S', 'C') or not name:
         return []
+    u = name.upper()
+    # Louisiana's parish roads are "PR" on the map, as the router keys "Parish Rd 859" (app permitRoute roadClassKey).
+    county = 'PR' if re.search(r'\bPARISH\b', u) else 'CR'
     m = _TIGER_NUM.search(name)
     if not m:
-        return []
+        # A lettered county road: "Co Rd HH", "County Hwy Q" -> "CR HH", as the router reads "County Highway Q".
+        letters = re.fullmatch(r'.*\b(?:RD|ROAD|HWY|HIGHWAY|RTE|ROUTE|TRUNK)\s+([A-Z]{1,3})', u)
+        return [f'{county} {letters.group(1)}'] if rttyp == 'C' and letters else []
     num, letter, word = m.group(1).lstrip('0') or '0', m.group(2).upper(), (m.group(3) or '').upper()
-    u = name.upper()
     if rttyp == 'I':
         net = 'I'
     elif rttyp == 'U':
         net = 'US'
     elif rttyp == 'C':
-        net = 'CR'
+        net = county
     elif re.search(r'\bFARM TO MARKET\b|\bFM\b', u):
         net = 'FM'
     elif re.search(r'\bRANCH TO MARKET\b|\bRM\b', u):
@@ -370,6 +375,11 @@ def new_pieces(src, line_index, lines_meta, osm_index, osm_lines, used):
     return out
 
 
+T0 = time.time()
+def log(msg):
+    print(f'  {time.time() - T0:7.0f} s  {msg}', file=sys.stderr, flush=True)
+
+
 def conflate(st, osm, sources):
     """osm: [(id, tags, coords)]; sources: [{src, srcId, names, refs, coords, mtfcc?}] -> {'ways': [...], 'new': [...]}"""
     osm_lines = [c for _, _, c in osm]
@@ -387,6 +397,7 @@ def conflate(st, osm, sources):
     new = []
     for s in tiger_src:
         new += new_pieces(s, osm_index, osm_meta, osm_index, osm_lines, used)
+    log(f'{st}: {len(new)} new ways from {len(tiger_src)} TIGER roads')
     for w in new:
         lines_meta.append(({name_key(n) for n in w['names']}, {ref_key(r) for r in w['refs']}, w['class']))
         line_index.add([tuple(p) for p in w['geom']], len(lines_meta) - 1)
@@ -411,6 +422,7 @@ def conflate(st, osm, sources):
             for v in vals:
                 weight[v] += wgt
         added.append({v for v, wt in weight.items() if wt >= SHARE * total})
+    log(f'{st}: values matched over {len(targets)} ways')
     ways = []
     for (wid, tags, coords), vals in zip(osm, added[:len(osm)]):
         if not vals:
@@ -472,6 +484,7 @@ def main():
     else:
         for c in tiger.counties(tiger.FIPS[st]):
             zips.append((c, tiger.get(f'{tiger.BASE}tl_{tiger.YEAR}_{c}_roads.zip')))  # read in memory: nothing unpacked to disk
+    log(f'{st}: {len(osm)} OSM ways, {len(zips)} TIGER county files')
     sources = tiger_sources(st, zips)
     del zips
     note = {'tiger': f'U.S. Census Bureau TIGER/Line {tiger.YEAR} roads (public domain)', 'osm': 'OpenStreetMap via Geofabrik (ODbL 1.0)'}
