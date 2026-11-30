@@ -53,7 +53,7 @@ jobs:
           for s in $want; do case " $all " in *" $s "*) ;; *) echo "::error::unknown state $s"; exit 1;; esac; done
           echo "states=$(printf '%s\n' $want | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
 
-  # The extracts first, three at a time: Geofabrik refuses runners that download many at once (dry run 2026-11-30: AL, MA, ME, AR and MI
+  # The extracts (and the Census's county zips) first, three at a time: Geofabrik refuses runners that download many at once (dry run 2026-11-30: AL, MA, ME, AR and MI
   # "Could not connect" for 30 min with 20 jobs downloading). Each is cut to highways, waterways and railways and handed on as an artifact.
   fetch:
     needs: plan
@@ -81,6 +81,7 @@ jobs:
       - name: Fetch ${{ matrix.st }}
         env:
           ST: ${{ matrix.st }}
+          TIGER_YEAR: ${{ inputs.year || '2025' }}
         run: |
           name=$(grep -o "'[a-z-]*': '$ST'" designation.py | head -1 | cut -d"'" -f2)  # Geofabrik's name for the state (designation.py ABBR)
           [ -n "$name" ] || { echo "::error::no Geofabrik extract for $ST"; exit 1; }
@@ -88,11 +89,16 @@ jobs:
           curl -fsSL --retry 30 --retry-all-errors --retry-delay 60 --retry-max-time 1800 --connect-timeout 30 --speed-limit 100000 --speed-time 60 \
             -A "RouteAll roads build" -o .build/pbf/state.osm.pbf "https://download.geofabrik.de/north-america/us/$name-latest.osm.pbf"
           osmium tags-filter .build/pbf/state.osm.pbf w/highway w/waterway w/railway -o .build/hw.pbf --overwrite  # water and rail: no link crosses them
+          rm -f .build/pbf/state.osm.pbf
+          # The Census's county zips here too, not in the 20-wide matrix (one county came back as an HTML page under that load).
+          python3 tiger.py "$ST" .build/tiger
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: pbf-${{ matrix.st }}
-          path: roads/.build/hw.pbf
+          path: |
+            roads/.build/hw.pbf
+            roads/.build/tiger/
           retention-days: 1
           compression-level: 0
 
@@ -131,8 +137,8 @@ jobs:
           ST: ${{ matrix.st }}
           TIGER_YEAR: ${{ inputs.year || '2025' }}
         run: |
-          osmium add-locations-to-ways .build/hw.pbf -f opl -o - | python3 ingest.py "$ST" - .build/ingest-out
-          rm -f .build/hw.pbf
+          osmium add-locations-to-ways .build/hw.pbf -f opl -o - | python3 ingest.py "$ST" - .build/ingest-out --tiger .build/tiger
+          rm -rf .build/hw.pbf .build/tiger
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

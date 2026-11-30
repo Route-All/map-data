@@ -76,3 +76,16 @@ def county_roads(zip_bytes: bytes, county: str):
         if row.get('MTFCC') in KEEP and parts:
             yield {'tlid': row.get('TLID') or row.get('LINEARID', ''), 'name': row.get('FULLNAME', ''), 'rttyp': row.get('RTTYP', ''),
                    'mtfcc': row['MTFCC'], 'parts': parts}
+
+
+if __name__ == '__main__':
+    # python3 tiger.py <ST> <dir>: every county zip of a state into <dir> (the Ingest workflow's fetch job; ingest.py --tiger reads them).
+    st, out = sys.argv[1].upper(), sys.argv[2]
+    os.makedirs(out, exist_ok=True)
+    cs = counties(FIPS[st])
+    if not cs:
+        raise SystemExit(f'{st}: the Census lists no county files')
+    for c in cs:
+        with open(os.path.join(out, f'tl_{YEAR}_{c}_roads.zip'), 'wb') as f:
+            f.write(get_zip(f'{BASE}tl_{YEAR}_{c}_roads.zip'))
+    print(st, len(cs), 'county files')
