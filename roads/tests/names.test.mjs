@@ -481,12 +481,16 @@ test('names: DOT-matched ties from names-dot/<ST>.json, read inside their boxes 
     way(1, { highway: 'secondary', name: 'Perkins Road' }, seg(-91.12, -91.10, 30.40)),
     way(2, { highway: 'secondary', name: 'Perkins Road' }, seg(-90.50, -90.48, 30.40)),
     way(3, { highway: 'secondary', ref: 'LA 955', name: 'Old Hwy' }, seg(-91.28, -91.25, 30.83)),
+    way(4, { highway: 'primary', ref: 'US 61', name: 'Perkins Road' }, seg(-91.09, -91.085, 30.385)), // in the box, but numbered: US 61's
+    way(5, { highway: 'tertiary', name: 'Perkins Road', name_1: 'Frontage Road' }, seg(-91.09, -91.085, 30.415)), // a frontage road: never
   ].join('\n') + '\n' });
   const idx = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(work, 'names', 'LA.json.gz'))));
   assert.deepEqual(idx.unsigned['LA 427'], ['PERKINS ROAD']);
-  assert.deepEqual(Object.keys(idx.names['PERKINS ROAD']), ['LA 427']);
+  assert.deepEqual(Object.keys(idx.names['PERKINS ROAD']).sort(), ['LA 427', 'US 61']);
   const cells = decode(idx.names['PERKINS ROAD']['LA 427']);
   assert.ok(cells.includes('3040:-9111') && !cells.some((c) => c.endsWith(':-9049')));
+  assert.ok(!cells.some((c) => c.startsWith('3038:'))); // the numbered Perkins Road way is never LA 427 (Fable review)
+  assert.ok(!cells.some((c) => c.startsWith('3041:'))); // nor the one whose other name says Frontage Road
   assert.equal(idx.unsigned['MS 1'], undefined);
   assert.ok(decode(idx.aliases['LA 957']['LA 955']).includes('3083:-9127'));
 });

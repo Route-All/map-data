@@ -431,7 +431,7 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'names-extra.
 DOT = os.path.join(os.environ.get('NAMES_DOT_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'names-dot'), f'{STATE}.json')
 if os.path.exists(DOT):
     with open(DOT) as f:
-        EXTRA += [e for e in json.load(f)['entries'] if e['state'] == STATE]
+        EXTRA += [{**e, 'dot': True} for e in json.load(f)['entries'] if e['state'] == STATE]
 for e in EXTRA:
     s, w, n, ea = e['box']
     for t, coords in ways.values():
@@ -446,10 +446,22 @@ for e in EXTRA:
                 if 'name' in e:  # a printed NAME for that pavement, not a number
                     add_name(e['name'], r, cells)
                     continue
+                if e.get('dot'):
+                    # Generated, so through the shape guard OSM's own aliases pass (Fable review). Not off_old: the DOT line was matched onto
+                    # these very ways, and the printed number's own pavement is usually the next way along.
+                    add_alias(e['ref'], r, cells)
+                    for nm in names_of(t):
+                        add_name(nm, e['ref'], cells)
+                    continue
                 aliases[e['ref']][r] |= cells
                 for nm in names_of(t):
                     add_name(nm, e['ref'], cells)
         mine = {x.strip().upper() for k in NAME_KEYS for x in (t.get(k) or '').split(';')}
+        # A DOT name tie is for the unnumbered ways of that name only: a way of that name carrying a number is that number's (Fable review:
+        # LA 3275's "Sterlington Road" is also two US 165 ways)...
+        # ...nor a way any of whose names says frontage or service road ("Big John Road", name_1 "Frontage Road", beside US 90's motorway).
+        if e.get('dot') and (refs_of(t) or any(FRONTAGE_WORDS.search(t.get(k) or '') for k in NAME_KEYS)):
+            continue
         for nm in e.get('names', ()):
             if nm in mine:
                 # As given, even a name shaped like a number ("OLD 119" is PennDOT's SR 3093), which add_name leaves out.

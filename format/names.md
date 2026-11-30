@@ -42,7 +42,9 @@ file whose size or SHA-256 differs from the pointer.
   "US 16B" is OSM's US 16 Truck; PennDOT's "SR 3160" is I 376 BUS; TDOT's "US 45E Business" runs 1.95 mi of US 45E north of the Martin
   bypass); `names` are streets with no ref that are the number (`unsigned`).
   DOT-matched ties (`roads/names-dot/<ST>.json`, same entry shape, written by the app's scripts/road-audit/to_map_data.py): a state DOT's
-  own route line laid over the OSM ways, a way tied only where 60% of its length lies within 30 m of that route; read with the hand-kept ones.
+  own route line laid over the OSM ways, a way tied only where 60% of its length lies within 30 m of that route; read with the hand-kept ones,
+  except that a `names` tie skips ways that carry a ref (a numbered way of that name is its own number's) and `on` aliases pass add_alias's
+  shape guard. Written only for states whose DOT data is openly licensed (AK IA KY LA MA MI MS UT VA RI OH MN TN NE; CO's is share-alike).
   An entry with `name` instead of `ref` gives the `on` ways of its `highway` class a NAME the permits print (IDOT's "I-80 OVERFLOW LANE"
   is the unnamed US 6 ramp chain from Torrence Avenue to I-80 at Lansing): `names[NAME][map ref]`.
 - Hand-kept tags by way id (`roads/ways-extra.json`): a name or number a state DOT's open data gives an OSM way that carries none, for
