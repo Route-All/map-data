@@ -1,0 +1,49 @@
+{
+ "state": "IA",
+ "url": "https://gis.iowadot.gov/agshost/rest/services/RAMS/Road_Network/FeatureServer/0",
+ "where": "ROAD_SYSTEM_DESC IN ('INTERSTATE','US','IOWA') AND ROAD_STATUS = 0 AND STATE_ROUTE_NAME_1 LIKE 'STATE OF IOWA, %'",
+ "fields": "OBJECTID,ROUTEID,ROAD_SYSTEM_DESC,STATE_ROUTE_NAME_1,STATE_ROUTE_NAME_2",
+ "printed": [
+  {
+   "field": "STATE_ROUTE_NAME_1",
+   "match": "^STATE OF IOWA,\\s*I\\s+0*(\\d+)\\s+[NSEW]$",
+   "out": "I-$1"
+  },
+  {
+   "field": "STATE_ROUTE_NAME_1",
+   "match": "^STATE OF IOWA,\\s*US\\s+0*(\\d+[A-Z]?)\\s+[NSEW]$",
+   "out": "US-$1"
+  },
+  {
+   "field": "STATE_ROUTE_NAME_1",
+   "match": "^STATE OF IOWA,\\s*IA\\s+0*(\\d+[A-Z]?)\\s+[NSEW]$",
+   "out": "IA-$1"
+  }
+ ],
+ "notes": "Iowa DOT RAMS Road Network (RAMS/Road_Network/0). Licence: CC BY 4.0 plus Iowa DOT GIS Data Terms of Use. Where: ROAD_SYSTEM_DESC INTERSTATE/US/IOWA (the numeric ROAD_SYSTEM codes do not line up with the descriptions, so the text field is used), ROAD_STATUS 0 (7 = out-of-state rows such as 'STATE OF ILLINOIS, US 20 E'; 2 = a few others), and STATE_ROUTE_NAME_1 starting 'STATE OF IOWA, ' (ramps have it null; their names live in RAMP_ROUTE_NAME_1). The owner prefix 'STATE OF IOWA, ' and the trailing cardinal (N/S/E/W) are stripped in the regex. Every kept STATE_ROUTE_NAME_1 matched 'I|US|IA <n> <dir>' (no business/alternate variants seen). Caveat: STATE_ROUTE_NAME_2 carries the concurrent route ('I 29 N' + 'US 275 N'); the runner prints one route per row, so only the first (STATE_ROUTE_NAME_1) is checked.",
+ "tested": {
+  "rows": 54948,
+  "sample": [
+   [
+    "STATE OF IOWA, I 29 N",
+    "I-29"
+   ],
+   [
+    "STATE OF IOWA, US 30 E",
+    "US-30"
+   ],
+   [
+    "STATE OF IOWA, IA 14 S",
+    "IA-14"
+   ],
+   [
+    "STATE OF IOWA, I 29 S",
+    "I-29"
+   ],
+   [
+    "STATE OF IOWA, I 35 N",
+    "I-35"
+   ]
+  ]
+ }
+}

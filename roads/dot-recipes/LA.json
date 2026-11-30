@@ -1,0 +1,7 @@
+{"state": "LA", "url": "https://maps.dotd.la.gov/road/rest/services/Roads_and_Highways_OpenData/FeatureServer/49",
+ "where": "StateRoute IS NOT NULL AND StateRoute <> ''", "fields": "OBJECTID,StateRoute,FullName",
+ "printed": [{"field": "StateRoute", "match": "^I[- ]?0*(\\d+[A-Z]?)$", "out": "I-$1"},
+             {"field": "StateRoute", "match": "^US[- ]?0*(\\d+[A-Z]?)$", "out": "US-$1"},
+             {"field": "StateRoute", "match": "^LA[- ]?0*(\\d+[A-Z]?)$", "out": "LA-$1"}],
+ "skip": [{"field": "FullName", "match": "RAMP"}],
+ "notes": "LaDOTD Louisiana Roadways; licence: no use limitations. Done first (LA results kept in road-names-audit/LA)."}

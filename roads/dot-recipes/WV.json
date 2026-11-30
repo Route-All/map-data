@@ -1,0 +1,124 @@
+{
+ "state": "WV",
+ "url": "https://services2.arcgis.com/xLpB90lOmCXYDAWo/arcgis/rest/services/All_Routes/FeatureServer/21",
+ "where": "CO_SignSystem IN ('1','2','3') AND CO_SuppCode IN ('00','01','03','04','05','06','07','09','10','11','12','13','14','16','23') AND TODATE IS NULL",
+ "fields": "OBJECTID,CO_RouteLabel,CO_SignSystem,CO_RouteNumber,CO_SuppCode",
+ "printed": [
+  {
+   "field": "CO_RouteLabel",
+   "match": " I 0*(\\d+)( (North Bound|South Bound|East Bound|West Bound|North|South|East|West|Toll))?( (NB|SB|EB|WB))?$",
+   "out": "I-$1"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " I 0*(\\d+) Alternate( (NB|SB|EB|WB))?$",
+   "out": "I-$1ALT"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " I 0*(\\d+) Spur( (NB|SB|EB|WB))?$",
+   "out": "I-$1SPR"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " I 0*(\\d+) Truck Route( (NB|SB|EB|WB))?$",
+   "out": "I-$1TRK"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " I 0*(\\d+) Bypass( (NB|SB|EB|WB))?$",
+   "out": "I-$1BYP"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " I 0*(\\d+) Connector( (NB|SB|EB|WB))?$",
+   "out": "I-$1CON"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " US 0*(\\d+)( (North Bound|South Bound|East Bound|West Bound|North|South|East|West|Toll))?( (NB|SB|EB|WB))?$",
+   "out": "US-$1"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " US 0*(\\d+) Alternate( (NB|SB|EB|WB))?$",
+   "out": "US-$1ALT"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " US 0*(\\d+) Spur( (NB|SB|EB|WB))?$",
+   "out": "US-$1SPR"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " US 0*(\\d+) Truck Route( (NB|SB|EB|WB))?$",
+   "out": "US-$1TRK"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " US 0*(\\d+) Bypass( (NB|SB|EB|WB))?$",
+   "out": "US-$1BYP"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " US 0*(\\d+) Connector( (NB|SB|EB|WB))?$",
+   "out": "US-$1CON"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " WV 0*(\\d+)( (North Bound|South Bound|East Bound|West Bound|North|South|East|West|Toll))?( (NB|SB|EB|WB))?$",
+   "out": "WV-$1"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " WV 0*(\\d+) Alternate( (NB|SB|EB|WB))?$",
+   "out": "WV-$1ALT"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " WV 0*(\\d+) Spur( (NB|SB|EB|WB))?$",
+   "out": "WV-$1SPR"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " WV 0*(\\d+) Truck Route( (NB|SB|EB|WB))?$",
+   "out": "WV-$1TRK"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " WV 0*(\\d+) Bypass( (NB|SB|EB|WB))?$",
+   "out": "WV-$1BYP"
+  },
+  {
+   "field": "CO_RouteLabel",
+   "match": " WV 0*(\\d+) Connector( (NB|SB|EB|WB))?$",
+   "out": "WV-$1CON"
+  }
+ ],
+ "notes": "WVDOT All Routes (LRS route network, published Oct 2025, data as of July 2025). Licence: WVDOT general-reference / no-warranty text ('WVDOT shall not be held responsible for inappropriate or unintended uses'); no open licence named. One row per route per county; CO_RouteLabel carries county, system, number, qualifier and direction ('Raleigh I 64 EB', 'Cabell US 60 Alternate WB', 'Gilmer WV 18'). Kept: sign systems 1 Interstate, 2 US, 3 WV State Route with no qualifier (00), the directional pieces of divided / split routes (04-07 North/South/East/West, 09-12 bound) and toll (16, the WV Turnpike I-64 / I-77), all printed as the route itself. Variants written as WVDOT marks them: Alternate / Spur / Truck Route / Bypass / Connector -> 'US-60ALT', 'WV-2SPR', 'US-250TRK', 'US-19BYP', 'WV-20CON'. Left out: county routes (4, numbered per county as 'CR 3/16'), state park / FANS / HARP / non-state systems, and qualifiers that are not through roadways or are unsure: 02 Wye, 17 Ramp, 18 Other, 19 city streets, 20 under construction, 24 new or proposed, 25 / 26 crossovers, 27 / 28 turn lanes, 29 runaway truck ramps, 30 weigh stations, 31 rest areas, 99 abandoned; and retired rows (TODATE set).",
+ "tested": {
+  "rows": 766,
+  "sample": [
+   [
+    "Raleigh I 64 EB",
+    "I-64"
+   ],
+   [
+    "Taylor US 119 NB",
+    "US-119"
+   ],
+   [
+    "Gilmer WV 18",
+    "WV-18"
+   ],
+   [
+    "Ohio WV 2 South SB",
+    "WV-2"
+   ],
+   [
+    "Cabell US 60 Alternate WB",
+    "US-60ALT"
+   ]
+  ]
+ }
+}

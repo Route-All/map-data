@@ -1,0 +1,49 @@
+{
+ "state": "OH",
+ "url": "https://tims.dot.state.oh.us/ags/rest/services/Roadway_Information/Road_Inventory/MapServer/0",
+ "where": "ROUTE_TYPE IN ('IR','US','SR') AND (ROUTE_EXTENSION_CD = '*' OR (ROUTE_TYPE = 'IR' AND ROUTE_EXTENSION_CD IN ('K','X','N'))) AND (FACILITY_TYPE_CD IS NULL OR FACILITY_TYPE_CD <> 7)",
+ "fields": "OBJECTID,NLF_ID,ROUTE_TYPE,ROUTE_NBR,ROUTE_EXTENSION_CD,STREET_NAME",
+ "printed": [
+  {
+   "field": "NLF_ID",
+   "match": "^S[A-Z]{3}IR0*(\\d+)\\*[*KXN][CN]$",
+   "out": "I-$1"
+  },
+  {
+   "field": "NLF_ID",
+   "match": "^S[A-Z]{3}US0*(\\d+)\\*\\*[CN]$",
+   "out": "US-$1"
+  },
+  {
+   "field": "NLF_ID",
+   "match": "^S[A-Z]{3}SR0*(\\d+)\\*\\*[CN]$",
+   "out": "OH-$1"
+  }
+ ],
+ "notes": "ODOT TIMS Road Inventory (WGIS_ROAD_INVENTORY); licence: item licenseInfo says the data is 'deemed to be public information', no warranties; copyright 'ODOT Office of Technical Services'. ROUTE_TYPE IR / US / SR; left out CR county, TR township, MR municipal roads, RA ramps, SP special (crossovers), FR forest roads and the other minor types. NLF_ID = jurisdiction S + county + type + 5-digit number + suffix + extension + cardinality (C cardinal / N non-cardinal side of a divided road; both kept). Concurrent routes have their own rows (OVERLAP_INDICATOR S), so each signed route is checked on shared pavement. ROUTE_SUFFIX is '*' on every IR/US/SR row. ROUTE_EXTENSION_CD codes (A, B, C, D, F, G, I, J, P, S on US/SR, ~2000 rows) are ODOT's own alignment pieces with no published meaning (some are alternates, 'ALT STATE ROUTE 49', some truck or old alignments, most carry a local street name): left out as not decodable. Kept on Interstates: K (Ohio Turnpike sections of I-76 / I-80, STREET 'IR 80K'), X (I-271 express lanes) and N (an I-480 piece, STREET 'IR 480'), printed as the Interstate. FACILITY_TYPE_CD 7 (planned / unbuilt, 13 rows) left out. ODOT permits write IR-75 / SR-2; printed here as I-75 / OH-2.",
+ "tested": {
+  "rows": 72362,
+  "sample": [
+   [
+    "SALLIR00075**C",
+    "I-75"
+   ],
+   [
+    "SERIIR00080*KC",
+    "I-80"
+   ],
+   [
+    "SLICUS00040**C",
+    "US-40"
+   ],
+   [
+    "STRUSR00169**C",
+    "OH-169"
+   ],
+   [
+    "SOTTSR00163**N",
+    "OH-163"
+   ]
+  ]
+ }
+}

@@ -1,0 +1,59 @@
+{
+ "state": "VT",
+ "url": "https://maps.vtrans.vermont.gov/arcgis/rest/services/Layers/s1111_rds/FeatureServer/2",
+ "where": "(HWYSIGN LIKE 'I-%' OR HWYSIGN LIKE 'US-%' OR HWYSIGN LIKE 'VT-%' OR HWYSIGN LIKE 'ALT VT-%' OR HWYSIGN LIKE 'BR US-%') AND (Facility_Type IS NULL OR Facility_Type NOT IN (4,5,7)) AND AOTCLASS NOT IN (15,16,17,25,26,27,35,36,37,45,46,47,55,56,57,80,81,82,83,84,85,86,87,88,89,96,97,98) AND (ROADCLOSED IS NULL OR ROADCLOSED <> 'Closed')",
+ "fields": "OBJECTID,HWYSIGN,RTNAME,AOTCLASS,Facility_Type,PRIMARYNAME",
+ "printed": [
+  {
+   "field": "HWYSIGN",
+   "match": "^I-0*(\\d+)$",
+   "out": "I-$1"
+  },
+  {
+   "field": "HWYSIGN",
+   "match": "^US-0*(\\d+[A-Z]?)$",
+   "out": "US-$1"
+  },
+  {
+   "field": "HWYSIGN",
+   "match": "^BR US-BR0*(\\d+)$",
+   "out": "US-$1BR"
+  },
+  {
+   "field": "HWYSIGN",
+   "match": "^VT-0*(\\d+[A-Z]?)$",
+   "out": "VT-$1"
+  },
+  {
+   "field": "HWYSIGN",
+   "match": "^ALT VT-0*(\\d+)$",
+   "out": "VT-$1ALT"
+  }
+ ],
+ "notes": "VTrans VT Road Centerline (TransRoad_RDS). Licence: copyright 'Vermont Agency of Transportation (VTrans) - Mapping Section'; reference-use / no-warranty disclaimer; no open licence named. HWYSIGN is the signed route and is read instead of RTNAME, because a US or VT route through a town is often a class 1 town highway (RTNAME 'TH-1', HWYSIGN 'US-7'). Variants as VTrans marks them: 'BR US-BR4' -> US-4BR (business route, Rutland), 'ALT VT-100' -> VT-100ALT. Left out: town highways (TH-), legal trails (LT-), national forest / state forest / fish-and-wildlife / state-hospital roads (NFR-, SF-, FWS-, NSH-), and the variant signs whose system VTrans does not state (ALT-5, ALT-7, ALT-122, BUS-2, BUS-4: US or VT not knowable from the sign), ramps (Facility_Type 4, AOTCLASS x5), U-turns and rest areas (Facility_Type 5, AOTCLASS x6/x7), proposed roads (Facility_Type 7, AOTCLASS 80-89), discontinued / not-a-road classes (96-98) and ROADCLOSED 'Closed' rows. Divided highways come as one row per carriageway (AOTCLASS x1-x4); all kept.",
+ "tested": {
+  "rows": 11788,
+  "sample": [
+   [
+    "I-91",
+    "I-91"
+   ],
+   [
+    "US-7",
+    "US-7"
+   ],
+   [
+    "VT-289",
+    "VT-289"
+   ],
+   [
+    "VT-100A",
+    "VT-100A"
+   ],
+   [
+    "BR US-BR4",
+    "US-4BR"
+   ]
+  ]
+ }
+}

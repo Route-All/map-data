@@ -1,5 +1,5 @@
 // Uploads a finished build (build.sh output) to R2 and makes it live. The one publish entry for
-// roads, places (KIND=pois), traffic signals (KIND=signals), road names (KIND=names), freeway exits (KIND=exits), frontage roads (KIND=frontage), bridges (KIND=bridges), mileposts (KIND=mileposts) and fuel (KIND=fuel), for scheduled and manual runs alike:
+// roads, places (KIND=pois), traffic signals (KIND=signals), road names (KIND=names), ingest files (KIND=ingest), freeway exits (KIND=exits), frontage roads (KIND=frontage), bridges (KIND=bridges), mileposts (KIND=mileposts) and fuel (KIND=fuel), for scheduled and manual runs alike:
 //   R2_S3_ENDPOINT=… R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… node publish.mjs   R2's S3 API
 //   ROLLBACK=1 …   allows a build from older sources than the live one
 //   STORE_DIR=<folder> node publish.mjs                                           the same, into a folder
@@ -109,7 +109,8 @@ if (process.env.R2_ACCESS_KEY_ID || process.env.STORE_DIR) {
   const store = await openStore(process.env.STORE_DIR);
   const run = KIND === 'fuel' ? publishFuel : KIND === 'roads2' ? (st, h) => publishAddressed(st, h, ROADS_V2)
     : KIND === 'boundaries' ? (st, h) => publishAddressed(st, h, BOUNDARIES) : KIND === 'signals' ? publishSignals
-    : KIND === 'names' || KIND === 'exits' || KIND === 'frontage' || KIND === 'bridges' || KIND === 'mileposts' ? (st, h) => publishNames(st, h, KIND) : publishBuild;
+    : KIND === 'names' || KIND === 'exits' || KIND === 'frontage' || KIND === 'bridges' || KIND === 'mileposts' ? (st, h) => publishNames(st, h, KIND)
+    : KIND === 'ingest' ? publishIngest : publishBuild;
   await withLock(store, KIND, (KIND === 'fuel' ? 1 : 6) * 3_600_000, (holding) => run(store, holding));
   process.exit(0);
 }
@@ -218,6 +219,35 @@ async function publishFuel(store, holding) {
  * (bridges.py; kind 'bridges') under bridges/v1/<id>/ and bridges/current.json, and mile markers (mileposts.py; kind 'mileposts') under
  * mileposts/v1/<id>/ and mileposts/current.json.
  */
+/**
+ * Ingest files (ingest.py, the Ingest workflow): <WORK>/ingest-out/<ST>.json.gz to ingest/<year>/<ST>.json.gz (the TIGER/Line year the file
+ * was built from), then ingest/current.json LAST: { states: { LA: { path, year, bytes, sha256, builtAt } } }, the states not in this run kept
+ * as they were. A state's file is replaced in place within a year, so the build (ingest.mjs fetch) checks it against the pointer's size and
+ * SHA-256 and builds that state from OSM alone if they differ; both are purged from the edge.
+ */
+async function publishIngest(store, holding) {
+  const { sha256 } = await import('./store.mjs');
+  const zlib = await import('node:zlib');
+  const dir = path.join(WORK, 'ingest-out');
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^[A-Z]{2}\.json\.gz$/.test(f)).sort() : [];
+  if (!files.length) throw new Error(`no ingest files in ${dir}`);
+  const states = {}, builtAt = new Date(nowMs()).toISOString().replace(/\.\d+Z$/, 'Z');
+  for (const f of files) {
+    const bytes = fs.readFileSync(path.join(dir, f)), body = JSON.parse(zlib.gunzipSync(bytes)), st = f.slice(0, 2);
+    if (body.state !== st || !/^\d{4}$/.test(String(body.year)) || !Array.isArray(body.ways) || !Array.isArray(body.new)) throw new Error(`${f} is not an ingest file for ${st}`);
+    const key = `ingest/${body.year}/${f}`;
+    await store.put(key, bytes, { type: 'application/gzip', cache: POINTER_CACHE });
+    await purgeEdge(key);
+    states[st] = { path: key, year: String(body.year), bytes: bytes.length, sha256: sha256(bytes), builtAt };
+    console.log(`${key}: ${body.ways.length} ways named, ${body.new.length} new ways, ${(bytes.length / 1e6).toFixed(1)} MB`);
+  }
+  await holding();
+  const live = (await store.getJson('ingest/current.json')) ?? { states: {} };
+  await store.put('ingest/current.json', JSON.stringify({ states: { ...live.states, ...states } }), { cache: POINTER_CACHE });
+  await purgeEdge('ingest/current.json');
+  console.log(`live: ingest for ${Object.keys(states).join(' ')}`);
+}
+
 async function publishNames(store, holding, kind = 'names') {
   const { md5, pool } = await import('./store.mjs');
   const build = JSON.parse(fs.readFileSync(path.join(WORK, `${kind}.json`), 'utf8'));
@@ -427,7 +457,7 @@ function wrangler() {
 }
 
 // LEGACY path from here on (no lock, retirement by lifecycle rule).
-if (KIND === 'signals' || KIND === 'names' || KIND === 'exits' || KIND === 'frontage' || KIND === 'bridges' || KIND === 'mileposts') throw new Error(`KIND=${KIND} publishes only through R2_* or STORE_DIR`);
+if (KIND === 'signals' || KIND === 'names' || KIND === 'exits' || KIND === 'frontage' || KIND === 'bridges' || KIND === 'mileposts' || KIND === 'ingest') throw new Error(`KIND=${KIND} publishes only through R2_* or STORE_DIR`);
 console.log('LEGACY REST/wrangler path: no lock. The public data repo publishes through R2_* instead.');
 const r2 = process.env.WRANGLER ? wrangler() : rest();
 // KIND=fuel serves the week's fuel averages (fuel.mjs): one small file, no build or tiles.

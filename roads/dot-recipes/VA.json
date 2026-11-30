@@ -1,0 +1,59 @@
+{
+ "state": "VA",
+ "url": "https://vginmaps.vdem.virginia.gov/arcgis/rest/services/VA_Base_Layers/VBMP_RCL/FeatureServer/5",
+ "where": "(VDOT_RTYP IN ('IS','US') OR (VDOT_RTYP = 'SR' AND VDOT_RNUM < 1000)) AND MTFCC NOT IN ('S1630','S1640','S1780')",
+ "fields": "OBJECTID,VDOT_RNAM,VDOT_RTYP,VDOT_RNUM,MTFCC,ST_FULL",
+ "printed": [
+  {
+   "field": "VDOT_RNAM",
+   "match": "^R-VA +IS0*(\\d+)(NB|SB|EB|WB|RV|UK)X?$",
+   "out": "I-$1"
+  },
+  {
+   "field": "VDOT_RNAM",
+   "match": "^R-VA +US0*(\\d+)(NB|SB|EB|WB|UK)$",
+   "out": "US-$1"
+  },
+  {
+   "field": "VDOT_RNAM",
+   "match": "^R-VA +US0*(\\d+)(NB|SB|EB|WB|UK)(BUS|ALT|BYP|TRK)\\d*$",
+   "out": "US-$1$3"
+  },
+  {
+   "field": "VDOT_RNAM",
+   "match": "^R-VA +SR0*(\\d+)(NB|SB|EB|WB|RV|UK)$",
+   "out": "VA-$1"
+  },
+  {
+   "field": "VDOT_RNAM",
+   "match": "^R-VA +SR0*(\\d+)(NB|SB|EB|WB|UK)(BUS|ALT|BYP|TRK)\\d*$",
+   "out": "VA-$1$3"
+  }
+ ],
+ "notes": "VGIN Virginia Road Centerlines (RCL, VBMP) with VDOT route attribution. Licence: CC0 1.0 (VGIN RCL download item). VDOT_RNAM is VDOT's LRS route ('R-VA   US00250EB', 'R-VA   US00029NBBUS008') and carries type, number, direction and variant in one string. Kept: Interstates (incl. I-495 / I-66 express lanes 'X' and I-95 / I-395 reversible 'RV', printed as the Interstate), US routes and primary state routes (VDOT_RTYP SR). Primaries are told from secondaries by VDOT's own type (SR vs SC), not by number, so VA-895 (Pocahontas Parkway, primary) is kept; internal SR 9xxxx rows are left out by VDOT_RNUM < 1000. Variants written as VDOT marks them: BUS / ALT / BYP / TRK -> 'US-29BUS', 'US-58ALT', 'VA-156BYP', 'US-11TRK' (VDOT's 3-digit variant serial, e.g. BUS008, is dropped). SR reversible pieces ('RV') print as the route. Left out: secondary routes (SC, numbered per county), frontage roads (FR), urban / street / other (UR, ST, OT), ramps (MTFCC S1630; also RMP / RST / WAY pieces in VDOT_RNAM), service drives (S1640) and parking (S1780), and VDOT pieces whose meaning is not a signed through route: INS (institutional, e.g. SR 302 at UVA), PA### (unconfirmed code on US 1 / US 60 / US 501 / SR 147 city streets), WYE connectors, EXT / OLD / DCR (collector-distributor) / TIN / RET pieces. About 2,170 of the 74,157 rows match no rule and are skipped for these reasons.",
+ "tested": {
+  "rows": 74157,
+  "sample": [
+   [
+    "R-VA   IS00064EB",
+    "I-64"
+   ],
+   [
+    "R-VA   US00250EB",
+    "US-250"
+   ],
+   [
+    "R-VA   US00029NBBUS008",
+    "US-29BUS"
+   ],
+   [
+    "R-VA   SR00007WB",
+    "VA-7"
+   ],
+   [
+    "R-VA   IS00495SBX",
+    "I-495"
+   ]
+  ]
+ }
+}

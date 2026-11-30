@@ -1,0 +1,49 @@
+{
+ "state": "SC",
+ "url": "https://gis.scdot.org/hosting/rest/services/Highways/MapServer/0",
+ "where": "ROUTE_TYPE IN ('I-','US','SC') AND (ROUTE_AUX IS NULL OR ROUTE_AUX IN (' ','','BUS','ALT','BYP','SPR','CON')) AND FEATURE_TY <> 'Proposed'",
+ "fields": "OBJECTID,ROUTE_ID,ROUTE_TYPE,ROUTE_AUX,STREET_NAM",
+ "printed": [
+  {
+   "field": "ROUTE_ID",
+   "match": " I- +(\\d+) +(BUS|ALT|BYP|SPR|CON)? ?[NSEW]?$",
+   "out": "I-$1$2"
+  },
+  {
+   "field": "ROUTE_ID",
+   "match": " US +(\\d+) +(BUS|ALT|BYP|SPR|CON)? ?[NSEW]?$",
+   "out": "US-$1$2"
+  },
+  {
+   "field": "ROUTE_ID",
+   "match": " SC +(\\d+) +(BUS|ALT|BYP|SPR|CON)? ?[NSEW]?$",
+   "out": "SC-$1$2"
+  }
+ ],
+ "notes": "SCDOT Highways (state maintained roads). Licence: none stated (empty copyright and licence on the service and item). ROUTE_ID carries county, type, number, aux and direction in one fixed-width string ('AIKEN US 1  N', 'AIKEN SC 125 CON N'), so it is the one field read. Variants are written as SCDOT marks them, glued to the number: BUS / ALT / BYP / SPR / CON -> 'US-17ALT', 'SC-12SPR', 'US-1BUS', 'SC-125CON'. Left out by the where clause: S- secondary roads (numbered per county), R- / RS / CD / D- ramps, collector-distributors and directional roads, ROUTE_AUX BU1 / BU2 / CO1 / CO2 (a second business route or connector of the same number in a county; ambiguous as printed), MLC (city couplet code, meaning unconfirmed), PRO and FEATURE_TY 'Proposed' (proposed I-73 / I-526 rows). The layer covers only state-maintained roads.",
+ "tested": {
+  "rows": 47441,
+  "sample": [
+   [
+    "AIKEN I- 20  E",
+    "I-20"
+   ],
+   [
+    "AIKEN US 1  N",
+    "US-1"
+   ],
+   [
+    "RICHLAND SC 555  N",
+    "SC-555"
+   ],
+   [
+    "AIKEN SC 125 CON N",
+    "SC-125CON"
+   ],
+   [
+    "DARLINGTON SC 151 BUS N",
+    "SC-151BUS"
+   ]
+  ]
+ }
+}

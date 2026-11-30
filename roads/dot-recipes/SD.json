@@ -1,0 +1,56 @@
+{
+ "state": "SD",
+ "url": "https://sdgis.sd.gov/dot/rest/services/TIM/DOT_StateHighways_display/MapServer/1",
+ "where": "HighwayClass IN ('IN','US','SD') AND HwyName IS NOT NULL AND HwyName <> ' '",
+ "fields": "GisHighwayCategoryID,HighwayClass,Highway,SuffixHighwayType,HwyName",
+ "orderBy": "GisHighwayCategoryID",
+ "printed": [
+  {
+   "field": "HwyName",
+   "match": "^(29|90|190|229)$",
+   "out": "I-$1"
+  },
+  {
+   "field": "HwyName",
+   "match": "^(12|14|14A|14B|16|16A|16B|18|81|83|85|183|212|281|385)$",
+   "out": "US-$1"
+  },
+  {
+   "field": "HwyName",
+   "match": "^0*(\\d+[A-Z]?)$",
+   "out": "SD-$1"
+  }
+ ],
+ "skip": [
+  {
+   "field": "HwyName",
+   "match": "^(12|14|16|18|29|81|83|85|90|183|190|212|229|281|385)[LP]$"
+  }
+ ],
+ "notes": "SDDOT State Highways (RIS highway category). Licence: SDDOT no-warranty terms; 'The user will cite the State and/or any Department as the original source of the data' and must note any changes. Free, no token. RUNNER GAP: the system is in HighwayClass (IN/US/SD) and the number in HwyName, and a printed rule reads one field, so the system is recovered from HwyName: the Interstate and US lists are every IN/US value on the layer on 2026-11-29 (SD never reuses those numbers for a plain state highway). HwyName already carries the letter suffix (US 16A, US 14B / 16B business, SD 19A, SD spur/loop suffixes P and L such as SD-37P, SD-50L, SD-1806P), and it is kept as SDDOT writes it. Left out: SD-class loop/spur pieces on a US or Interstate number (14L, 18P, 29L, 29P, 90L, 90P): SDDOT classes them as state highways but they are not SD 14/18/29/90, so the printed prefix would be ambiguous. Ceiling: a new I/US number on this layer would print as SD-<n> until added to the lists. Layer covers state trunk highways only (476 rows).",
+ "tested": {
+  "rows": 476,
+  "sample": [
+   [
+    "IN | 29 ",
+    "I-29"
+   ],
+   [
+    "US | 16A ",
+    "US-16A"
+   ],
+   [
+    "US | 14B",
+    "US-14B"
+   ],
+   [
+    "SD | 34 ",
+    "SD-34"
+   ],
+   [
+    "SD | 37P",
+    "SD-37P"
+   ]
+  ]
+ }
+}

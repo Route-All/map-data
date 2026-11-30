@@ -1,0 +1,129 @@
+# Ingest everything (roads/ingest.py): per state, the names and numbers the Census Bureau's TIGER/Line roads and the state DOT's route
+# network give each OpenStreetMap way, and the roads only they have. Run by hand once a year when TIGER/Line publishes (and after a DOT recipe
+# changes); the daily Roads build reads the published files (roads/ingest.mjs fetch) and never downloads TIGER itself.
+#
+# One job per state (TIGER county zips and the state's Geofabrik extract are read in memory or deleted after use), then one publish job:
+# ingest/<year>/<ST>.json.gz, then ingest/current.json LAST (publish.mjs KIND=ingest, inside the dataset's lock). A failed state keeps its
+# live file; the others still publish.
+#
+# Secrets (only on the publish job): R2_S3_ENDPOINT, R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (Object Read & Write, public tiles bucket only),
+# CLOUDFLARE_PURGE_TOKEN.
+
+name: Ingest
+
+on:
+  workflow_dispatch:
+    inputs:
+      states:
+        description: USPS codes, space-separated, or "all"
+        type: string
+        default: all
+      year:
+        description: TIGER/Line year
+        type: string
+        default: '2025'
+
+permissions: {}
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      states: ${{ steps.list.outputs.states }}
+    steps:
+      - id: list
+        env:
+          STATES: ${{ inputs.states }}
+        run: |
+          all="AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY"
+          want=$([ "$STATES" = all ] && echo "$all" || echo "$STATES" | tr '[:lower:],' '[:upper:] ')
+          for s in $want; do case " $all " in *" $s "*) ;; *) echo "::error::unknown state $s"; exit 1;; esac; done
+          echo "states=$(printf '%s\n' $want | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+
+  state:
+    needs: plan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    # Texas and California are the longest (pure-Python matching); GitHub's limit is 6 h.
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        st: ${{ fromJson(needs.plan.outputs.states) }}
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install osmium
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+
+      - name: Ingest ${{ matrix.st }}
+        env:
+          ST: ${{ matrix.st }}
+          TIGER_YEAR: ${{ inputs.year }}
+        run: |
+          name=$(grep -o "'[a-z-]*': '$ST'" names.py | head -1 | cut -d"'" -f2)  # Geofabrik's name for the state (names.py ABBR)
+          [ -n "$name" ] || { echo "::error::no Geofabrik extract for $ST"; exit 1; }
+          mkdir -p .build/pbf
+          curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 --speed-limit 100000 --speed-time 60 -A "RouteAll roads build" \
+            -o .build/pbf/state.osm.pbf "https://download.geofabrik.de/north-america/us/$name-latest.osm.pbf"
+          osmium tags-filter .build/pbf/state.osm.pbf w/highway -o .build/hw.pbf --overwrite
+          rm -f .build/pbf/state.osm.pbf
+          osmium add-locations-to-ways .build/hw.pbf -f opl -o - | python3 ingest.py "$ST" - .build/ingest-out
+          rm -f .build/hw.pbf
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ingest-${{ matrix.st }}
+          path: roads/.build/ingest-out/${{ matrix.st }}.json.gz
+          retention-days: 7
+
+  publish:
+    needs: state
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm ci --omit=dev
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: ingest-*
+          merge-multiple: true
+          path: roads/.build/ingest-out
+
+      - name: Publish
+        env:
+          R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+        run: KIND=ingest node publish.mjs

@@ -1,0 +1,50 @@
+{
+ "state": "MN",
+ "url": "https://webgis.dot.state.mn.us/65agsf1/rest/services/sdw_trans/ROUTES/FeatureServer/0",
+ "where": "ROUTE_SYSTEM IN ('01','02','03')",
+ "fields": "OBJECTID,ROUTE_ID,ROUTE_LABEL,ROUTE_SYSTEM,ROUTE_SUFFIX,TRAFFIC_DIRECTION",
+ "printed": [
+  {
+   "field": "ROUTE_LABEL",
+   "match": "^I\\s*0*(\\d+[EW]?)$",
+   "out": "I-$1"
+  },
+  {
+   "field": "ROUTE_LABEL",
+   "match": "^US\\s*0*(\\d+[A-Z]?)$",
+   "out": "US-$1"
+  },
+  {
+   "field": "ROUTE_LABEL",
+   "match": "^MN\\s*0*(\\d+[A-Z]?)$",
+   "out": "MN-$1"
+  }
+ ],
+ "page": 500,
+ "notes": "MnDOT LRS ROUTES (sdw_trans/ROUTES/FeatureServer/0). Licence: MnDOT data terms; redistribution allowed only if the MnDOT disclaimer is included. Where: ROUTE_SYSTEM 01 Interstate, 02 US, 03 MN trunk highway; leaves out CSAH (04), MSAS (05), county roads (07), township (08), municipal (10), frontage roads (19), connectors (22), former highways (32), unnumbered I/US/MN (51-53, 'UNM 3') and the rest. Printed from ROUTE_LABEL ('I 35E', 'US 2B', 'MN 371B'); trunk highways print MN-<n>; kept as MnDOT marks them: I-35E/I-35W and the business routes US-2B, MN-371B. One row per whole route and traffic direction (-I increasing, -D decreasing, both kept), so the row count is small. Caveat: overlapping routes are in the separate COINCIDENT_ROUTE layer; a route is drawn only where it is the primary route, so a concurrent section shows the primary number only. Page 500 (whole-route polylines are large).",
+ "tested": {
+  "rows": 342,
+  "sample": [
+   [
+    "US 69",
+    "US-69"
+   ],
+   [
+    "MN 1",
+    "MN-1"
+   ],
+   [
+    "I 35",
+    "I-35"
+   ],
+   [
+    "US 71",
+    "US-71"
+   ],
+   [
+    "US 75",
+    "US-75"
+   ]
+  ]
+ }
+}

@@ -1,0 +1,49 @@
+{
+ "state": "WI",
+ "url": "https://services5.arcgis.com/0pgGLzT0Nh7FVjon/arcgis/rest/services/FFCL_gdb/FeatureServer/3",
+ "where": "HWYTYPE IN ('IH','USH','STH') AND HWYNUM IS NOT NULL AND HWYNUM <> '' AND NOT (HWYTYPE = 'STH' AND HWYNUM IN ('39','41','51','794')) AND NOT (HWYTYPE = 'USH' AND HWYNUM = '41')",
+ "fields": "OBJECTID,HWYTYPE,HWYNUM,HWYDIR,DIV_STATUS",
+ "printed": [
+  {
+   "field": "HWYNUM",
+   "match": "^0*(39|41|43|90|94|535|794|894)$",
+   "out": "I-$1"
+  },
+  {
+   "field": "HWYNUM",
+   "match": "^0*(2|8|10|12|14|18|45|51|53|61|63|141|151)$",
+   "out": "US-$1"
+  },
+  {
+   "field": "HWYNUM",
+   "match": "^0*(\\d+)$",
+   "out": "WI-$1"
+  }
+ ],
+ "notes": "WisDOT Functional Class - State Trunk Network (FFCL extract, the only open STN line layer found). Licence: WisDOT no-warranty / not-for-navigation notice plus WisDOT Legal Notices and Terms of Use; no open licence named. RUNNER GAP: the system is in HWYTYPE (IH / USH / STH) and the number in HWYNUM, and a printed rule reads one field, so the system is recovered from the number: the I and US lists are every IH / USH number on the layer on 2026-11-29. Four numbers are used by two systems on this layer; the where clause keeps the larger side and drops the smaller, so every printed row is right but these rows are not checked: STH 39 (96 rows, WIS 39), STH 41 (6), STH 51 (92), STH 794 (34, WIS 794 / Lake Pkwy) and USH 41 (137, US 41 north of Green Bay and its non-freeway pieces) - 365 rows of ~31,400. Runner fix that would recover them: let a rule's field join two fields (e.g. 'HWYTYPE+HWYNUM' read as 'USH 41'). Ceiling: a new IH / USH number would print as WI-<n> until added to the lists. Left out: HWYTYPE OFF (unnumbered off-system connecting links). No ramps or frontage roads in this layer; county trunk highways (CTH) and local roads are not in it either.",
+ "tested": {
+  "rows": 30718,
+  "sample": [
+   [
+    "IH | 94",
+    "I-94"
+   ],
+   [
+    "IH | 41",
+    "I-41"
+   ],
+   [
+    "USH | 51",
+    "US-51"
+   ],
+   [
+    "STH | 21",
+    "WI-21"
+   ],
+   [
+    "STH | 16",
+    "WI-16"
+   ]
+  ]
+ }
+}

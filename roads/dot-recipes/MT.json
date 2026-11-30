@@ -1,0 +1,59 @@
+{
+ "state": "MT",
+ "url": "https://gis.mtmdt.us/server/rest/services/MDTGIS/MT_Statewide_Routes/MapServer/0",
+ "where": "SIGN_ROUTE IS NOT NULL AND SIGN_ROUTE <> '' AND ROUTE_CATG = 'Road'",
+ "fields": "OBJECTID,SIGN_ROUTE,DEPT_ROUTE,SYSTEM",
+ "printed": [
+  {
+   "field": "SIGN_ROUTE",
+   "match": "^I-0*(\\d+[A-Z]?)(/|$)",
+   "out": "I-$1"
+  },
+  {
+   "field": "SIGN_ROUTE",
+   "match": "^US-0*(\\d+[A-Z]?)(/|$)",
+   "out": "US-$1"
+  },
+  {
+   "field": "SIGN_ROUTE",
+   "match": "^(?:MT|S)-0*(\\d+[A-Z]?)(/|$)",
+   "out": "MT-$1"
+  },
+  {
+   "field": "SIGN_ROUTE",
+   "match": "^BR (I|US)-0*(\\d+)(/|$)",
+   "out": "$1-$2BR"
+  },
+  {
+   "field": "SIGN_ROUTE",
+   "match": "^ALT US-0*(\\d+)(/|$)",
+   "out": "US-$1ALT"
+  }
+ ],
+ "notes": "MDT Statewide Routes (ALTIS LRS road log, current); licence: none, MDT 'as-is' disclaimer only. Rows with a signed route (SIGN_ROUTE) on ROUTE_CATG Road: Interstate, NHS, Primary, Secondary, Urban and State Highway systems; ramps, alleys and unsigned off-system roads have no SIGN_ROUTE and drop out. Concurrent routes are slash-joined ('MT-16/US-2'): the first one is taken. Secondary highways (SIGN_ROUTE 'S-508') are printed MT-508: the router reads 'S-508' as a county route (single-letter shield), while 'MT-508' is a state route. Business routes 'BR I-90' / 'BR US-93' printed I-90BR / US-93BR (the router reads BR as business); 'ALT US-93' printed US-93ALT. Left out: 'US-87 BYPASS' (one route; the runner strips the space and the router does not read 'US-87BYPASS').",
+ "tested": {
+  "rows": 9090,
+  "sample": [
+   [
+    "US-2",
+    "US-2"
+   ],
+   [
+    "MT-16/US-2",
+    "MT-16"
+   ],
+   [
+    "S-508",
+    "MT-508"
+   ],
+   [
+    "I-15/US-287",
+    "I-15"
+   ],
+   [
+    "BR I-90/MT-47",
+    "I-90BR"
+   ]
+  ]
+ }
+}

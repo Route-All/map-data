@@ -1,0 +1,74 @@
+{
+ "state": "FL",
+ "url": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0",
+ "where": "ROUTE LIKE 'SR%' AND ROUTE NOT LIKE '%F' AND ROUTE NOT LIKE '%S' AND ROUTE NOT LIKE '%E'",
+ "fields": "FID,ROUTE,RouteNum,RANK,ROADWAY,COUNTY",
+ "orderBy": "FID",
+ "printed": [
+  {
+   "field": "ROUTE",
+   "match": "^SR\\s*(A1A)$",
+   "out": "SR-$1"
+  },
+  {
+   "field": "ROUTE",
+   "match": "^SR\\s*(\\d+[AB]?)$",
+   "out": "FL-$1"
+  }
+ ],
+ "notes": "FDOT TDA State Roads (STROADNO) events on RCI roadways, 2,217 rows. Licence: FDOT 'NO WARRANTIES ... as is' disclaimer, no open licence. The catalog's best layer (Unified LRS) has no route numbers on its rows, so the TDA state-road layer is used. CAVEAT / RUNNER LIMIT: FDOT publishes Interstates (Interstates_TDA, 94 rows, ROUTE 'I-75'-style) and US routes (US_Routes_TDA, 662 rows, 'US   27') as two more separate layers; the runner reads one layer per recipe, so I- and US- numbers are NOT in this check. Every Interstate and US route in Florida also carries a state road number (I-75 = SR 93, I-95 = SR 9, US 98 = SR 30, ...), so this layer covers their roadbeds but under the hidden SR number; FL-n misses on a road OSM tags only as US-/I- are expected, not gaps. Both RANK 1 and 2 kept (rank 2 = the second state road number on a shared stretch). Suffixes: A kept (FL-30A, FL-5A, FL-A1A), B kept (FL-9B, FL-30B, FL-44B). Left out in the where: F rows (FDOT frontage-road companions, e.g. SR 826F, 595F), S rows (SR 30S, 5S ...) and E (SR 30E), whose meaning the layer does not state, and A1AS/A1AF. Four-digit numbers (SR 5001, 9336 ...) are FDOT's own unsigned state road numbers and print FL-<n>. UPDATE 2026-11-30: parts add FDOT Interstates_TDA and US_Routes_TDA (USA alternate / USB business rows left out: the DOT route type decides those). A1A prints as \"SR-A1A\", the form Florida permits print (27 in the corpus) and the router keys with the map's \"SR A1A\"; \"FL-A1A\" keys as a street name (no permit prints it).",
+ "tested": {
+  "rows": 2072,
+  "sample": [
+   [
+    "SR   70",
+    "FL-70"
+   ],
+   [
+    "SR    5A",
+    "FL-5A"
+   ],
+   [
+    "SR  434",
+    "FL-434"
+   ],
+   [
+    "SR    5",
+    "FL-5"
+   ],
+   [
+    "SR  A1A",
+    "FL-A1A"
+   ]
+  ]
+ },
+ "parts": [
+  {},
+  {
+   "url": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/Interstates_TDA/FeatureServer/0",
+   "where": "ROUTE LIKE 'I %'",
+   "fields": "FID,ROUTE,ROADWAY",
+   "printed": [
+    {
+     "field": "ROUTE",
+     "match": "^I\\s+(\\d+)$",
+     "out": "I-$1"
+    }
+   ],
+   "orderBy": "FID"
+  },
+  {
+   "url": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/US_Routes_TDA/FeatureServer/0",
+   "where": "ROUTE LIKE 'US %'",
+   "fields": "FID,ROUTE,ROADWAY",
+   "printed": [
+    {
+     "field": "ROUTE",
+     "match": "^US\\s+(\\d+)$",
+     "out": "US-$1"
+    }
+   ],
+   "orderBy": "FID"
+  }
+ ]
+}

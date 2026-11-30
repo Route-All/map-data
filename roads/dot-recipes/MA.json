@@ -1,0 +1,55 @@
+{
+ "state": "MA",
+ "url": "https://gis.massdot.state.ma.us/arcgis/rest/services/Roads/RoadInventory/MapServer/0",
+ "where": "Route_System IN ('I','US','SR') AND (Facility IS NULL OR Facility NOT IN (7,8,9,10,11,12,13,14))",
+ "fields": "OBJECTID,route_id,Route_System,Route_Number,Facility,St_Name",
+ "printed": [
+  {
+   "field": "route_id",
+   "match": "^I0*(\\d+)(?:-DUP)?(?:\\s+[NSEW]B)?$",
+   "out": "I-$1"
+  },
+  {
+   "field": "route_id",
+   "match": "^US0*(\\d+[A-Z]?)(?:-DUP)?(?:\\s+[NSEW]B)?$",
+   "out": "US-$1"
+  },
+  {
+   "field": "route_id",
+   "match": "^SR0*(\\d+[A-Z]?)(?:-DUP|-[LU])?(?:\\s+[NSEW]B)?$",
+   "out": "MA-$1"
+  }
+ ],
+ "skip": [
+  {
+   "field": "St_Name",
+   "match": "^RAMP"
+  }
+ ],
+ "notes": "MassDOT Road Inventory, live (Roads/RoadInventory/MapServer/0). Licence: public domain ('This data is in the public domain and therefore can be used by anyone for any purpose'). Printed from route_id ('I90 EB', 'US20 EB', 'SR2A EB'); state routes print MA-<n>. Where: Route_System I/US/SR and Facility not 7-14 (ramps, C-D roads, bike/ped, commercial, private). Facility 15/16/18 (not in the layer's domain) are kept but rows whose St_Name starts 'RAMP' are skipped. '-DUP' (duplicate carriageway, e.g. 'I190-DUP NB') and SR8A '-L'/'-U' (lower/upper level) print as the parent route. Letter suffixes kept: MA-1A, MA-2A, MA-3A etc. are real routes. Caveat: Road Inventory holds one route number per segment, so concurrent routes (e.g. MA-128 on I-95, US-1 on I-95) only show as the primary; MassGIS MassDOTRoads ALTRTNUM1-4 has the concurrencies if needed later.",
+ "tested": {
+  "rows": 32520,
+  "sample": [
+   [
+    "I190-DUP NB",
+    "I-190"
+   ],
+   [
+    "SR106 EB",
+    "MA-106"
+   ],
+   [
+    "US1 SB",
+    "US-1"
+   ],
+   [
+    "I190-DUP SB",
+    "I-190"
+   ],
+   [
+    "SR106 WB",
+    "MA-106"
+   ]
+  ]
+ }
+}

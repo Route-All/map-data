@@ -53,6 +53,10 @@ file whose size or SHA-256 differs from the pointer.
   it sets that `when` does not pin, and lies wholly inside the entry's `box`: never over OSM's own value save the one `when` names (IL's
   "IL 64" that IDOT's inventory shows is IL 26 and IL 64), a no-op once OSM has it or changes it,
   and dropped if a merge stretches the id onto other pavement.
+- Ingest (`ingest/<year>/<ST>.json.gz`, roads/ingest.py): the names and numbers TIGER/Line and the state DOT give a way join its own (refs
+  as refs, names as another name tag, a bare designation such as "State Rte 363" left to the app), only while the way lies inside the
+  entry's box; a road only those sources have, with a number, counts as a way of its own. The road tiles (v2) carry the same names and
+  numbers, so the two agree: "CABOT RD" is "LA 3247" at Ville Platte, LA.
 - `aliases[printed ref][map ref]`: squares where pavement the map refs as `map ref` is also `printed ref`, so a permit that prints
   one is read on pavement labelled the other. Sources: a way's or route relation's `old_ref` / `fut_ref` / `official_ref` /
   `unsigned_ref` against its `ref` (NC's Clayton Bypass: `"US 70": { "I 42": … }`; I-69 at Cleveland, TX: `"I 69": { "US 59": … }`),

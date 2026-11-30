@@ -17,6 +17,7 @@ driver data, and no credentials.
 | Road work and closures | `events/v2/current.json` → `events/v2/manifests/…` → `events/v2/objects/<sha256>.json` (and the older `events/current.json` + `events/t/…`) | USDOT WZDx feed registry (US feeds only; a feed outside the US, such as Quebec City, is skipped and reported), state WZDx feeds, Caltrans Lane Closure System | Hourly |
 | Fuel prices | `fuel/current.json` | U.S. Energy Information Administration | Weekly |
 | Road tiles v2 (class, one-way, restrictions) | `roads/v2/current.json` → `roads/v2/<buildId>/manifest.json` (one entry per 2° block) → `roads/v2/blocks/<sha256>.json` (each tile's place, size and SHA-256) → byte ranges of `roads/v2/packs/<sha256>.bin` (road tile v3, `format/roadTile.mjs`). Builds before schema 3 list `roads/v2/objects/<sha256>.bin` directly | OpenStreetMap (Geofabrik US state extracts) | With the roads |
+| Ingest (every road and every name and number TIGER/Line and the state DOTs give it) | `ingest/current.json` → `ingest/<TIGER year>/<ST>.json.gz` (format: `roads/ingest.py`) | U.S. Census Bureau TIGER/Line roads, each state DOT's route network (`roads/dot-recipes/`), matched to OpenStreetMap | By hand (`ingest.yml`), once a year when TIGER/Line publishes; the daily road build reads it |
 | State boundaries | `boundaries/v1/current.json` → `boundaries/v1/<buildId>/manifest.json` → `boundaries/v1/objects/<sha256>.json.gz` | U.S. Census Bureau TIGER/Line states | With the roads |
 | Bridges (clearances, width, load rating, posting, status) | `bridges/current.json` → `bridges/v1/<buildId>/<ST>.json.gz` (fields: `roads/bridges.py`) | FHWA National Bridge Inventory, highway bridges (yearly file) | Checked with the roads; rebuilt when FHWA publishes a new file |
 | Mileposts (mile markers / reference posts) | `mileposts/current.json` → `mileposts/v1/<buildId>/<ST>.json.gz` (fields and sources: `roads/mileposts.py`) | State DOT open milepost layers (9 states: IA, ID, IN, KY, MA, MI, MN, OH, SD; MO, NC, ND and NV are wired but not published until their terms are verified), OpenStreetMap milestones | Checked with the roads; a layer with an edit date (KY) is downloaded again only when it changes, the others every run |
@@ -49,6 +50,9 @@ least 35 days. Each road-work manifest says, per feed and per tile, whether the 
   no restrictions Michigan, Minnesota with MnDOT's disclaimer carried in every file as its terms require, the others open with the agency's
   disclaimer and credit; a layer whose terms could not be found is not published), and OpenStreetMap `highway=milestone` nodes (ODbL 1.0; a state file
   holding any, `src` "osm", is a derived database under the same licence). Markers can be missing or moved; not a survey.
+- **Ingest.** U.S. Census Bureau TIGER/Line roads (public domain; source: U.S. Census Bureau, TIGER/Line Shapefiles) and each state
+  DOT's own route layer (`roads/dot-recipes/<ST>.json` names it; the owner approved every state's, restricted and disclaimer-only ones
+  included, 2026-11-30), matched to OpenStreetMap (ODbL 1.0). Their names and numbers appear in the road tiles (v2) and road names.
 - **State boundaries.** Derived from U.S. Census Bureau TIGER/Line Shapefiles (public domain);
   source: U.S. Census Bureau, TIGER/Line Shapefiles.
 
@@ -71,6 +75,32 @@ STATES=delaware ./build.sh                # one state's road and place tiles int
 STORE_DIR=/tmp/out node publish.mjs       # publish that build into /tmp/out
 node freshness.mjs                        # check the published data's age; exits 1 with ALERT lines
 npm test
+```
+
+## Ingest everything
+
+Owner, 2026-11-30: every road a car can drive, in every state, with every name and number any source gives it. OSM way 12640110 near
+Ville Platte, LA is "Whiteville Road", LA 29; LaDOTD and the Census call it Cabot Rd, LA 3247, and a permit printing "LA-3247 > Cabot Rd"
+could not be built.
+
+- `roads/ingest.py <ST>` reads the state's OSM highways, every county's TIGER/Line roads (all classes a vehicle can use, named or not:
+  S1100 S1200 S1400 S1500 S1630 S1640 S1730 S1740 S1750 S1780) and the DOT's route network, matches them line to line (a way takes a
+  source's name or number where at least half its length lies within 25 m of that source's line, running the same way), and writes
+  `<ST>.json.gz`: per OSM way the names and numbers its own `name` / `ref` lack, and the roads no OSM way covers as new ways (negative
+  ids, joined onto the OSM network at their ends). Thresholds and rules: the file's docstring.
+- `.github/workflows/ingest.yml` (by hand: a state list or "all", and the TIGER year) runs it one job per state and publishes with
+  `KIND=ingest node publish.mjs`: `ingest/<year>/<ST>.json.gz`, then `ingest/current.json` (each state's path, size, SHA-256) last.
+  TIGER is ~6 GB of county zips a year, so the daily build never downloads it.
+- The daily build (`build.sh`) fetches each state's file (`node ingest.mjs fetch`, checked against the pointer; from `STORE_DIR` when set),
+  and `tile.mjs` lists each matched way in one more group per added name (same id and geometry, OSM's own group first) and adds the new
+  ways to the v2 tiles; `names.py` indexes the same names and numbers. v1 tiles stay OpenStreetMap only. A missing or mismatched file
+  builds that state from OSM alone, as before. An entry whose way no longer lies inside the box it had is ignored, so re-run the
+  Ingest after large OSM edits as well as once a year.
+
+```bash
+cd roads
+osmium tags-filter louisiana.osm.pbf w/highway -o hw.pbf && osmium add-locations-to-ways hw.pbf -f opl -o - | python3 ingest.py LA - .build/ingest-out
+STORE_DIR=/tmp/out KIND=ingest node publish.mjs   # .build/ingest-out/*.json.gz into /tmp/out/ingest/
 ```
 
 ## Freshness alert

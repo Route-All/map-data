@@ -1,0 +1,59 @@
+{
+ "state": "AL",
+ "url": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3",
+ "where": "RouteType IN ('IN','AL') AND ToDate IS NULL",
+ "fields": "OBJECTID,RouteID,RouteType,RouteNumber",
+ "printed": [
+  {
+   "field": "RouteID",
+   "match": "^IN(\\d{6})[01]\\d{3}$",
+   "out": "I-$1"
+  },
+  {
+   "field": "RouteID",
+   "match": "^AL(\\d{6})[01]\\d{3}$",
+   "out": "AL-$1"
+  }
+ ],
+ "notes": "ALDOT LRS 'Other Routes' layer (LightBaseMap MapServer 3); licence: none stated on the service (copyrightText empty), accuracy disclaimer only. RouteID = 2-letter type + 6-digit route number + 1 direction digit (0 inventory, 1 non-inventory/opposite roadbed of a divided highway; both kept, they are real roadbeds) + 3 digits. Kept RouteType IN (Interstate) and AL (state route), current rows only (ToDate IS NULL). Left out: RP ramps, IV inventory (county/local roads, CR-xxx), NC new-construction rows (16 short pieces of planned alignments). CAVEAT: this layer has NO US route numbers. ALDOT carries every US route on its own (mostly unsigned) state route number (AL-1 = US-431, AL-3 = US-31, AL-4 = US-78, AL-7 = US-11, AL-8 = US-80 ...), so (a) US routes are absent from this check and (b) those hidden AL-n numbers will show as misses wherever OSM tags only the US number; read AL-n misses that run under a US route as expected. The US numbers are in layer 0 'US Route Labels' (1,011 events: RouteNumber + USRouteType 1 ALT / 2 BUS / 3 US, on AL RouteIDs); the runner reads one layer per recipe, so a US pass needs a second recipe/layer (e.g. url .../MapServer/0, where ToDate IS NULL, printed from RouteNumber with USRouteType) which the runner cannot currently express in the same file. UPDATE 2026-11-30: a part adds layer 0 US Route Labels (USRouteType 3 = US mainline; 1 ALT and 2 BUS left out).",
+ "tested": {
+  "rows": 361,
+  "sample": [
+   [
+    "AL0000021000",
+    "AL-2"
+   ],
+   [
+    "AL0000150000",
+    "AL-15"
+   ],
+   [
+    "AL0000340000",
+    "AL-34"
+   ],
+   [
+    "IN0000650000",
+    "I-65"
+   ],
+   [
+    "IN0004591000",
+    "I-459"
+   ]
+  ]
+ },
+ "parts": [
+  {},
+  {
+   "url": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/0",
+   "where": "ToDate IS NULL AND USRouteType = 3",
+   "fields": "OBJECTID,RouteNumber,USRouteType",
+   "printed": [
+    {
+     "field": "RouteNumber",
+     "match": "^(\\d+)$",
+     "out": "US-$1"
+    }
+   ]
+  }
+ ]
+}

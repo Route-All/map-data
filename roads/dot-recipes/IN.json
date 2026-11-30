@@ -1,0 +1,50 @@
+{
+ "state": "IN",
+ "url": "https://gis.indot.in.gov/ro/rest/services/DOT/RO_RandH_Organization_Default/FeatureServer/135",
+ "where": "TO_DATE IS NULL AND JURISDICTION IN ('1','2','9') AND RAMP_CODE = '0000' AND (ALTERNATE_ROUTE_NAME2 IS NULL OR ALTERNATE_ROUTE_NAME2 NOT IN ('RAMP','Ramp','LOOP','CONN','REST','CD','COLL','WEIGH','Y-CONNECTOR','RNDABT')) AND ROUTE_NAME NOT LIKE 'OLD%' AND ROUTE_NAME NOT LIKE 'Y CONN%' AND ROUTE_NAME NOT LIKE 'COLL%'",
+ "fields": "OBJECTID,ROUTE_NAME,JURISDICTION,ALTERNATE_ROUTE_NAME2,RAMP_CODE",
+ "printed": [
+  {
+   "field": "ROUTE_NAME",
+   "match": "^I[- ]?0*(\\d+)(\\s+(D|[NSEW]B))?$",
+   "out": "I-$1"
+  },
+  {
+   "field": "ROUTE_NAME",
+   "match": "^US[- ]?0*(\\d+)(\\s+(D|[NSEW]B))?$",
+   "out": "US-$1"
+  },
+  {
+   "field": "ROUTE_NAME",
+   "match": "^SR[- ]?0*(\\d+)(\\s+(D|[NSEW]B))?$",
+   "out": "IN-$1"
+  }
+ ],
+ "notes": "INDOT County Log (RO_RandH_Organization_Default/FeatureServer/135), statewide LRS routes (one row per route and roadbed). Licence: none stated on the service (item licenseInfo empty); copyright text credits INDOT. Where: active rows only (TO_DATE is null; the layer keeps retired rows), JURISDICTION 1 Interstate / 2 US Route / 9 State Road, RAMP_CODE '0000' (ramps carry exit codes like '157A'), and ALTERNATE_ROUTE_NAME2 not RAMP/LOOP/CONN/REST/CD/COLL/WEIGH/Y-CONNECTOR/RNDABT. Also left out: 'OLD ...' former alignments, 'Y CONN' connectors, 'COLL DIST' and lettered collector-distributor routes ('I-65A' CD), JURISDICTION N (non-certified: bridge pieces and out-of-state stubs like 'US 50 IL') and 3/5 (county/city owned rows that still carry a route name, e.g. 'SR 37 BUSINESS', 'US HWY 27'). The decreasing side ('I-69 D', 'SR 61 SB', 'US 50 WB') prints as the same route. State Roads 'SR 71' -> IN-71. No business/alternate variants remain in the kept set. Geometry read unsimplified (offset 0): INDOT County Log lines are coarse (10-16 points per county stretch), and simplified to ~55 m they became straight lines off the road (1,140 false no_road points, first run 2026-11-30).",
+ "tested": {
+  "rows": 372,
+  "sample": [
+   [
+    "SR 431",
+    "IN-431"
+   ],
+   [
+    "US 421",
+    "US-421"
+   ],
+   [
+    "I-64",
+    "I-64"
+   ],
+   [
+    "SR 431 SB",
+    "IN-431"
+   ],
+   [
+    "SR 445",
+    "IN-445"
+   ]
+  ]
+ },
+ "offset": 0
+}

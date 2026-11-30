@@ -73,6 +73,8 @@ jobs:
         if: steps.source.outputs.newer == 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
 
+      # build.sh reads each state's ingest file (TIGER/Line and DOT names and numbers, roads only they have) from
+      # https://tiles.routeall.app/ingest/current.json (ingest.mjs fetch); a state without one builds from OSM alone.
       - name: Build tiles
         if: steps.source.outputs.newer == 'true'
         run: ./build.sh

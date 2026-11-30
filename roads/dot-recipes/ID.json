@@ -1,0 +1,49 @@
+{
+ "state": "ID",
+ "url": "https://gisp.itd.idaho.gov/server/rest/services/GDWarehouse/RoadNetwork_Primary/FeatureServer/6",
+ "where": "RoadType = 4 AND RouteTypeCode = 1 AND SignTypeCode IN (1, 2, 3) AND ToDate IS NULL",
+ "fields": "OBJECTID,RouteId,SHSNumber,SignTypeCode,RouteTypeCode,RoadType",
+ "printed": [
+  {
+   "field": "RouteId",
+   "match": "^\\d{5}[AD]IN0*(\\d+[A-Z]?)$",
+   "out": "I-$1"
+  },
+  {
+   "field": "RouteId",
+   "match": "^\\d{5}[AD]US0*(\\d+[A-Z]?)$",
+   "out": "US-$1"
+  },
+  {
+   "field": "RouteId",
+   "match": "^\\d{5}[AD]SH0*(\\d+[A-Z]?)$",
+   "out": "ID-$1"
+  }
+ ],
+ "notes": "ITD GIS State Highway System (SHS) Primary (GDWarehouse/RoadNetwork_Primary/6), used instead of the catalog's Road Names layer: SHS rows carry SignTypeCode (1 I, 2 US, 3 Idaho) and RoadType (4 Road, 5 Ramp, 6 POE/RA), so ramps and ports of entry/rest areas drop out in the where clause. Printed number decoded from RouteId (5-digit road code + travelway A/D + system IN/US/SH + 3-digit number, e.g. '01010DIN084' = I-84); SH -> ID-<n>. Licence: none stated; service copyright asks users to credit the Idaho Transportation Department (ITD) as the source. Left out: RouteTypeCode 2 Spur, 3 Business Loop and 4 SH Connector (they carry the parent's number, e.g. the I-84 business loops through towns, which permits print as BUS/BL, so printing them as I-84 would be wrong), ramps, POE/rest-area roads, retired rows (ToDate not null). One row per whole route and travelway (A and D both kept): only the primary route of an overlap is modelled (the Road Network Primary layer has no 'O' overlap rows for I/US/SH), so concurrent routes (e.g. US-30 on I-84) only show where they are primary.",
+ "tested": {
+  "rows": 153,
+  "sample": [
+   [
+    "00173AUS012",
+    "US-12"
+   ],
+   [
+    "01010AIN084",
+    "I-84"
+   ],
+   [
+    "01390ASH016",
+    "ID-16"
+   ],
+   [
+    "00173DUS012",
+    "US-12"
+   ],
+   [
+    "01010DIN084",
+    "I-84"
+   ]
+  ]
+ }
+}

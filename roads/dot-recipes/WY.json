@@ -1,0 +1,70 @@
+{
+ "state": "WY",
+ "url": "https://services2.arcgis.com/WI04Bd6haCzitbuQ/arcgis/rest/services/Maintenance_Sections/FeatureServer/0",
+ "where": "WY_ROUTE_NUMBER IS NOT NULL AND WY_ROUTE_NUMBER <> ''",
+ "fields": "OBJECTID,WY_ROUTE_NUMBER,RouteID,Section_Name,WY_SECTION_DESCRIPTION",
+ "printed": [
+  {
+   "field": "WY_ROUTE_NUMBER",
+   "match": "^I-? ?0*(\\d+)( ?BUS| ?ALT)?\\b",
+   "out": "I-$1$2"
+  },
+  {
+   "field": "WY_ROUTE_NUMBER",
+   "match": "^US-114$",
+   "out": "WY-114"
+  },
+  {
+   "field": "WY_ROUTE_NUMBER",
+   "match": "^US-? ?0*(\\d+) conn(ector)?$",
+   "out": "US-$1CON"
+  },
+  {
+   "field": "WY_ROUTE_NUMBER",
+   "match": "^US-? ?0*(\\d+)( ?BUS| ?ALT| SPUR)?\\b",
+   "out": "US-$1$2"
+  },
+  {
+   "field": "WY_ROUTE_NUMBER",
+   "match": "^WY-? ?0*(\\d+) conn(ector)?$",
+   "out": "WY-$1CON"
+  },
+  {
+   "field": "WY_ROUTE_NUMBER",
+   "match": "^WY-? ?0*(\\d+)\\b",
+   "out": "WY-$1"
+  }
+ ],
+ "skip": [
+  {
+   "field": "WY_ROUTE_NUMBER",
+   "match": "\\bSR$"
+  }
+ ],
+ "notes": "WYDOT Maintenance Sections, on WYDOT's own ArcGIS Online organisation (services2.arcgis.com/WI04Bd6haCzitbuQ, the org that also hosts WYDOT's ALRS). Used because WYDOT's roadway-names release is a download only (out of scope) and WYDOT's LRS layers (ALRS, ALRS_Map, Overlay) carry only internal ML route ids, not signed numbers; this is the one queryable WYDOT layer found whose rows carry the signed route (WY_ROUTE_NUMBER) with geometry. Licence: none stated on the service (no copyright or licence text; the item is not in public search). 530 rows, one per maintenance section (long lines, statewide state highway system). WY_ROUTE_NUMBER is hand-typed and inconsistent ('US-14ALT' / 'US-14 ALT', 'US 189', 'US287/WY-789'); the rules accept the spellings found. Concurrent sections ('US-20/26', 'US-30/WY-225', 'I-25 BUS/US-87') print only the first route listed. Variants as WYDOT writes them: BUS / ALT / SPUR / connector -> 'I-80BUS', 'US-14ALT', 'US-16SPUR', 'US-30CON', 'WY-319CON'. Left out: service-road sections ('I-80 SR', 'US-30 SR', 'WY-59 SR'). Caveat: maintenance sections are an operations layer, so a route WYDOT does not maintain (or a short piece inside another section) is not here; rows are long, so check points come mostly from geometry, not row count. One WYDOT typo is corrected: 'US-114' (JCT US-14A - US-310 at Deaver) is WYO 114 (there is no US 114) and prints as WY-114.",
+ "tested": {
+  "rows": 530,
+  "sample": [
+   [
+    "I-80",
+    "I-80"
+   ],
+   [
+    "US-20/26",
+    "US-20"
+   ],
+   [
+    "US-14 ALT",
+    "US-14ALT"
+   ],
+   [
+    "WY-59",
+    "WY-59"
+   ],
+   [
+    "I-25 BUS/US-87",
+    "I-25BUS"
+   ]
+  ]
+ }
+}

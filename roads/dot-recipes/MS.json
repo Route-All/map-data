@@ -1,0 +1,50 @@
+{
+ "state": "MS",
+ "url": "https://arcsrv.mfc.ms.gov/server/rest/services/Hosted/MS_MDOT_Centerlines/FeatureServer/0",
+ "where": "route_clas IN ('IH','US','MS') AND wm_validti IS NULL",
+ "fields": "fid,sri,route_clas,road_name,route_id,pass_dir",
+ "printed": [
+  {
+   "field": "road_name",
+   "match": "^INTERSTATE\\s+0*(\\d+)$",
+   "out": "I-$1"
+  },
+  {
+   "field": "road_name",
+   "match": "^US HIGHWAY\\s+0*(\\d+[A-Z]?)$",
+   "out": "US-$1"
+  },
+  {
+   "field": "road_name",
+   "match": "^MS HIGHWAY\\s+0*(\\d+[A-Z]?)$",
+   "out": "MS-$1"
+  }
+ ],
+ "orderBy": "fid",
+ "notes": "Mississippi Forestry Commission hosted copy of the MDOT centerlines, November 2022 (arcsrv.mfc.ms.gov Hosted/MS_MDOT_Centerlines/0). Licence: MDOT/MARIS metadata 'Use limitations: none', credit MS Department of Transportation (MDOT), MARIS. Not the catalog's current MARIS MS_MDOTLRM_Nov25 MapServer, which the runner cannot read: it refuses resultOffset ('Pagination is not supported', so it would need paging by FID ranges) and splits the classes into separate layers (4 Interstate, 5 US, 7 MS), so one recipe url cannot cover them all. Supporting it needs two runner features: paging by object id ranges instead of resultOffset, and more than one url per recipe. Until then this 3-year-older copy is used; newer roads (opened after Nov 2022) will be missing. Where: route_clas IH/US/MS and wm_validti null (6 retired rows). Printed from road_name ('INTERSTATE 22', 'US HIGHWAY 49W', 'MS HIGHWAY 9W'); state routes print MS-<n>; kept as MDOT writes them: US-49W/US-49E, US-45A, MS-9W, MS-768A. Left out: FR (Natchez Trace Parkway, not numbered), FC/LOCAL (county and local), RAMP, CHANNEL, CROSSOVER, ROUNDABOUT, REST AREA, WEIGH STATION. Both roadbeds of divided roads (pass_dir P/S) kept.",
+ "tested": {
+  "rows": 40968,
+  "sample": [
+   [
+    "US HIGHWAY 61",
+    "US-61"
+   ],
+   [
+    "MS HIGHWAY 50",
+    "MS-50"
+   ],
+   [
+    "INTERSTATE 22",
+    "I-22"
+   ],
+   [
+    "MS HIGHWAY 46",
+    "MS-46"
+   ],
+   [
+    "US HIGHWAY 45A",
+    "US-45A"
+   ]
+  ]
+ }
+}

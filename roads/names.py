@@ -43,7 +43,7 @@ CELL = 0.0015  # ~150 m
 # relation's own names are v2, and from those a name that only restates a designation ("STATE ROUTE 103", "NH RT 140", "I 95 (MA)") is left
 # out: the app parses those itself, and TIGER's name_1 often names ANOTHER route on the same pavement.
 V1_KEYS = ('name', 'alt_name', 'official_name', 'old_name', 'loc_name')
-NAME_KEYS = V1_KEYS + ('reg_name', 'nat_name', 'short_name', 'int_name', 'name:en', 'name_1', 'name_2')
+NAME_KEYS = V1_KEYS + ('reg_name', 'nat_name', 'short_name', 'int_name', 'name:en', 'name_1', 'name_2', 'ingest:name')
 _ST = '|'.join(sorted({k.replace('-', ' ').upper() for k in ABBR} | set(ABBR.values()), key=len, reverse=True))
 _DIR = r'NORTH|SOUTH|EAST|WEST|NORTHBOUND|SOUTHBOUND|EASTBOUND|WESTBOUND|[NSEW]B?'
 # A designation starts with a network's word (the app's national audit uses the same words) and has a number in it ...
@@ -178,6 +178,32 @@ for line in sys.stdin:
     elif t.get('route') == 'road':
         members = [int(m[1:].split('@')[0]) for m in (fields.get('M') or '').split(',') if m.startswith('w')]
         relations.append((t, members))
+
+# Ingest (ingest.py, read from INGEST_DIR/<ST>.json.gz as tile.mjs reads it): the names and numbers TIGER/Line and the state DOT give a way
+# join its own (refs into `ref`, names as `ingest:name`, read like name_1: a bare designation such as "State Rte 363" is left to the app's
+# parser), only while the way lies inside the entry's box; and the roads only those sources have, with a number, are ways of their own (negative
+# ids), so the index ties the same names and numbers the tiles carry. "Cabot Rd" is LA 3247 at Ville Platte (OSM: Whiteville Road, LA 29).
+INGEST = os.path.join(os.environ['INGEST_DIR'], f'{STATE}.json.gz') if os.environ.get('INGEST_DIR') else None
+if INGEST and os.path.exists(INGEST):
+    with gzip.open(INGEST) as f:
+        body = json.load(f)
+    for e in body['ways']:
+        if e['way'] not in ways:
+            continue
+        t, coords = ways[e['way']]
+        s, w, n, ea = e['box']
+        if not coords or any(not (s <= y <= n and w <= x <= ea) for x, y in coords):
+            continue
+        t = dict(t)
+        if e['refs']:
+            t['ref'] = ';'.join(refs_of(t) + e['refs'])
+        if e['names']:
+            t['ingest:name'] = ';'.join(e['names'])
+        ways[e['way']] = (t, coords)
+    for w in body['new']:
+        if w['refs']:
+            ways[w['id']] = ({'highway': w['class'], 'name': (w['names'] or [''])[0], 'ingest:name': ';'.join(w['names'][1:]), 'ref': ';'.join(w['refs'])},
+                             [tuple(p) for p in w['geom']])
 
 # name -> ref -> set of half-degree cells where that name carries that ref. A name alone is not enough: "MAIN STREET" carries dozens of
 # routes across a state, so the app only reads a label as a route inside the cells where the two go together.

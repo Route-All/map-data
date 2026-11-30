@@ -22,7 +22,8 @@ export declare function decodeTile(bytes: Uint8Array | ArrayBuffer, budget?: { l
 export declare class TileFormatError extends Error {}
 export declare class TileBudgetError extends Error {}
 export declare function pointSegment(p: LonLat, a: LonLat, b: LonLat): { meters: number; point: LonLat; t: number };
-export interface WayNear { wayId: string; ref: string; name: string; coordinate: LonLat; distanceMeters: number; segment: number; coords: LonLat[]; tags: Readonly<Record<string, string>> }
+/** `ref`: every ref the way is listed under, ";"-joined, its own first; `name` its own (OSM's); `names` every name it is listed under (ingest). */
+export interface WayNear { wayId: string; ref: string; name: string; names: string[]; coordinate: LonLat; distanceMeters: number; segment: number; coords: LonLat[]; tags: Readonly<Record<string, string>> }
 export declare function waysNear(tiles: DecodedTile[], point: LonLat, radiusMeters: number): WayNear[];
 
 // ---- v3: read by byte ranges ----

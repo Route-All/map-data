@@ -61,17 +61,21 @@ export class TileFormatError extends Error {}
 
 /**
  * Packs one tile. `ways`: [{ id, ref, name, coords, tags }], `coords` flat [lat, lon, lat, lon, ...] at 5 decimals.
- * The same way id twice (a border tile fed by two state extracts) keeps the first. Output is deterministic.
+ * A way id may come more than once with another ref and name (ingest: the names and numbers TIGER and the state DOT give an OSM way, roads/
+ * ingest.py): it is listed in each of those groups, with the same geometry, and its tags are the first's. The same id with the same ref and
+ * name twice (a border tile fed by two state extracts) keeps the first. Readers dedupe by way id. Output is deterministic.
  */
 export function encodeTile(ways) {
-  const seen = new Set(), groups = new Map(), wayTags = [];
+  const seen = new Set(), tagged = new Set(), groups = new Map(), wayTags = [];
   for (const w of ways) {
     const id = String(w.id);
-    if (seen.has(id)) continue;
-    seen.add(id);
     const key = `${clean(w.ref)}\t${clean(w.name)}`;
+    if (seen.has(`${id}\t${key}`)) continue;
+    seen.add(`${id}\t${key}`);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push({ id, coords: w.coords });
+    if (tagged.has(id)) continue;
+    tagged.add(id);
     const pairs = TAGS.filter((t) => w.tags?.[t] != null && w.tags[t] !== '').map((t) => `${t}=${clean(w.tags[t])}`);
     wayTags.push([id, pairs.join('\x1f')]);
   }
@@ -200,7 +204,8 @@ export function pointSegment(p, a, b) {
 /**
  * Every way in the given decoded tiles passing within `radiusMeters` of `point` ([lon, lat]): one candidate per way
  * (its nearest segment), deduplicated across tiles, sorted by distance then way id. Only groups whose box can reach
- * the radius are decoded.
+ * the radius are decoded. A way listed in several groups (ingest) is one candidate: `ref` and `name` are the first
+ * group's (OSM's, encodeTile3), `ref` then also carries the other groups' refs after a ";" and `names` every name.
  */
 export function waysNear(tiles, point, radiusMeters) {
   const dLat = radiusMeters / (R * RAD), dLon = dLat / Math.max(0.01, Math.cos(point[1] * RAD));
@@ -217,8 +222,17 @@ export function waysNear(tiles, point, radiusMeters) {
         }
         if (!hit) continue;
         const had = best.get(way.id);
+        if (had && had.coords.length === way.coords.length && had.coords.every((c, i) => c[0] === way.coords[i][0] && c[1] === way.coords[i][1])) {
+          // The same way in another group: its ref and name join the first's.
+          const refs = had.ref ? had.ref.split(';') : [];
+          for (const r of ref ? ref.split(';') : []) if (!refs.includes(r)) refs.push(r);
+          had.ref = refs.join(';');
+          if (name && !had.names.includes(name)) had.names.push(name);
+          if (!had.name) had.name = name;
+          continue;
+        }
         if (!had || hit.meters < had.distanceMeters) {
-          best.set(way.id, { wayId: way.id, ref, name, coordinate: hit.point, distanceMeters: hit.meters, segment: hit.segment, coords: way.coords, tags: tile.tags(way.id) });
+          best.set(way.id, { wayId: way.id, ref, name, names: name ? [name] : [], coordinate: hit.point, distanceMeters: hit.meters, segment: hit.segment, coords: way.coords, tags: tile.tags(way.id) });
         }
       }
     });
@@ -259,19 +273,26 @@ export const CHUNK_TEXT = 32 * 1024; // ~8 KB compressed: a phone decodes little
 const MAX_DEPTH = 5;
 const sha256Hex = (bytes) => bytesToHex(sha256(bytes));
 
-/** Packs the tile `key` (`row_col`) as v3. Same ways and deduplication as encodeTile; output is deterministic. */
+/**
+ * Packs the tile `key` (`row_col`) as v3. Same ways and deduplication as encodeTile; output is deterministic. A way's first row is its own
+ * (OSM's ref and name); its further rows (another ref and name from ingest) go in chunks after every first row, so a reader that keeps the
+ * first row it meets for a way id (waysNear, the app's readers) keeps OSM's.
+ */
 export function encodeTile3(ways, key, { chunkText = CHUNK_TEXT } = {}) {
-  const seen = new Set(), rows = [];
+  const seen = new Set(), first = new Set(), rows = [];
   for (const w of ways) {
     const id = String(w.id);
-    if (seen.has(id)) continue;
-    seen.add(id);
+    const pair = `${id}\t${clean(w.ref)}\t${clean(w.name)}`;
+    if (seen.has(pair)) continue;
+    seen.add(pair);
+    const extra = first.has(id);
+    first.add(id);
     let s = Infinity, n = -Infinity, we = Infinity, e = -Infinity;
     for (let i = 0; i < w.coords.length; i += 2) { s = Math.min(s, w.coords[i]); n = Math.max(n, w.coords[i]); we = Math.min(we, w.coords[i + 1]); e = Math.max(e, w.coords[i + 1]); }
     const mid = Math.floor(w.coords.length / 4) * 2;
     const pairs = TAGS.filter((t) => w.tags?.[t] != null && w.tags[t] !== '').map((t) => `${t}=${clean(w.tags[t])}`);
     rows.push({ id, ref: clean(w.ref), name: clean(w.name), coords: w.coords, tags: pairs.join('\x1f'), box: [we, s, e, n], at: [w.coords[mid], w.coords[mid + 1]],
-      size: id.length + w.coords.join(',').length + 4 });
+      size: id.length + w.coords.join(',').length + 4, extra });
   }
   const [r0, c0] = String(key).split('_').map(Number);
   if (!Number.isInteger(r0) || !Number.isInteger(c0)) throw new TileFormatError(`bad tile key ${key}`);
@@ -288,8 +309,10 @@ export function encodeTile3(ways, key, { chunkText = CHUNK_TEXT } = {}) {
     split(q[0], [w, s, mx, my], depth + 1); split(q[1], [mx, s, e, my], depth + 1);
     split(q[2], [w, my, mx, n], depth + 1); split(q[3], [mx, my, e, n], depth + 1);
   };
-  split(rows.filter((r) => r.ref), cell, 0);
-  split(rows.filter((r) => !r.ref), cell, 0);
+  split(rows.filter((r) => !r.extra && r.ref), cell, 0);
+  split(rows.filter((r) => !r.extra && !r.ref), cell, 0);
+  split(rows.filter((r) => r.extra && r.ref), cell, 0);
+  split(rows.filter((r) => r.extra && !r.ref), cell, 0);
   const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   const chunks = [], byRef = new Map(), byName = new Map();
   const index = (map, value, c) => { if (value) { if (!map.has(value)) map.set(value, new Set()); map.get(value).add(c); } };

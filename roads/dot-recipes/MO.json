@@ -1,0 +1,54 @@
+{
+ "state": "MO",
+ "url": "https://mapping.modot.mo.gov/server/rest/services/STATECOV_TWAY/FeatureServer/4",
+ "where": "DESG IN ('IS','US','MO','RT')",
+ "fields": "OBJECTID,DESG,NAME,FULL_NAME",
+ "printed": [
+  {
+   "field": "FULL_NAME",
+   "match": "^IS\\s+0*(\\d+[A-Z]?)\\b",
+   "out": "I-$1"
+  },
+  {
+   "field": "FULL_NAME",
+   "match": "^US\\s+0*(\\d+[A-Z]?)\\b",
+   "out": "US-$1"
+  },
+  {
+   "field": "FULL_NAME",
+   "match": "^MO\\s+0*(\\d+[A-Z]?)\\b",
+   "out": "MO-$1"
+  },
+  {
+   "field": "FULL_NAME",
+   "match": "^RT\\s+([A-Z]{1,2})\\b",
+   "out": "MO-$1"
+  }
+ ],
+ "notes": "MoDOT TMS statewide travelway coverage; licence: none stated on the service or any ArcGIS item (unverified), publicly queryable without token. Kept DESG IS / US / MO (numbered) and RT (lettered supplementary routes, printed MO-UU). Each road appears once per travel direction (FULL_NAME ends N/S/E/W). Left out: CST city streets, CRD/CO county roads, PVT, RP ramps, OR outer roads, PK parks, federal-land, rail, pedestrian; BU business routes (BU 60 / BU 13 do not say whether the parent is US or MO), LP loops (I-44 business loops), SP lettered spurs ('SP N'), AL alternate (one row, AL 240), RA rest areas, BK bike trails. Suffixed routes kept as the DOT writes them: US-63C, MO-64A, MO-64B. A concurrent route shares one travelway under one designation (US-40 on I-70 has no rows of its own).",
+ "tested": {
+  "rows": 5780,
+  "sample": [
+   [
+    "IS 55 S",
+    "I-55"
+   ],
+   [
+    "US 50 E",
+    "US-50"
+   ],
+   [
+    "US 63C N",
+    "US-63C"
+   ],
+   [
+    "MO 100 E",
+    "MO-100"
+   ],
+   [
+    "RT UU S",
+    "MO-UU"
+   ]
+  ]
+ }
+}

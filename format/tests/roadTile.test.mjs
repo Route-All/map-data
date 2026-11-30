@@ -139,3 +139,31 @@ test('block of a tile key, and the bundled SHA-256 matches Node', () => {
     assert.equal(bytesToHex(sha256(b)), hex(b));
   }
 });
+
+test('ingest: a way under another ref and name is listed in both groups, OSM\'s chunks first, and every reader returns it once', () => {
+  // OSM way 12640110 near Ville Platte, LA: OSM's "Whiteville Road" LA 29; LaDOTD and TIGER's Cabot Rd, LA 3247 (roads/ingest.py).
+  const coords = [30.72705, -92.22929, 30.7307, -92.2333, 30.74457, -92.24735];
+  const osm = { id: '12640110', ref: 'LA 29', name: 'Whiteville Road', coords, tags: { highway: 'tertiary' } };
+  const added = { ...osm, ref: 'LA 3247', name: 'Cabot Rd' };
+  const key = '122_-369';
+  // The same id with the same ref and name again (a border tile fed by two extracts) is still dropped.
+  const bytes = encodeTile3([osm, added, osm, added], key);
+  assert.deepEqual(bytes, encodeTile3([osm, added], key));
+  const head = decodeHead(bytes.subarray(0, headLength(bytes)));
+  const chunks = head.chunks.map((c) => decodeChunks([bytes.subarray(c.offset, c.offset + c.length)]));
+  const names = decodeIndex(bytes.subarray(head.nameIndex.offset, head.nameIndex.offset + head.nameIndex.length));
+  const at = (re, index) => chunksMatching(index, re);
+  // OSM's row in an earlier chunk than the added one, so a first-row reader keeps OSM's ref and name.
+  assert.ok(at(/^LA 29$/, head.refIndex)[0] < at(/^LA 3247$/, head.refIndex)[0]);
+  assert.deepEqual(at(/^Cabot Rd$/, names), at(/^LA 3247$/, head.refIndex));
+  for (const c of chunks) assert.deepEqual(c.tags('12640110'), { highway: 'tertiary' });
+  const near = waysNear(chunks, [-92.2333, 30.7307], 30);
+  assert.equal(near.length, 1);
+  assert.deepEqual([near[0].wayId, near[0].name, near[0].ref, near[0].names], ['12640110', 'Whiteville Road', 'LA 29;LA 3247', ['Whiteville Road', 'Cabot Rd']]);
+  // v2 the same: both groups, one tag row.
+  const t = decodeTile(encodeTile([osm, added, osm]));
+  assert.equal(t.groupCount(), 2);
+  assert.deepEqual(t.groupsMatching('name', /^Cabot Rd$/).map((g) => t.group(g).ways.map((w) => w.id)), [['12640110']]);
+  assert.deepEqual(t.tags('12640110'), { highway: 'tertiary' });
+  assert.equal(waysNear([t], [-92.2333, 30.7307], 30).length, 1);
+});
