@@ -248,10 +248,15 @@ ORPHAN_SHARE = 0.7  # of a line's uncovered length beside ONE unmatched OSM way,
 STRICT = {'S1730', 'S1640'}  # alleys and service drives lie beside other streets by design: only beside an unmatched way are they its copy
 PARTS = 64
 LINK_M = TOL_M  # the longest edge a new way adds to reach OSM pavement
-# A name along at least MIN_ALONG_M of a way is its name there too, whatever share of the way that is: OSM often runs one way across two TIGER
-# roads (Abington Road carries Parish Rd 1108 for part of its length). Names only: a number marks a route, and a way under a number the route
-# leaves halfway would send the router down the rest of it.
-MIN_ALONG_M = 200.0
+# A source line names or numbers a way only where it runs ALONG it: within TOL_M, same bearing, measured on the way itself, for at least
+# ALONG_SHARE of the way or ALONG_M, whichever is less (OSM often runs one way across two TIGER roads: Abington Road carries Parish Rd 1108
+# for part of its length). The way's last END_M at each of its own ends never count (a quarter of a short way): a line that only touches a
+# way at a junction spills its name onto the next street (Orange Grove Rd onto the bend of Autumn Ridge Dr; J Robertson Rd onto a
+# driveway leaving it). A number also needs SHARE of the way: a way under a number the route leaves halfway sends the router down the rest.
+ALONG_SHARE = 0.5
+ALONG_M = 150.0
+END_M = 20.0
+COPY_M = 40.0  # a source line beside an OSM way this close, same bearing, for most of a piece, is that way drawn off: never a new way
 # Class guard, for every source: a value crosses between a road and a way of another tier only onto a way at least GUARD[...] metres long
 # that the source runs beside for GUARD_SHARE of its length. An Interstate or Kentucky parkway never numbers a road that is not a motorway or
 # trunk (KYTC's HR 9006 line lies within 30 m of Car Wash Road, Francis Drive, Spriggs Street and Ousley Drive in Floyd and Knott counties; a
@@ -473,39 +478,66 @@ def index(lines):
 
 
 def pass_osm(blocks, keys, n_osm, parts):
-    """Phase 2: each OSM chunk's length, how much of it TIGER runs along (`matched`: at least SHARE, so a TIGER line beside it is no copy
-    of it), and per other TIGER name beside it, the length where no TIGER line of the way's OWN name runs too (`free`): where TIGER
-    confirms the way's own name, a line of another name beside it is another street drawn off, and names nothing here."""
+    """Phase 2, on each OSM chunk: its length `t` and the part away from the way's own ends `ti`; how much of it TIGER runs along
+    (`matched`: at least SHARE, so a TIGER line beside it is no copy of it); how much a TIGER line of its own name runs along (`conf`); and per
+    source name or number, how much of its inner part a line carrying it runs along (`along`). A name counts only where TIGER does not
+    confirm the way's own name on that stretch: there a line of another name beside it is another street drawn off. TIGER keeps a road's
+    other names as lines on the very same vertices (Young Rd and Parish Rd 174): those are the road's own."""
     matched, multi = bytearray(n_osm), {}
     for key in keys:
         osm, src, _ = load(blocks, key)
         if not any(o['home'] for o in osm):
             continue
-        tig = [s for s in src if s['s'] == 'tiger']
-        six = index(tig)
-        keys_of = [[(name_key(v), v) for v in s['nm']] for s in tig]  # name keys once per block, not per sample
+        six, oix = index(src), index(osm)
+        keys_of = [[(name_key(v), v) for v in s['nm']] for s in src]  # name keys once per block, not per sample
         seg = lambda sid: (six.segs[sid][:2], six.segs[sid][2:4]) if six.segs[sid][:2] <= six.segs[sid][2:4] else (six.segs[sid][2:4], six.segs[sid][:2])
         for o in osm:
             if not o['home']:
                 continue
             nk = set(o['nk'])
-            tot = tcov = 0.0
-            free = defaultdict(float)
-            for x, y, br, w, _, _ in samples(o['g']):
+            ss = samples(o['g'])
+            L = sum(q[3] for q in ss)
+            end = END_M if o['n'] > 1 else min(END_M, L / 4)
+            tot = ti = tcov = conf = 0.0
+            along, spans = defaultdict(float), defaultdict(list)
+            at = 0.0
+            for x, y, br, w, _, _ in ss:
+                at += w
                 tot += w
+                inner = not ((o['c'] == 0 and at - w / 2 < end) or (o['c'] == o['n'] - 1 and at - w / 2 > L - end))
+                if inner:
+                    ti += w
                 hits = six.near(x, y, TOL_M, br)
                 if not hits:
                     continue
-                tcov += w
-                # TIGER keeps a road's other names as lines on the very same vertices (Young Rd and Parish Rd 174): a name whose line lies
-                # on a line of the way's own name is that road's too. Only a line of its own, beside it, is another street drawn off.
-                own = {seg(sid) for k, _, sid in hits if any(key in nk for key, _ in keys_of[k])} if nk else ()
-                got = {v for k, _, sid in hits if not own or seg(sid) in own for key, v in keys_of[k] if key not in nk}
+                tig = [h for h in hits if src[h[0]]['s'] == 'tiger']
+                if tig:
+                    tcov += w
+                own = {seg(sid) for k, _, sid in tig if any(kk in nk for kk, _ in keys_of[k])} if nk else ()
+                if own:
+                    conf += w
+                got = {('n', v) for k, _, sid in tig if not own or seg(sid) in own for kk, v in keys_of[k] if kk not in nk}
+                got |= {('r', v) for k, _, _ in hits for v in src[k]['rf'] if ref_key(v) not in o['rk']}
                 for v in got:
-                    free[v] += w
+                    sp = spans[v]  # where along the chunk (metres) the value runs: merged runs of samples
+                    if sp and at - w - sp[-1][1] <= 2 * STEP_M:
+                        sp[-1][1] = round(at, 1)
+                    else:
+                        sp.append([round(at - w, 1), round(at, 1)])
+                if not inner:
+                    continue
+                for v in got:
+                    along[v] += w
+            # The names of the OSM ways that touch this way's own ends: a line that carries one of them on past the junction is that street
+            # spilling over (TIGER's J Robertson Rd runs on up a driveway OSM keeps apart).
+            nb = set()
+            for c_, p in ((0, o['g'][0]), (o['n'] - 1, o['g'][-1])):
+                if o['c'] == c_:
+                    nb |= {k for q in oix.near(p[0], p[1], 2.0) if osm[q[0]]['l'] != o['l'] for k in osm[q[0]]['nk']}
             xs, ys = [p[0] for p in o['g']], [p[1] for p in o['g']]
-            parts.put(str(o['l'] % PARTS), {'l': o['l'], 'w': o['w'], 'h': o['h'], 'nk': o['nk'], 'rk': o['rk'], 't': tot, 'f': free,
-                                            'b': [min(ys), min(xs), max(ys), max(xs)]})
+            parts.put(str(o['l'] % PARTS), {'l': o['l'], 'c': o['c'], 'w': o['w'], 'h': o['h'], 'nk': o['nk'], 'rk': o['rk'], 't': tot, 'ti': ti, 'conf': conf,
+                                            'nb': sorted(nb), 'a': [[k, v, w] for (k, v), w in along.items()],
+                                            'sp': [[k, v, x] for (k, v), x in spans.items()], 'b': [min(ys), min(xs), max(ys), max(xs)]})
             if o['n'] == 1:
                 matched[o['l']] = tcov >= SHARE * tot
             else:
@@ -573,6 +605,20 @@ def new_id(key, used):
         key += '+'
 
 
+def beside(oix, osm, hits, x, y):
+    """The hits that lie BESIDE (x, y), not beyond the end of their way: a road that carries on past where OSM's way stops is that road
+    continued, not a copy of it."""
+    out = []
+    for q in hits:
+        o = osm[q[0]]
+        ax, ay, bx, by = oix.segs[q[2]][:4]
+        _, (px, py), _ = point_seg(x, y, ax, ay, bx, by)
+        ends = ([o['g'][0]] if o['c'] == 0 else []) + ([o['g'][-1]] if o['c'] == o['n'] - 1 else [])
+        if not any(abs(px - ex) < 1e-9 and abs(py - ey) < 1e-9 for ex, ey in ends):
+            out.append(q)
+    return out
+
+
 def copyable(s, o):
     """Whether a source line can be an offset copy of OSM way o at all: not when both carry a name and the names differ (Olivier Ave 43 m
     from Oak Tree Road, Eugene Evans Rd 52 m from Lewis Evans Road: two roads), nor a local road beside a bigger class (an unnamed S1400
@@ -627,11 +673,19 @@ def pass_sources(st, blocks, keys, matched, parts, new_out, stats):
                         if h:
                             onto[i] = osm[min(h, key=lambda q: q[1])[0]]['l']
                         continue
-                h = [q for q in oix.near(x, y, NEAR_SAME_M, br) if copyable(s, osm[q[0]]) and (s['m'] not in STRICT or not matched[osm[q[0]]['l']])]
+                h = beside(oix, osm, [q for q in oix.near(x, y, NEAR_SAME_M, br) if copyable(s, osm[q[0]]) and (s['m'] not in STRICT or not matched[osm[q[0]]['l']])], x, y)
                 if h:
                     state[i] = ('d', osm[min(h, key=lambda q: q[1])[0]]['l'])
                     continue
-                h = [q for q in oix.near(x, y, FAR_M, br) if copyable(s, osm[q[0]]) and not matched[osm[q[0]]['l']]]
+                # Within COPY_M of any OSM way running the same way, whatever its name or class: that way drawn off (Aikin Rd 20 m east
+                # of the road, a line 30 m off a dirt road in the woods). Not an alley (S1730, beside streets by design), nor a local road
+                # beside a freeway (a frontage road OSM lacks).
+                if s['m'] != 'S1730':
+                    h = beside(oix, osm, [q for q in oix.near(x, y, COPY_M, br) if covers(s, osm[q[0]])], x, y)
+                    if h:
+                        state[i] = ('d', osm[min(h, key=lambda q: q[1])[0]]['l'])
+                        continue
+                h = beside(oix, osm, [q for q in oix.near(x, y, FAR_M, br) if copyable(s, osm[q[0]]) and not matched[osm[q[0]]['l']]], x, y)
                 if h:
                     state[i] = ('?', osm[min(h, key=lambda q: q[1])[0]]['l'])
             # 60-150 m: a copy only when most of what OSM lacks here runs beside ONE unmatched way, about as long.
@@ -651,11 +705,11 @@ def pass_sources(st, blocks, keys, matched, parts, new_out, stats):
             got = defaultdict(float)
             for q, lid, st_ in zip(ss, onto, state):
                 if lid is not None:
-                    got[(lid, 'c' if isinstance(st_, tuple) else 'n')] += q[3]
+                    got[(lid, 'c' if isinstance(st_, tuple) else '')] += q[3]
             for (lid, nkind), w in got.items():
                 o = hw[lid]
                 g = guard_m(s, o['h'])
-                v = [[nkind, x, g] for x in s['nm'] if name_key(x) not in set(o['nk'])] + [['r', x, g] for x in s['rf'] if ref_key(x) not in set(o['rk'])]
+                v = [[nkind + 'n', x, g] for x in s['nm'] if name_key(x) not in set(o['nk'])] + [[nkind + 'r', x, g] for x in s['rf'] if ref_key(x) not in set(o['rk'])]
                 if v:
                     parts.put(str(lid % PARTS), {'l': lid, 'v': [[k, x, g, w] for k, x, g in v]})
             # Runs not on our map: new ways.
@@ -686,17 +740,20 @@ def pass_sources(st, blocks, keys, matched, parts, new_out, stats):
                     geom = [p for k, p in enumerate(geom) if k == 0 or p != geom[k - 1]]
                     if len(geom) > 1:
                         # Every source's names and numbers along at least SHARE of the piece (a DOT number on a TIGER-only road).
-                        pw, vw = 0.0, defaultdict(float)
+                        pw, vw, by = 0.0, defaultdict(float), defaultdict(set)
                         for x, y, br, w, _, _ in ss[i:j + 1]:
                             pw += w
                             gv = set()
                             for k in {h[0] for h in six.near(x, y, TOL_M, br)}:
-                                gv |= {('n', v) for v in src[k]['nm']} | {('r', v) for v in src[k]['rf']}
+                                for v in [('n', v) for v in src[k]['nm']] + [('r', v) for v in src[k]['rf']]:
+                                    gv.add(v)
+                                    by[v].add(src[k]['s'])
                             for v in gv:
                                 vw[v] += w
-                        names, refs = list(s['nm']), list(s['rf'])
+                        names, refs, srcs = list(s['nm']), list(s['rf']), {s['s']}
                         for (kind, v), w in sorted(vw.items()):
                             if w >= SHARE * pw:
+                                srcs |= by[(kind, v)]
                                 if kind == 'n' and name_key(v) not in {name_key(q) for q in names}:
                                     names.append(v)
                                 if kind == 'r' and ref_key(v) not in {ref_key(q) for q in refs}:
@@ -709,54 +766,80 @@ def pass_sources(st, blocks, keys, matched, parts, new_out, stats):
                         sid = s['i'] + (f'#{s["c"]}' if s['n'] > 1 else '')
                         new_out.put('new', {'id': new_id(f"{st}:{s['s']}:{stable}:{ends[0]}:{ends[1]}", used), 'geom': [list(p) for p in geom],
                                             'names': names, 'refs': refs, 'class': hw_, **({'service': service} if service else {}),
-                                            'src': s['s'], 'srcId': sid})
+                                            'src': s['s'], 'srcId': sid, **({'mtfcc': s['m']} if s['m'] else {}), 'srcs': sorted(srcs)})
                 i = j + 1
 
 
 def finish_ways(parts, out):
-    """Phase 4: per OSM way, the source values its samples went to: a number along at least SHARE of the way; a name along SHARE of it or
-    MIN_ALONG_M, unless TIGER confirms the way's own different name there (the line beside it is another street drawn off); across a class
-    gap (guard_m) only on a way that long, beside it for GUARD_SHARE. Writes each entry as it is decided; returns how many."""
+    """Phase 4: per OSM way, the source values its samples went to (pass_sources), kept where the line runs along the way (pass_osm `along`)
+    for ALONG_SHARE of its inner length or ALONG_M; a number also for SHARE of the whole way; a name a street touching the way's end already
+    carries (that street spilling on past the junction) only for ALONG_M; a name a copy gives (a line drawn off the way) for as much of the
+    copy, unless TIGER confirms the way's own name or two copies name it differently; across a class gap (guard_m) only on a way that long,
+    beside it for GUARD_SHARE. A value along only part of the way carries `at`: [from, to] metres from the way's first node, so the tiles
+    list it on that part alone (TIGER's Orange Grove Rd runs 571 m of OSM's 909 m Autumn Ridge Drive, not its bend). Writes each entry as
+    it is decided; returns how many."""
     count = 0
     for key in parts.keys():
         agg = {}
         for r in parts.lines(key):
-            a = agg.setdefault(r['l'], {'t': 0.0, 'f': defaultdict(float), 'b': None, 'v': defaultdict(float)})
+            a = agg.setdefault(r['l'], {'t': 0.0, 'ti': 0.0, 'conf': 0.0, 'b': None, 'nb': set(), 'chunks': [], 'along': defaultdict(float),
+                                        'v': defaultdict(float)})
             if 'v' in r:
                 for k, x, g, w in r['v']:
                     a['v'][(k, x, g)] += w
                 continue
             a['w'], a['nk'] = r['w'], r['nk']
             a['t'] += r['t']
-            for x, w in r['f'].items():
-                a['f'][x] += w
+            a['ti'] += r['ti']
+            a['conf'] += r['conf']
+            a['nb'] |= set(r['nb'])
+            a['chunks'].append((r['c'], r['t'], r['sp']))
+            for k, x, w in r['a']:
+                a['along'][(k, x)] += w
             a['b'] = r['b'] if a['b'] is None else [min(a['b'][0], r['b'][0]), min(a['b'][1], r['b'][1]), max(a['b'][2], r['b'][2]), max(a['b'][3], r['b'][3])]
         for lid in sorted(agg):
             a = agg[lid]
             t = a['t']
             if not a['v'] or not t or a['b'] is None:
                 continue
+            need = min(ALONG_SHARE * a['ti'], ALONG_M)
+            copied = {x for (k, x, g) in a['v'] if k == 'cn'}
             def ok(k, x, g, w):
-                if g:
-                    return t >= g and w >= GUARD_SHARE * t
-                if k == 'r':
-                    return w >= SHARE * t
-                # A TIGER name also needs that much of the way where TIGER does not confirm the way's own name (pass_osm).
-                need = min(SHARE * t, MIN_ALONG_M)
-                # A name from a copy ('c') passed copyable() instead: the way it copies has no name or the same one.
-                return (w >= SHARE * t or w >= MIN_ALONG_M) and (k == 'c' or a['f'].get(x, 0.0) >= need)
+                if k[0] == 'c':  # a copy ('cn', 'cr'): the line runs 25-150 m off the way, so pass_osm never saw it beside it
+                    return (w >= min(ALONG_SHARE * t, ALONG_M) and (k == 'cr' or len(copied) == 1) and (k == 'cn' or w >= SHARE * t)
+                            and a['conf'] < SHARE * t and (not g or (t >= g and w >= GUARD_SHARE * t)))
+                along = a['along'].get((k, x), 0.0)
+                floor = ALONG_M if k == 'n' and name_key(x) in a['nb'] else need
+                if not a['ti'] or along < floor or w < floor:
+                    return False
+                if g and not (t >= g and w >= GUARD_SHARE * t):
+                    return False
+                return k == 'n' or w >= SHARE * t
             vals = defaultdict(float)
             for (k, x, g), w in a['v'].items():
                 if ok(k, x, g, w):
-                    vals[(k, x)] += w
-            names = sorted({x for k, x in vals if k in ('n', 'c')}, key=lambda v: (name_key(v), v))
+                    vals[(k[-1], x)] += w
+            # Where along the way each kept value runs: the hull of its runs, over the way's chunks in order.
+            span, off = defaultdict(list), 0.0
+            for c, ct, sp in sorted(a['chunks']):
+                for k, x, runs in sp:
+                    span[(k, x)] += [[off + p, off + q] for p, q in runs]
+                off += ct
+            at = {}
+            for (k, x) in vals:
+                runs = span.get((k, x))
+                if runs:
+                    lo, hi = min(p for p, _ in runs), max(q for _, q in runs)
+                    if hi - lo < 0.9 * t:
+                        at[x] = [round(lo, 1), round(hi, 1)]
+            names = sorted({x for k, x in vals if k == 'n'}, key=lambda v: (name_key(v), v))
             names = [x for i, x in enumerate(names) if i == 0 or name_key(x) != name_key(names[i - 1])]
             refs = sorted({x for k, x in vals if k == 'r'})
             refs = [x for i, x in enumerate(refs) if i == 0 or ref_key(x) != ref_key(refs[i - 1])]
             if names or refs:
                 s, w, n, e = a['b']
                 out({'way': a['w'], 'box': [round(s - 0.0002, 5), round(w - 0.0002, 5), round(n + 0.0002, 5), round(e + 0.0002, 5)],
-                     'names': names, 'refs': refs})
+                     'names': names, 'refs': refs, **({'at': {x: at[x] for x in names + refs if x in at}} if any(x in at for x in names + refs) else {})})
                 count += 1
     return count
 

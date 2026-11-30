@@ -209,7 +209,7 @@ export function pointSegment(p, a, b) {
  */
 export function waysNear(tiles, point, radiusMeters) {
   const dLat = radiusMeters / (R * RAD), dLon = dLat / Math.max(0.01, Math.cos(point[1] * RAD));
-  const best = new Map();
+  const best = new Map(), keyOf = new Map();
   for (const tile of tiles) {
     tile.spatial().forEach((box, g) => {
       if (box.east < point[0] - dLon || box.west > point[0] + dLon || box.north < point[1] - dLat || box.south > point[1] + dLat) return;
@@ -222,8 +222,9 @@ export function waysNear(tiles, point, radiusMeters) {
         }
         if (!hit) continue;
         const had = best.get(way.id);
-        if (had && had.coords.length === way.coords.length && had.coords.every((c, i) => c[0] === way.coords[i][0] && c[1] === way.coords[i][1])) {
-          // The same way in another group: its ref and name join the first's.
+        if (had && keyOf.get(way.id) !== `${ref}\t${name}`) {
+          // The same way in another group (its whole geometry, or only the part a name runs, roads/ingest.mjs clip): its ref and name join
+          // the first's, which keeps its geometry and distance.
           const refs = had.ref ? had.ref.split(';') : [];
           for (const r of ref ? ref.split(';') : []) if (!refs.includes(r)) refs.push(r);
           had.ref = refs.join(';');
@@ -233,6 +234,7 @@ export function waysNear(tiles, point, radiusMeters) {
         }
         if (!had || hit.meters < had.distanceMeters) {
           best.set(way.id, { wayId: way.id, ref, name, names: name ? [name] : [], coordinate: hit.point, distanceMeters: hit.meters, segment: hit.segment, coords: way.coords, tags: tile.tags(way.id) });
+          keyOf.set(way.id, `${ref}\t${name}`);
         }
       }
     });

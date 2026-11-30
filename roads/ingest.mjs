@@ -28,20 +28,44 @@ export async function loadIngest(work, state) {
   const file = path.join(work, 'ingest', `${stateCode(state)}.json.gz`);
   if (!fs.existsSync(file)) return null;
   const byWay = new Map();
-  for await (const e of ingestLines(file)) if (e.way != null) byWay.set(String(e.way), { box: e.box, names: e.names, refs: e.refs });
+  for await (const e of ingestLines(file)) if (e.way != null) byWay.set(String(e.way), { box: e.box, names: e.names, refs: e.refs, at: e.at });
   return { byWay, async* fresh() { for await (const e of ingestLines(file)) if (e.id != null) yield e; } };
 }
 
 /**
  * The extra (ref, name) rows an ingest entry gives an OSM way whose own are `ref` / `name`, or [] when the way no longer lies inside the
  * entry's box (OSM merged it onto other pavement since the ingest ran). One row per added name, each with the added refs (";"-joined, as OSM
- * joins a way's refs) or the way's own ref; with no added name, one row with the way's own name.
+ * joins a way's refs) or the way's own ref; with no added name, one row with the way's own name. A value the entry gives only part of the
+ * way (`at`: [from, to] metres from its first node) makes its row `span` that part, the hull of the row's values' parts.
  */
 export function extraRows(entry, coords, ref, name) {
   const [s, w, n, e] = entry.box;
   if (!coords?.length || coords.some(([lon, lat]) => !(lat >= s && lat <= n && lon >= w && lon <= e))) return [];
   const r = entry.refs.length ? entry.refs.join(';') : (ref ?? '');
-  return (entry.names.length ? entry.names : [name ?? '']).map((nm) => ({ ref: r, name: nm }));
+  const part = (values) => {
+    const spans = values.map((v) => entry.at?.[v]);
+    return spans.some((x) => !x) ? null : [Math.min(...spans.map((x) => x[0])), Math.max(...spans.map((x) => x[1]))];
+  };
+  return (entry.names.length ? entry.names : [name ?? '']).map((nm) => {
+    const span = part([...(entry.names.length ? [nm] : []), ...entry.refs]);
+    return { ref: r, name: nm, ...(span && { span }) };
+  });
+}
+
+/** The part of a [lon, lat] line from `from` to `to` metres along it. */
+export function clip(coords, [from, to]) {
+  const out = [];
+  let at = 0;
+  const point = (a, b, d, L) => [a[0] + ((b[0] - a[0]) * d) / L, a[1] + ((b[1] - a[1]) * d) / L];
+  for (let i = 0; i + 1 < coords.length; i++) {
+    const a = coords[i], b = coords[i + 1], L = segLen(a[0], a[1], b[0], b[1]);
+    if (at + L >= from && at <= to && L > 0) {
+      if (!out.length) out.push(at >= from ? a : point(a, b, from - at, L));
+      out.push(at + L <= to ? b : point(a, b, to - at, L));
+    }
+    at += L;
+  }
+  return out.length > 1 ? out : coords;
 }
 
 /** A new way as the GeoJSON feature `osmium export` would give tile.mjs, and its further names as extra rows. */

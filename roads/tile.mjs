@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 import { MAX_TILE_BYTES, PER_DEGREE } from './query.mjs';
 import { encodeTile3, headLength, blockOf, SCHEMA, TAGS } from '../format/roadTile.mjs';
 import { withWayExtras } from './waysExtra.mjs';
-import { loadIngest, extraRows, freshFeature, osmCoverage } from './ingest.mjs';
+import { loadIngest, extraRows, freshFeature, osmCoverage, clip } from './ingest.mjs';
 
 // Ways Overpass would also return but a truck can never drive. The app's name match would
 // otherwise happily snap a route onto a footpath that shares a street's name.
@@ -66,7 +66,9 @@ export function toLine(feature, ingest = null, extra = []) {
   const tags = JSON.stringify(Object.fromEntries(TAGS.filter((t) => p[t] != null).map((t) => [t, String(p[t])])));
   const entry = ingest?.byWay.get(String(p['@id']));
   const rows = [...otherRows(p), ...(entry ? extraRows(entry, feature.geometry.coordinates, p.ref, p.name) : []), ...extra];
-  const v2 = `${head}\t${tags}\n${rows.map((r) => `${p['@id']}\t${clean(r.ref)}\t${clean(r.name)}\t${flat}\t${tags}\n`).join('')}`;
+  // A row the ingest gives only part of the way carries that part's geometry (same id): a name lies only where its source ran.
+  const flatOf = (r) => (r.span ? clip(feature.geometry.coordinates, r.span).map(([lon, lat]) => `${r5(lat)},${r5(lon)}`).join(',') : flat);
+  const v2 = `${head}\t${tags}\n${rows.map((r) => `${p['@id']}\t${clean(r.ref)}\t${clean(r.name)}\t${flatOf(r)}\t${tags}\n`).join('')}`;
   return { v1: named ? `${head}\n` : null, v2, keys, extra: rows.length };
 }
 

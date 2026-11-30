@@ -11,7 +11,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { packTilesV2 } from '../tile.mjs';
-import { extraRows, fetchIngest } from '../ingest.mjs';
+import { extraRows, fetchIngest, clip } from '../ingest.mjs';
 import { decodeHead, decodeIndex, decodeChunks, chunksMatching, waysNear } from '../../format/roadTile.mjs';
 
 const DIR = path.join(import.meta.dirname, '..'), FIX = path.join(import.meta.dirname, 'ingest-fixture');
@@ -153,6 +153,12 @@ test('ingest: an entry is inert once the way leaves its box (an OSM merge onto o
   assert.deepEqual(extraRows(e, [[-92.25, 30.75]], 'LA 29', 'Whiteville Road'), [{ ref: 'LA 3247', name: 'Cabot Rd' }]);
   assert.deepEqual(extraRows(e, [[-92.25, 30.75], [-92.1, 30.75]], 'LA 29', 'Whiteville Road'), []);
   assert.deepEqual(extraRows({ ...e, refs: [] }, [[-92.25, 30.75]], 'LA 29', 'Whiteville Road'), [{ ref: 'LA 29', name: 'Cabot Rd' }]);
+  // A name along part of the way only: its row spans that part, clipped from the way's own line.
+  const line = [[-92.25, 30.75], [-92.25, 30.751], [-92.25, 30.752]]; // ~222 m north
+  const [row] = extraRows({ ...e, refs: [], at: { 'Cabot Rd': [111, 222] } }, line, 'LA 29', 'Whiteville Road');
+  assert.deepEqual(row.span, [111, 222]);
+  const part = clip(line, row.span);
+  assert.ok(Math.abs(part[0][1] - 30.751) < 2e-5 && Math.abs(part.at(-1)[1] - 30.752) < 2e-5);
 });
 
 test('ingest: publish names files by content, then the pointer; refuses a shrunk state; the build fetches, checks it and fails loudly', async () => {
@@ -303,4 +309,28 @@ test('ingest: the build drops a new way OSM has mapped since the ingest ran', as
   const osm = JSON.stringify({ type: 'Feature', properties: { '@id': 77, highway: 'residential', name: 'New Street' }, geometry: { type: 'LineString', coordinates: [[-92.2, 30.50005], [-92.19, 30.50005]] } });
   const out = execFileSync('node', [path.join(DIR, 'tile.mjs'), 'add', work, 'louisiana'], { input: osm }).toString();
   assert.match(out, /1 new ways \(1 OSM has mapped since\)/);
+});
+
+test('ingest: the 20 name additions checked on Google (round 4): spills at junctions and onto parallel ways drop, the rest stay', () => {
+  // tests/ingest-fixture/la-reviewed: today's OSM, TIGER/Line 2025 and LaDOTD lines within ~400 m of each way, trimmed from the full sets.
+  const F = path.join(FIX, 'la-reviewed'), out = tmp('ingest-reviewed-');
+  execFileSync('python3', [path.join(DIR, 'ingest.py'), 'LA', path.join(F, 'osm.opl'), out, '--tiger', F, '--dot', path.join(F, 'dot-LA.json')], { stdio: 'pipe' });
+  const by = Object.fromEntries(readIngest(path.join(out, 'LA.json.gz')).ways.map((e) => [e.way, e]));
+  const has = (way, name) => (by[way]?.names ?? []).includes(name);
+  for (const [way, name] of [[1084142748, 'State Rte 733'], [12665214, 'St Patrick Brg'], [13517129, 'Rustic Cir'], [13466276, 'Parish Rd 2-25'],
+    [772494195, 'US Hwy 171'], [257031138, 'US Hwy 71'], [1254929332, 'US Hwy 190'], [13499456, 'Parish Rd 111'], [12697380, 'Parish Rd 576'],
+    [759647952, 'US Hwy 171'], [13503945, 'Gitz Rd'], [12618868, 'Lakeroad Dr'], [163776747, 'State Rte 46'], [12672306, 'State Rte 93'],
+    [1518699845, 'State Rte 339']]) assert.ok(has(way, name), `${way} keeps ${name}`);
+  // TIGER's J Robertson Rd runs on up a 58 m driveway that leaves OSM's J Robertson Road: a spill past the junction.
+  assert.ok(!has(1563960116, 'J Robertson Rd'));
+  // Triple M Dr and W 60th St both drawn 25-60 m off one unnamed way in a field: two copies, two names, neither.
+  assert.ok(!has(12664609, 'Triple M Dr') && !has(12664609, 'W 60th St'));
+  // Laroux Rd runs along only the first 24 m of a 75 m way, at its end: under the rule, no.
+  assert.ok(!has(13432153, 'Laroux Rd'));
+  // TIGER's Orange Grove Rd continues OSM's Orange Grove Road down 525 m of the 909 m Autumn Ridge Drive way: listed on that part only,
+  // never on Autumn Ridge's own part or the bend where they meet.
+  assert.ok(has(12667590, 'Orange Grove Rd'));
+  assert.ok(by[12667590].at['Orange Grove Rd'][0] >= 380);
+  // TIGER gives South Chatham Spur both S Chatham Spr and Parish Rd 112 on the same vertices: kept (Google labels Par Rd 112 elsewhere).
+  assert.ok(has(350988863, 'Parish Rd 112'));
 });
