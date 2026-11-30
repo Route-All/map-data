@@ -430,6 +430,10 @@ def dot_sources(st, roadbeds):
             yield {'src': 'dot', 'srcId': str(x.get('id', i)), 'names': [], 'refs': [ref], 'coords': [(lon, lat) for lat, lon in x['pts']]}
 
 
+ALL_NAMES = ('name', 'alt_name', 'old_name', 'official_name', 'loc_name', 'short_name', 'name_1', 'name_2')  # tile.mjs OTHER_NAMES
+COVER_M = 40.0  # the road-names audit's measure: a road (and its name) within 40 m of a TIGER point
+
+
 def elevated(t):
     return t.get('bridge', 'no') not in ('no', '') or t.get('tunnel', 'no') not in ('no', '') or t.get('layer', '0') not in ('0', '')
 
@@ -445,8 +449,10 @@ def spool_inputs(st, osm_lines, sources, work):
         cs = chunked(coords)
         nk = [name_key(tags['name'])] if tags.get('name') else []
         rk = sorted({ref_key(r) for r in (tags.get('ref') or '').split(';') if r.strip()})
+        ak = sorted({name_key(v) for k in ALL_NAMES for v in (tags.get(k) or '').split(';') if v.strip()})  # every name the tiles index
         for ci, c in enumerate(cs):
-            blocks.spread({'k': 'o', 'l': n, 'c': ci, 'n': len(cs), 'w': wid, 'h': tags['highway'], 'e': elevated(tags), 'nk': nk, 'rk': rk, 'g': flat(c)}, c)
+            blocks.spread({'k': 'o', 'l': n, 'c': ci, 'n': len(cs), 'w': wid, 'h': tags['highway'], 'e': elevated(tags), 'nk': nk, 'rk': rk, 'ak': ak,
+                           'g': flat(c)}, c)
         n += 1
     if not n:
         raise SystemExit(f'{st}: no OSM ways')
@@ -633,7 +639,7 @@ def copyable(s, o):
 LOCAL_WAYS_ALL = {'residential', 'unclassified', 'service', 'track', 'living_street', 'road', 'busway', 'escape'}
 
 
-def pass_sources(st, blocks, keys, matched, parts, new_out, stats):
+def pass_sources(st, blocks, keys, matched, parts, new_out, stats, cover):
     """Phase 3: each source sample goes to ONE OSM way, the nearest it can run on (within TOL_M, same bearing): that way may take the
     source's names and numbers (finish_ways). Else the sample is an offset copy of an OSM way (its values go to that way), or on no
     pavement of ours: a run of those is a new way, joined to OSM where it meets it and to the other new ways through the vertices TIGER's
@@ -712,6 +718,18 @@ def pass_sources(st, blocks, keys, matched, parts, new_out, stats):
                 v = [[nkind + 'n', x, g] for x in s['nm'] if name_key(x) not in set(o['nk'])] + [[nkind + 'r', x, g] for x in s['rf'] if ref_key(x) not in set(o['rk'])]
                 if v:
                     parts.put(str(lid % PARTS), {'l': lid, 'v': [[k, x, g, w] for k, x, g in v]})
+            # Coverage (the road-names audit's measure, one point per TIGER chunk, at most CHUNK_M apart): before, is there an OSM way within
+            # COVER_M of it, and one carrying its name; after, is it on a new way, or its name on the way its sample went to.
+            mid = len(ss) // 2
+            if s['s'] == 'tiger':
+                x, y = ss[mid][0], ss[mid][1]
+                near = [osm[q[0]] for q in oix.near(x, y, COVER_M)]
+                nkey = name_key(s['nm'][0]) if s['nm'] else ''
+                point = {'road': bool(near), 'name': bool(nkey) and any(nkey in o['ak'] for o in near), 'named': bool(nkey), 'key': nkey,
+                         'onto': onto[mid], 'state': 'copy' if isinstance(state[mid], tuple) else 'on' if state[mid] else 'new', 'new': None}
+                cover.append(point)
+            else:
+                point = None
             # Runs not on our map: new ways.
             i, n, last = 0, len(ss), len(s['g']) - 2
             while i < n:
@@ -764,13 +782,21 @@ def pass_sources(st, blocks, keys, matched, parts, new_out, stats):
                             hw_ = 'motorway' if r0.startswith('I ') else 'primary' if r0.startswith('US ') else 'secondary'
                         stable = s['i'] if s['s'] == 'tiger' else '|'.join(s['rf'])  # TIGER's LINEARID; a DOT row id changes when the DOT republishes
                         sid = s['i'] + (f'#{s["c"]}' if s['n'] > 1 else '')
+                        verified = bool(names or refs or srcs != {'tiger'})
+                        if point is not None and i <= mid <= j:
+                            point['new'] = 'routed' if verified else 'unverified'
+                            point['newnames'] = [name_key(v) for v in names]
                         new_out.put('new', {'id': new_id(f"{st}:{s['s']}:{stable}:{ends[0]}:{ends[1]}", used), 'geom': [list(p) for p in geom],
                                             'names': names, 'refs': refs, 'class': hw_, **({'service': service} if service else {}),
-                                            'src': s['s'], 'srcId': sid, **({'mtfcc': s['m']} if s['m'] else {}), 'srcs': sorted(srcs)})
+                                            'src': s['s'], 'srcId': sid, **({'mtfcc': s['m']} if s['m'] else {}), 'srcs': sorted(srcs),
+                                            # Owner, 2026-11-30: a road only TIGER has, with no name and no DOT line along it, stays out of
+                                            # routing until something confirms it (a DOT match, OSM mapping it, a reviewed list): stored
+                                            # here, left out of the tiles (tile.mjs). Most such lines checked on Google were fields and woods.
+                                            **({} if verified else {'unverified': True})})
                 i = j + 1
 
 
-def finish_ways(parts, out):
+def finish_ways(parts, out, accepted=None):
     """Phase 4: per OSM way, the source values its samples went to (pass_sources), kept where the line runs along the way (pass_osm `along`)
     for ALONG_SHARE of its inner length or ALONG_M; a number also for SHARE of the whole way; a name a street touching the way's end already
     carries (that street spilling on past the junction) only for ALONG_M; a name a copy gives (a line drawn off the way) for as much of the
@@ -836,6 +862,9 @@ def finish_ways(parts, out):
             names = [x for i, x in enumerate(names) if i == 0 or name_key(x) != name_key(names[i - 1])]
             refs = sorted({x for k, x in vals if k == 'r'})
             refs = [x for i, x in enumerate(refs) if i == 0 or ref_key(x) != ref_key(refs[i - 1])]
+            if accepted is not None:
+                for x in names:
+                    accepted.add((lid, name_key(x)))
             if names or refs:
                 s, w, n, e = a['b']
                 out({'way': a['w'], 'box': [round(s - 0.0002, 5), round(w - 0.0002, 5), round(n + 0.0002, 5), round(e + 0.0002, 5)],
@@ -849,9 +878,9 @@ def log(msg):
     print(f'  {time.time() - T0:7.0f} s  {msg}', file=sys.stderr, flush=True)
 
 
-def conflate(st, osm_lines, sources, work, out):
+def conflate(st, osm_lines, sources, work, out, coverage=None):
     """osm_lines: OPL lines; sources: iterable of {src, srcId, names, refs, coords, mtfcc?}; out(entry) gets each way entry, then each new
-    way, in bounded memory (spooled through `work`). Returns (ways, new)."""
+    way, in bounded memory (spooled through `work`). Returns (ways, new); `coverage` (a dict) gets the audit's numbers (summarise())."""
     blocks, n_osm, n_src = spool_inputs(st, osm_lines, sources, work)
     if not n_src:
         raise SystemExit(f'{st}: no source lines')
@@ -859,17 +888,35 @@ def conflate(st, osm_lines, sources, work, out):
     parts = Spool(os.path.join(work, 'parts'))
     matched = pass_osm(blocks, keys, n_osm, parts)
     log(f'{st}: OSM ways measured in {len(keys)} blocks')
-    new_out, stats = Spool(os.path.join(work, 'new')), defaultdict(float)
-    pass_sources(st, blocks, keys, matched, parts, new_out, stats)
-    ways = finish_ways(parts, out)
+    new_out, stats, cover, accepted = Spool(os.path.join(work, 'new')), defaultdict(float), [], set()
+    pass_sources(st, blocks, keys, matched, parts, new_out, stats, cover)
+    ways = finish_ways(parts, out, accepted)
     log(f'{st}: {ways} OSM ways named or numbered')
-    new = 0
+    new = unverified = 0
     if new_out.keys():
         for w in new_out.lines('new'):
             out(w)
             new += 1
-    log(f'{st}: {new} new ways; {stats["dup_m"] / 1000:.0f} km of source lines read as offset copies of OSM ways')
+            unverified += bool(w.get('unverified'))
+    log(f'{st}: {new} new ways ({unverified} unverified); {stats["dup_m"] / 1000:.0f} km of source lines read as offset copies of OSM ways')
+    if coverage is not None:
+        coverage.update(summarise(cover, accepted), state=st, ways_named=ways, new_ways=new, new_unverified=unverified, new_routed=new - unverified)
     return ways, new
+
+
+def summarise(cover, accepted):
+    """The audit's two numbers from the coverage points: of the TIGER points with no OSM road within COVER_M, how many now lie on a routed
+    new way (or an unverified one, or are an offset copy of an OSM way); of the named points whose name no OSM way within COVER_M carries,
+    how many now find it (added to the way the point went to, or on its new way)."""
+    road_missing = [p for p in cover if not p['road']]
+    name_missing = [p for p in cover if p['named'] and not p['name']]
+    found = lambda p: (p['onto'] is not None and (p['onto'], p['key']) in accepted) or (p['new'] == 'routed' and p['key'] in p.get('newnames', ()))
+    pct = lambda a, b: round(100 * a / b, 1) if b else 100.0
+    routed = sum(p['new'] == 'routed' for p in road_missing)
+    return {'points': len(cover), 'road_missing': len(road_missing), 'road_routed': routed,
+            'road_unverified': sum(p['new'] == 'unverified' for p in road_missing), 'road_copy': sum(p['state'] == 'copy' for p in road_missing),
+            'road_covered_pct': pct(routed, len(road_missing)), 'name_missing': len(name_missing),
+            'name_found': sum(map(found, name_missing)), 'name_found_pct': pct(sum(map(found, name_missing)), len(name_missing))}
 
 
 def main():
@@ -916,10 +963,13 @@ def main():
     with gzip.GzipFile(tmp, 'wb', 9, mtime=0) as f:
         f.write((json.dumps({'state': st, 'year': tiger.YEAR, 'format': 'ingest-jsonl-1', 'sources': note}, separators=(',', ':')) + '\n').encode())
         write = lambda e: f.write((json.dumps(e, separators=(',', ':'), ensure_ascii=False) + '\n').encode())
-        ways, new = conflate(st, sys.stdin if a.osm == '-' else open(a.osm), sources(), work, write)
+        coverage = {}
+        ways, new = conflate(st, sys.stdin if a.osm == '-' else open(a.osm), sources(), work, write, coverage)
     os.replace(tmp, path)
+    with open(os.path.join(a.out, f'{st}.coverage.json'), 'w') as f:
+        json.dump(coverage, f, indent=1)
     shutil.rmtree(work, ignore_errors=True)
-    print(json.dumps({'state': st, 'ways': ways, 'new': new, 'bytes': os.path.getsize(path)}))
+    print(json.dumps({'bytes': os.path.getsize(path), **coverage}))
 
 
 if __name__ == '__main__':

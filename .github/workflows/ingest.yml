@@ -2,9 +2,12 @@
 # network give each OpenStreetMap way, and the roads only they have. Run by hand once a year when TIGER/Line publishes (and after a DOT recipe
 # changes); the daily Roads build reads the published files (roads/ingest.mjs fetch) and never downloads TIGER itself.
 #
-# One job per state (TIGER county zips and the state's Geofabrik extract are read in memory or deleted after use), then one publish job:
-# ingest/<year>/<ST>.json.gz, then ingest/current.json LAST (publish.mjs KIND=ingest, inside the dataset's lock). A failed state keeps its
-# live file; the others still publish.
+# One job per state, 20 at a time (wall clock is about Texas's ~80 min); each uploads its file and its coverage (<ST>.coverage.json: the
+# road-names audit's road-missing / name-missing measure, from ingest.py). A summary job prints one table of every state. With `publish`
+# (by hand only), one publish job: ingest/<year>/<ST>-<sha>.json.gz, then ingest/current.json LAST (publish.mjs KIND=ingest, inside the
+# dataset's lock), then the Roads build is started with force, so the tiles carry it the same hour. A failed state keeps its live file;
+# the others still publish.
+# TEMPORARY: the push trigger below dry-runs every state on the branch (publishing off, no secrets used). Remove it before merging.
 #
 # Secrets (only on the publish job): R2_S3_ENDPOINT, R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (Object Read & Write, public tiles bucket only),
 # CLOUDFLARE_PURGE_TOKEN.
@@ -12,8 +15,14 @@
 name: Ingest
 
 on:
+  push:
+    branches: [ingest-everything-1130]  # TEMPORARY dry run; remove before merge
   workflow_dispatch:
     inputs:
+      publish:
+        description: Publish to R2 and start the Roads build (off = dry run)
+        type: boolean
+        default: false
       states:
         description: USPS codes, space-separated, or "all"
         type: string
@@ -39,7 +48,7 @@ jobs:
     steps:
       - id: list
         env:
-          STATES: ${{ inputs.states }}
+          STATES: ${{ inputs.states || 'all' }}
         run: |
           all="AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY"
           want=$([ "$STATES" = all ] && echo "$all" || echo "$STATES" | tr '[:lower:],' '[:upper:] ')
@@ -55,7 +64,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 20
       matrix:
         st: ${{ fromJson(needs.plan.outputs.states) }}
     defaults:
@@ -73,7 +82,7 @@ jobs:
       - name: Ingest ${{ matrix.st }}
         env:
           ST: ${{ matrix.st }}
-          TIGER_YEAR: ${{ inputs.year }}
+          TIGER_YEAR: ${{ inputs.year || '2025' }}
         run: |
           name=$(grep -o "'[a-z-]*': '$ST'" names.py | head -1 | cut -d"'" -f2)  # Geofabrik's name for the state (names.py ABBR)
           [ -n "$name" ] || { echo "::error::no Geofabrik extract for $ST"; exit 1; }
@@ -88,15 +97,45 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ingest-${{ matrix.st }}
-          path: roads/.build/ingest-out/${{ matrix.st }}.json.gz
+          path: |
+            roads/.build/ingest-out/${{ matrix.st }}.json.gz
+            roads/.build/ingest-out/${{ matrix.st }}.coverage.json
           retention-days: 7
 
-  publish:
+  summary:
     needs: state
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: ingest-*
+          merge-multiple: true
+          path: out
+
+      - name: Every state
+        shell: python3 {0}
+        run: |
+          import glob, json, os
+          rows = [json.load(open(f)) for f in sorted(glob.glob('out/*.coverage.json'))]
+          head = '| State | Ways named | New routed | New unverified | Road-missing pts | Routed now % | Name-missing pts | Found now % |\n|---|---|---|---|---|---|---|---|'
+          lines = [f"| {r['state']} | {r['ways_named']} | {r['new_routed']} | {r['new_unverified']} | {r['road_missing']} | {r['road_covered_pct']} | {r['name_missing']} | {r['name_found_pct']} |" for r in rows]
+          tot = lambda k: sum(r[k] for r in rows)
+          lines.append(f"| **all {len(rows)}** | {tot('ways_named')} | {tot('new_routed')} | {tot('new_unverified')} | {tot('road_missing')} | | {tot('name_missing')} | |")
+          table = '\n'.join([head] + lines)
+          print(table)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              f.write(table + '\n')
+
+  publish:
+    needs: state
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.publish }}
+    runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: write  # to start the Roads build
     timeout-minutes: 30
     defaults:
       run:
@@ -127,3 +166,9 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
         run: KIND=ingest node publish.mjs
+
+      # The tiles carry the new ingest the same hour, not at the next 07:23 UTC run.
+      - name: Start the Roads build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run roads.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.event.repository.default_branch }}" -f force=true

@@ -77,7 +77,7 @@ async function add(work, state) {
   fs.mkdirSync(raw, { recursive: true });
   fs.mkdirSync(raw2, { recursive: true });
   const buffered = new Map(), buffered2 = new Map();
-  let bytes = 0, ways = 0, named = 0, extra = 0, fresh = 0, mapped = 0;
+  let bytes = 0, ways = 0, named = 0, extra = 0, fresh = 0, mapped = 0, unverified = 0;
   // TIGER/Line's and the state DOT's names and numbers for this state's ways, and the roads only they have (ingest.mjs; none: OSM only).
   const ingest = state ? await loadIngest(work, state) : null;
   const flush = () => {
@@ -120,6 +120,7 @@ async function add(work, state) {
   flush();
   const covered = ingest ? osmCoverage(work) : null;
   for await (const w of ingest?.fresh() ?? []) {
+    if (w.unverified) { unverified++; continue; } // TIGER alone, no name, no DOT line: kept in the ingest file, not routed (ingest.py)
     if (covered(w)) { mapped++; continue; }
     const { feature, extra: more } = freshFeature(w);
     const out = toLine(feature, null, more);
@@ -132,7 +133,7 @@ async function add(work, state) {
   if (routed.length) fs.appendFileSync(path.join(work, 'routed.jsonl'), routed.join(''));
   // A state with no roads means the download or the export went wrong, not an empty state.
   if (!named) throw new Error('no roads in this extract');
-  console.log(`  ${named} named ways, ${ways} for v2${ingest ? `; ingest: ${extra} extra name/number rows, ${fresh} new ways (${mapped} OSM has mapped since)` : ''}`);
+  console.log(`  ${named} named ways, ${ways} for v2${ingest ? `; ingest: ${extra} extra name/number rows, ${fresh} new ways (${mapped} OSM has mapped since, ${unverified} unverified left out)` : ''}`);
 }
 
 // Dedupes a tile's lines by way id (border tiles get the same way from two states) and packs

@@ -308,7 +308,7 @@ test('ingest: the build drops a new way OSM has mapped since the ingest ran', as
   fs.writeFileSync(path.join(work, 'ingest', 'LA.json.gz'), zlib.gzipSync([head, fresh(-1, coords), fresh(-2, [[-92.2, 30.6], [-92.19, 30.6]])].join('\n') + '\n'));
   const osm = JSON.stringify({ type: 'Feature', properties: { '@id': 77, highway: 'residential', name: 'New Street' }, geometry: { type: 'LineString', coordinates: [[-92.2, 30.50005], [-92.19, 30.50005]] } });
   const out = execFileSync('node', [path.join(DIR, 'tile.mjs'), 'add', work, 'louisiana'], { input: osm }).toString();
-  assert.match(out, /1 new ways \(1 OSM has mapped since\)/);
+  assert.match(out, /1 new ways \(1 OSM has mapped since, 0 unverified left out\)/);
 });
 
 test('ingest: the 20 name additions checked on Google (round 4): spills at junctions and onto parallel ways drop, the rest stay', () => {
@@ -333,4 +333,23 @@ test('ingest: the 20 name additions checked on Google (round 4): spills at junct
   assert.ok(by[12667590].at['Orange Grove Rd'][0] >= 380);
   // TIGER gives South Chatham Spur both S Chatham Spr and Parish Rd 112 on the same vertices: kept (Google labels Par Rd 112 elsewhere).
   assert.ok(has(350988863, 'Parish Rd 112'));
+});
+
+test('ingest: an unnamed TIGER-only road is stored unverified and left out of the tiles; a named one and a DOT one are routed', async () => {
+  const work = tmp('ingest-unverified-');
+  fs.mkdirSync(path.join(work, 'ingest'));
+  const head = JSON.stringify({ state: 'LA', year: '2025', format: 'ingest-jsonl-1', sources: {} });
+  const way = (id, names, refs, src, extra = {}) => JSON.stringify({ id, geom: [[-92.2, 30.5 + id / 1000], [-92.19, 30.5 + id / 1000]], names, refs, class: 'residential', src, srcId: String(id), ...extra });
+  fs.writeFileSync(path.join(work, 'ingest', 'LA.json.gz'), zlib.gzipSync([head, way(-1, [], [], 'tiger', { unverified: true, srcs: ['tiger'] }),
+    way(-2, ['Named Ln'], [], 'tiger'), way(-3, [], ['LA 99'], 'dot')].join('\n') + '\n'));
+  const osm = JSON.stringify({ type: 'Feature', properties: { '@id': 77, highway: 'residential', name: 'Far Away Rd' }, geometry: { type: 'LineString', coordinates: [[-91, 31], [-90.99, 31]] } });
+  const out = execFileSync('node', [path.join(DIR, 'tile.mjs'), 'add', work, 'louisiana'], { input: osm }).toString();
+  assert.match(out, /2 new ways \(0 OSM has mapped since, 1 unverified left out\)/);
+  const rows = fs.readdirSync(path.join(work, 'raw2')).flatMap((k) => fs.readFileSync(path.join(work, 'raw2', k), 'utf8').split('\n')).filter(Boolean);
+  const ids = new Set(rows.map((l) => l.split('\t')[0]));
+  assert.ok(!ids.has('-1') && ids.has('-2') && ids.has('-3'));
+  // ingest.py marks exactly that class: the fixture's unnamed private road (S1740) is unverified, Carbon Loop is not.
+  const fresh = readIngest(ingest()).new;
+  assert.ok(fresh.some((w) => w.unverified && !w.names.length && w.srcs.join() === 'tiger'));
+  assert.ok(fresh.filter((w) => w.names[0] === 'Carbon Loop').every((w) => !w.unverified));
 });
