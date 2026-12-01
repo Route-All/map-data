@@ -306,7 +306,7 @@ for t, coords in ways.values():
             add_name(n, r, cells)
     # Only beside a current ref: a way with an old_ref and no ref is the old alignment, no longer that route; one with only a fut_ref is not
     # built yet. unsigned_ref's names are read below, as before.
-    olds = other_refs(t, ('old_ref',))
+    olds = other_refs(t, ('old_ref',)); unsigned_here = set(other_refs(t, ('unsigned_ref',)))
     for x in other_refs(t) if rs else ():
         if any(same_ref(x, r) for r in rs):
             continue
@@ -318,6 +318,10 @@ for t, coords in ways.values():
                 add_name(n, x, xc)
         for r in on:
             add_alias(x, r, xc)
+            # OSM's own tag for a number kept off the signs on this pavement (unsigned_ref "SR 5" on US 1) is a hidden number too; a former
+            # number (old_ref) never is: it could send a permit onto a retired route (coordinator, 2026-12-01).
+            if x in unsigned_here:
+                hidden[canon(x)][canon(r)] |= xc
     for u in (t.get('unsigned_ref') or '').split(';') + other_refs(t, tuple(STATE_DOT_REF)) + ([] if rs else retired(olds, cells)):
         u = u.strip()
         if re.fullmatch(r'\d+[A-Z]?', u):
@@ -375,6 +379,7 @@ for t, members in relations:
     xs = [x for x in (relation_ref(x, net) for x in other_refs(t, business=biz)) if x and not any(same_ref(x, r) for r in rs)] if rs else []
     unsigned_xs = {relation_ref(x, net) for x in other_refs(t, UNSIGNED_KEYS, business=biz)}
     olds = {relation_ref(x, net) for x in other_refs(t, ('old_ref',))}
+    unsigned_rel = {relation_ref(x, net) for x in other_refs(t, ('unsigned_ref',), business=biz)}
     for x in xs:
         for wt, coords in member_ways:
             on, xc = (old_targets(x, rs), off_old(x, cells_of(coords))) if x in olds else (rs, cells_of(coords))
@@ -385,6 +390,8 @@ for t, members in relations:
                     add_name(n, x, xc)
             for r in on:
                 add_alias(x, r, xc)
+                if x in unsigned_rel:
+                    hidden[canon(x)][canon(r)] |= xc
     for ref in rs:
         # The member ways' names carry the relation's ref even when a way's own ref differs (a concurrency, a ref left off the way).
         for wt, coords in member_ways:

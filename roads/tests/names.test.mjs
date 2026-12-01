@@ -500,3 +500,17 @@ test('names: DOT-matched ties from names-dot/<ST>.json, read inside their boxes 
   assert.ok(decode(idx.aliases['LA 30']['US 61']).includes('3073:-9127'));
   assert.equal(idx.hidden['LA 957'], undefined); // a plain alias is not hidden
 });
+
+test('names: an unsigned_ref number is a hidden alias, an old_ref number never (coordinator 2026-12-01)', () => {
+  // FDOT's SR 5 rides US 1 unsigned (OSM unsigned_ref); US 1's old number on another way is a former route, not a hidden one.
+  const dot = fs.mkdtempSync(path.join(os.tmpdir(), 'names-dot-')), work = fs.mkdtempSync(path.join(os.tmpdir(), 'names-'));
+  const seg = (a, b, y) => [[a, y], [b, y]];
+  execFileSync('python3', [path.join(DIR, 'names.py'), 'florida', path.join(work, 'names')], { env: { ...process.env, NAMES_DOT_DIR: dot }, input: [
+    way(1, { highway: 'primary', ref: 'US 1', unsigned_ref: 'SR 5', name: 'Dixie Highway' }, seg(-80.20, -80.18, 26.10)),
+    way(2, { highway: 'primary', ref: 'US 41', old_ref: 'SR 45', name: 'Tamiami Trail' }, seg(-81.80, -81.78, 26.20)),
+  ].join('\n') + '\n' });
+  const idx = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(work, 'names', 'FL.json.gz'))));
+  assert.ok(decode(idx.hidden['SR 5']['US 1']).includes('2610:-8020'));
+  assert.ok(decode(idx.aliases['SR 5']['US 1']).includes('2610:-8020'));
+  assert.equal(idx.hidden['SR 45'], undefined);
+});
