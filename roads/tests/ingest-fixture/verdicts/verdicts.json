@@ -1,0 +1,692 @@
+[
+{
+"state": "AK",
+"way": 8963352,
+"adds": [
+"Beaver Ln"
+],
+"verdict": "WRONG",
+"google": "Road labeled Pika Rd"
+},
+{
+"state": "AK",
+"way": 1183406452,
+"adds": [
+"Kivalina School Rd"
+],
+"verdict": "UNCLEAR",
+"google": "Unlabeled road to school"
+},
+{
+"state": "AK",
+"way": 178824682,
+"adds": [
+"Bragaw St"
+],
+"verdict": "CORRECT",
+"google": "Bragaw St"
+},
+{
+"state": "AK",
+"way": 201785928,
+"adds": [
+"S R E B Access Rd"
+],
+"verdict": "UNCLEAR",
+"google": "Unlabeled road near Kotlik DOT/airport"
+},
+{
+"state": "AK",
+"way": 213656824,
+"adds": [
+"Housing Cir"
+],
+"verdict": "CORRECT",
+"google": "Housing Cir"
+},
+{
+"state": "AK",
+"way": 8987038,
+"adds": [
+"S Bluebell Ln"
+],
+"verdict": "CORRECT",
+"google": "Bluebell Ln"
+},
+{
+"state": "AK",
+"way": 8905744,
+"adds": [
+"Welness St"
+],
+"verdict": "WRONG",
+"google": "Wellness St (added value misspelled Welness)"
+},
+{
+"state": "AK",
+"way": 303901781,
+"adds": [
+"Hillcrest Dr"
+],
+"verdict": "CORRECT",
+"google": "Hillcrest Dr"
+},
+{
+"state": "AK",
+"way": 1339431253,
+"adds": [
+"Hazy Ln"
+],
+"verdict": "CORRECT",
+"google": "Hazy Ln"
+},
+{
+"state": "AK",
+"way": 298449717,
+"adds": [
+"S Hallea Ln"
+],
+"verdict": "CORRECT",
+"google": "Hallea Ln south of AK-3"
+},
+{
+"state": "CT",
+"way": 17179637,
+"adds": [
+"Riverwalk Dr"
+],
+"verdict": "CORRECT",
+"google": "Riverwalk Dr"
+},
+{
+"state": "CT",
+"way": 791192859,
+"adds": [
+"Drway"
+],
+"verdict": "UNCLEAR",
+"google": "Unlabeled driveway off Big Buck Ln"
+},
+{
+"state": "CT",
+"way": 17204341,
+"adds": [
+"Clare St"
+],
+"verdict": "WRONG",
+"google": "Only Clark St labeled; Clare St looks like misspelling"
+},
+{
+"state": "CT",
+"way": 10182826,
+"adds": [
+"Dr James Roach Blvd"
+],
+"verdict": "WRONG",
+"google": "Dr. James Roach Avenue (suffix Avenue, not Blvd)"
+},
+{
+"state": "CT",
+"way": 122187650,
+"adds": [
+"Ansonia-Derby Expy"
+],
+"verdict": "UNCLEAR",
+"google": "CT 8 shield only, no expressway name"
+},
+{
+"state": "CT",
+"way": 93907536,
+"adds": [
+"CT 480"
+],
+"verdict": "UNCLEAR",
+"google": "Great Hollow Rd, no 480 shield shown"
+},
+{
+"state": "CT",
+"way": 48471254,
+"adds": [
+"Banton St"
+],
+"verdict": "WRONG",
+"google": "Wilbur Cross Pkwy (CT 15) at centre"
+},
+{
+"state": "CT",
+"way": 17228842,
+"adds": [
+"Meadow Brook Pl"
+],
+"verdict": "CORRECT",
+"google": "Meadow Brook Pl"
+},
+{
+"state": "CT",
+"way": 917128671,
+"adds": [
+"Mayfair Ln"
+],
+"verdict": "CORRECT",
+"google": "Mayfair Ln"
+},
+{
+"state": "CT",
+"way": 1585258218,
+"adds": [
+"Bradley International Airport Con"
+],
+"verdict": "CORRECT",
+"google": "Bradley International Airport Con, CT 20"
+},
+{
+"state": "GA",
+"way": 1081294758,
+"adds": [
+"Golden Isle W"
+],
+"verdict": "UNCLEAR",
+"google": "US 27 shield only near centre; no name label"
+},
+{
+"state": "GA",
+"way": 872773497,
+"adds": [
+"Laporte Rd"
+],
+"verdict": "UNCLEAR",
+"google": "Unlabeled college access road off N Midway Rd"
+},
+{
+"state": "GA",
+"way": 9491434,
+"adds": [
+"Stella Ave"
+],
+"verdict": "WRONG",
+"google": "Road at centre labeled Clydette Blvd; Stella Ave is NW"
+},
+{
+"state": "GA",
+"way": 9013328,
+"adds": [
+"Gold Eagle Rd"
+],
+"verdict": "WRONG",
+"google": "Gold Eagle Dr (suffix Dr, not Rd)"
+},
+{
+"state": "GA",
+"way": 23629858,
+"adds": [
+"Concord Dr"
+],
+"verdict": "WRONG",
+"google": "Concord Rd SW / Concord Rd Trail, not Dr"
+},
+{
+"state": "AL",
+"way": 48689134,
+"adds": [
+"AL 4"
+],
+"verdict": "WRONG",
+"google": "36th St S; US 78 (AL 4) is on 3rd Ave S nearby"
+},
+{
+"state": "AL",
+"way": 6265649,
+"adds": [
+"CR 561"
+],
+"verdict": "CORRECT",
+"google": "Road shields 561"
+},
+{
+"state": "AL",
+"way": 7346161,
+"adds": [
+"CR 18"
+],
+"verdict": "CORRECT",
+"google": "Road shields 18"
+},
+{
+"state": "AL",
+"way": 6265282,
+"adds": [
+"CR 91"
+],
+"verdict": "UNCLEAR",
+"google": "Centre in woods; CR 91 only clips box NW corner"
+},
+{
+"state": "AL",
+"way": 7587989,
+"adds": [
+"CR 572"
+],
+"verdict": "CORRECT",
+"google": "Frontage road shields 572 beside AL 91"
+},
+{
+"state": "AL",
+"way": 159379610,
+"adds": [
+"AL 4"
+],
+"verdict": "CORRECT",
+"google": "Hwy 78/I-22 mainline with AL 4 shield"
+},
+{
+"state": "AL",
+"way": 8853666,
+"adds": [
+"Spring Creek"
+],
+"verdict": "CORRECT",
+"google": "Track labeled Spring Creek (could be creek label)"
+},
+{
+"state": "AL",
+"way": 7767923,
+"adds": [
+"AL 4"
+],
+"verdict": "WRONG",
+"google": "24th St N viaduct; US 78 on 1st Ave N"
+},
+{
+"state": "AL",
+"way": 7732440,
+"adds": [
+"White Tail Rd"
+],
+"verdict": "CORRECT",
+"google": "Whitetail Rd"
+},
+{
+"state": "AL",
+"way": 1369118563,
+"adds": [
+"Briar Glen Dr"
+],
+"verdict": "CORRECT",
+"google": "Briar Glen Dr loop"
+},
+{
+"state": "DC",
+"way": 1489997933,
+"adds": [
+"Suitland Pkwy"
+],
+"verdict": "CORRECT",
+"google": "Suitland Pkwy"
+},
+{
+"state": "DC",
+"way": 1580187418,
+"adds": [
+"39th St NE"
+],
+"verdict": "CORRECT",
+"google": "39th St NE north of Benning Rd"
+},
+{
+"state": "DC",
+"way": 130889731,
+"adds": [
+"Southern Ave"
+],
+"verdict": "CORRECT",
+"google": "Southern Ave SE"
+},
+{
+"state": "DC",
+"way": 397278029,
+"adds": [
+"Good Hope Rd SE"
+],
+"verdict": "WRONG",
+"google": "Marion Barry Ave SE (renamed 2021 from Good Hope Rd)"
+},
+{
+"state": "DC",
+"way": 130889693,
+"adds": [
+"M L King Jr Ave SE"
+],
+"verdict": "CORRECT",
+"google": "Martin Luther King Jr Ave SE"
+},
+{
+"state": "DC",
+"way": 589905413,
+"adds": [
+"Brentwood Rd NE"
+],
+"verdict": "CORRECT",
+"google": "Roundabout on Brentwood Rd NE, circle itself unlabeled"
+},
+{
+"state": "DC",
+"way": 1210076675,
+"adds": [
+"US 1 Alternate"
+],
+"verdict": "UNCLEAR",
+"google": "Maryland Ave NE, no route shield shown"
+},
+{
+"state": "DC",
+"way": 6055527,
+"adds": [
+"Oak St"
+],
+"verdict": "WRONG",
+"google": "Oak Dr SE (suffix differs)"
+},
+{
+"state": "DC",
+"way": 1176510909,
+"adds": [
+"US 29"
+],
+"verdict": "CORRECT",
+"google": "Ramp with US 29 shield at Key Bridge"
+},
+{
+"state": "DC",
+"way": 581526858,
+"adds": [
+"US 1 Alternate"
+],
+"verdict": "UNCLEAR",
+"google": "Bladensburg Rd NE at Mt Olivet Rd, no shield"
+},
+{
+"state": "AR",
+"way": 12776120,
+"adds": [
+"CR 26"
+],
+"verdict": "CORRECT",
+"google": "Bob White Rd with 26 shield"
+},
+{
+"state": "AR",
+"way": 12892671,
+"adds": [
+"Aleeyah Ln"
+],
+"verdict": "CORRECT",
+"google": "Aleeyah Ln"
+},
+{
+"state": "AR",
+"way": 12854471,
+"adds": [
+"CR 3155"
+],
+"verdict": "CORRECT",
+"google": "Madison 3155, 3155 shields"
+},
+{
+"state": "AR",
+"way": 12926563,
+"adds": [
+"CR 88"
+],
+"verdict": "CORRECT",
+"google": "88 shield on the road"
+},
+{
+"state": "AR",
+"way": 533070355,
+"adds": [
+"US 412",
+"US 62"
+],
+"verdict": "WRONG",
+"google": "BUS 62 shield; US 62/412 bypass is NE/south"
+},
+{
+"state": "AR",
+"way": 184227967,
+"adds": [
+"US 63"
+],
+"verdict": "UNCLEAR",
+"google": "Only I-555 shields (US 63 concurrency not shown)"
+},
+{
+"state": "AR",
+"way": 12810291,
+"adds": [
+"Hempstead 185",
+"CR 185"
+],
+"verdict": "CORRECT",
+"google": "Hempstead 185 Rd, 185 shield"
+},
+{
+"state": "AR",
+"way": 621369803,
+"adds": [
+"US 71 Business"
+],
+"verdict": "CORRECT",
+"google": "N College Ave, BUS 71B shields"
+},
+{
+"state": "AR",
+"way": 12906279,
+"adds": [
+"Polk Road 418"
+],
+"verdict": "CORRECT",
+"google": "Polk County Rd 418"
+},
+{
+"state": "AR",
+"way": 12977757,
+"adds": [
+"CR 414"
+],
+"verdict": "UNCLEAR",
+"google": "Blessed Rd, no number on N-S part; 426 at bend"
+},
+{
+"state": "DE",
+"way": 963821601,
+"adds": [
+"Lazy Lagoon Rd"
+],
+"verdict": "WRONG",
+"google": "Median crossing labeled Rd 380; Lazy Lagoon starts east of US 113"
+},
+{
+"state": "DE",
+"way": 17243763,
+"adds": [
+"DE 30"
+],
+"verdict": "UNCLEAR",
+"google": "Millsboro Hwy; only a 26 shield ~1 km south"
+},
+{
+"state": "DE",
+"way": 1342099243,
+"adds": [
+"Korean Veterans Memorial Hwy",
+"DE 1"
+],
+"verdict": "CORRECT",
+"google": "DE 1 shields on freeway; no memorial name"
+},
+{
+"state": "DE",
+"way": 189086976,
+"adds": [
+"Meridian Bl"
+],
+"verdict": "CORRECT",
+"google": "Meridian Blvd"
+},
+{
+"state": "DE",
+"way": 17210868,
+"adds": [
+"Third St"
+],
+"verdict": "CORRECT",
+"google": "3rd St"
+},
+{
+"state": "DE",
+"way": 742464975,
+"adds": [
+"Woodsedge"
+],
+"verdict": "CORRECT",
+"google": "Woodsedge"
+},
+{
+"state": "DE",
+"way": 834168225,
+"adds": [
+"Polly Drummond Shpg Center"
+],
+"verdict": "UNCLEAR",
+"google": "Unlabeled lot road in shopping centre"
+},
+{
+"state": "CO",
+"way": 16965619,
+"adds": [
+"45th Ave"
+],
+"verdict": "CORRECT",
+"google": "S 45th Ave labeled on this road"
+},
+{
+"state": "CO",
+"way": 207593627,
+"adds": [
+"Dtc"
+],
+"verdict": "WRONG",
+"google": "Unlabeled hotel driveway; nearby E Technology Way, S Syracuse St"
+},
+{
+"state": "CO",
+"way": 907276624,
+"adds": [
+"US 87"
+],
+"verdict": "UNCLEAR",
+"google": "I-25 shield only; US 87 concurrent but unsigned on Google"
+},
+{
+"state": "CO",
+"way": 702314059,
+"adds": [
+"Rd 116 S"
+],
+"verdict": "CORRECT",
+"google": "Rd 116 S labeled (OSM geometry ~150 m east of box)"
+},
+{
+"state": "CO",
+"way": 17143170,
+"adds": [
+"41 L Rd"
+],
+"verdict": "CORRECT",
+"google": "Same road labeled 41 L Rd, also 634 shield"
+},
+{
+"state": "CO",
+"way": 17013392,
+"adds": [
+"CR 12",
+"CR 6"
+],
+"verdict": "WRONG",
+"google": "County Rd 43.12 and 43 shield; no CR 12/CR 6"
+},
+{
+"state": "CO",
+"way": 132723738,
+"adds": [
+"Lamar St"
+],
+"verdict": "WRONG",
+"google": "Labeled Spader Way, not Lamar St"
+},
+{
+"state": "CO",
+"way": 132364785,
+"adds": [
+"Quebec St"
+],
+"verdict": "CORRECT",
+"google": "Quebec St labeled on this ramp/lane"
+},
+{
+"state": "CO",
+"way": 17016153,
+"adds": [
+"Arnold Gulch"
+],
+"verdict": "WRONG",
+"google": "Unlabeled track along Tie Gulch; Arnold Gulch is creek south"
+},
+{
+"state": "CO",
+"way": 1172847585,
+"adds": [
+"P33 Rd"
+],
+"verdict": "WRONG",
+"google": "Labeled M35 Rd; no P33 Rd seen"
+},
+{
+"state": "FL",
+"way": 47281723,
+"adds": [
+"Martin Luther King Jr Pkwy",
+"FL 115"
+],
+"verdict": "CORRECT",
+"google": "Martin Luther King Jr Pkwy labeled; 115 shields at junction"
+},
+{
+"state": "FL",
+"way": 634082151,
+"adds": [
+"CR 183",
+"CR 699"
+],
+"verdict": "UNCLEAR",
+"google": "Gulf Blvd labeled; no CR 183/699 shield shown"
+},
+{
+"state": "FL",
+"way": 11004652,
+"adds": [
+"NW Cayon Rd"
+],
+"verdict": "CORRECT",
+"google": "NW Cayon Rd labeled"
+},
+{
+"state": "FL",
+"way": 533895261,
+"adds": [
+"FL 816"
+],
+"verdict": "CORRECT",
+"google": "W Oakland Park Blvd with 816 shield"
+}
+]
