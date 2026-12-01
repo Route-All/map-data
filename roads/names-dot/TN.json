@@ -1,0 +1,380 @@
+{
+ "about": "TN: DOT-matched ties from the road-names audit. Regenerate: road-names-audit/to_map_data.py; restored 11-30 entries kept with their source.",
+ "entries": [
+  {
+   "state": "TN",
+   "ref": "TN 13",
+   "names": [
+    "EAST MAIN STREET"
+   ],
+   "box": [
+    36.0807,
+    -87.7959,
+    36.0852,
+    -87.7873
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 13 line lies on EAST MAIN STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 141",
+   "names": [
+    "HAZELWOOD PIKE"
+   ],
+   "box": [
+    36.21,
+    -86.2883,
+    36.2256,
+    -86.2748
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 141 line lies on HAZELWOOD PIKE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 147",
+   "names": [
+    "DANVILLE ROAD"
+   ],
+   "box": [
+    36.2374,
+    -88.0822,
+    36.2931,
+    -87.981
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 147 line lies on DANVILLE ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 147",
+   "names": [
+    "MAIN STREET"
+   ],
+   "box": [
+    36.2321,
+    -88.0891,
+    36.2368,
+    -88.0849
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 147 line lies on MAIN STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 171",
+   "names": [
+    "HOBSON PIKE"
+   ],
+   "box": [
+    36.0448,
+    -86.6026,
+    36.1135,
+    -86.5256
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 171 line lies on HOBSON PIKE (no ref on the map) for 60%+ of 3 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 208",
+   "names": [
+    "LAKE DRIVE"
+   ],
+   "box": [
+    35.7446,
+    -89.5347,
+    35.7498,
+    -89.5298
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 208 line lies on LAKE DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 22",
+   "on": [
+    "US 70A"
+   ],
+   "box": [
+    36.014,
+    -88.4466,
+    36.0235,
+    -88.4387
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 22 line lies on map ref US 70A for 60%+ of 3 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 265",
+   "names": [
+    "CHICKEN ROAD"
+   ],
+   "box": [
+    36.0921,
+    -86.3333,
+    36.1113,
+    -86.2417
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 265 line lies on CHICKEN ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 316",
+   "names": [
+    "WEST MARTIN LUTHER KING BOULEVARD"
+   ],
+   "box": [
+    35.0437,
+    -85.3156,
+    35.0484,
+    -85.3085
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 316 line lies on WEST MARTIN LUTHER KING BOULEVARD (no ref on the map) for 60%+ of 4 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 364",
+   "on": [
+    "US 70A"
+   ],
+   "box": [
+    36.0097,
+    -88.4096,
+    36.0275,
+    -88.3926
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 364 line lies on map ref US 70A for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 389",
+   "names": [
+    "WEST 4TH STREET"
+   ],
+   "box": [
+    35.0503,
+    -85.3138,
+    35.0544,
+    -85.3076
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 389 line lies on WEST 4TH STREET (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 431",
+   "names": [
+    "CENTRAL STREET"
+   ],
+   "box": [
+    36.34,
+    -88.8517,
+    36.3451,
+    -88.8476
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 431 line lies on CENTRAL STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 431",
+   "names": [
+    "UNIVERSITY STREET"
+   ],
+   "box": [
+    36.34,
+    -88.8526,
+    36.3441,
+    -88.8477
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 431 line lies on UNIVERSITY STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 444",
+   "names": [
+    "TELLICO PARKWAY"
+   ],
+   "box": [
+    35.7783,
+    -84.2616,
+    35.7855,
+    -84.242
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 444 line lies on TELLICO PARKWAY (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 450",
+   "names": [
+    "JOE JOHNSON DRIVE"
+   ],
+   "box": [
+    35.9458,
+    -83.9412,
+    35.9509,
+    -83.9355
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 450 line lies on JOE JOHNSON DRIVE (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 7",
+   "names": [
+    "SANTA FE PIKE"
+   ],
+   "box": [
+    35.6378,
+    -87.0459,
+    35.6436,
+    -87.0415
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 7 line lies on SANTA FE PIKE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 92",
+   "names": [
+    "EAST MAIN STREET"
+   ],
+   "box": [
+    36.0133,
+    -83.4171,
+    36.0193,
+    -83.4113
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 92 line lies on EAST MAIN STREET (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "TN 96",
+   "names": [
+    "HIGHWAY 96"
+   ],
+   "box": [
+    36.0068,
+    -87.1766,
+    36.029,
+    -87.1417
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's TN 96 line lies on HIGHWAY 96 (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "US 11",
+   "on": [
+    "US 64"
+   ],
+   "box": [
+    35.1555,
+    -84.8834,
+    35.1616,
+    -84.874
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's US 11 line lies on map ref US 64 for 60%+ of 5 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "US 127",
+   "names": [
+    "MARKET STREET"
+   ],
+   "box": [
+    35.0542,
+    -85.3117,
+    35.0636,
+    -85.3067
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's US 127 line lies on MARKET STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "US 412",
+   "on": [
+    "US 70"
+   ],
+   "box": [
+    35.6417,
+    -88.7786,
+    35.6783,
+    -88.7449
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's US 412 line lies on map ref US 70 for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "US 45E",
+   "on": [
+    "TN 43"
+   ],
+   "box": [
+    36.3646,
+    -88.8701,
+    36.371,
+    -88.8646
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's US 45E line lies on map ref TN 43 for 60%+ of 3 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "US 64",
+   "on": [
+    "US 78"
+   ],
+   "box": [
+    35.1224,
+    -90.0569,
+    35.1266,
+    -90.0454
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's US 64 line lies on map ref US 78 for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "US 76",
+   "names": [
+    "MARKET STREET"
+   ],
+   "box": [
+    35.0365,
+    -85.3102,
+    35.0427,
+    -85.3055
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's US 76 line lies on MARKET STREET (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "TN",
+   "ref": "US 78",
+   "names": [
+    "DR. MARTIN LUTHER KING JR AVENUE"
+   ],
+   "box": [
+    35.1339,
+    -90.0476,
+    35.1388,
+    -90.0337
+   ],
+   "source": "Road Segment (TRIMS roadway inventory): the DOT's US 78 line lies on DR. MARTIN LUTHER KING JR AVENUE (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  }
+ ]
+}

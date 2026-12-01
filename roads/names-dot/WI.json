@@ -13,7 +13,7 @@
     42.5901,
     -87.8172
    ],
-   "source": "FHWA HPMS 2025 full extent, WI (public domain; the state DOT's submission): the DOT's WI 158 line lies on 52ND STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, WI (public domain; the state DOT's submission): the DOT's WI 158 line lies on 52ND STREET (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "WI",
@@ -27,7 +27,21 @@
     44.3159,
     -87.96
    ],
-   "source": "FHWA HPMS 2025 full extent, WI (public domain; the state DOT's submission): the DOT's WI 96 line lies on LARK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, WI (public domain; the state DOT's submission): the DOT's WI 96 line lies on LARK ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "WI",
+   "ref": "WI 96",
+   "names": [
+    "STATE HIGHWAY 96"
+   ],
+   "box": [
+    44.3115,
+    -88.0115,
+    44.3159,
+    -87.96
+   ],
+   "source": "FHWA HPMS 2025 full extent, WI (public domain; the state DOT's submission): the DOT's WI 96 line lies on STATE HIGHWAY 96 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   }
  ]
 }

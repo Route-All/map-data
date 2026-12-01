@@ -5,6 +5,20 @@
    "state": "MT",
    "ref": "MT 218",
    "names": [
+    "DUGOUT COULEY ROAD"
+   ],
+   "box": [
+    48.1872,
+    -111.4087,
+    48.1924,
+    -111.3309
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 218 line lies on DUGOUT COULEY ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 218",
+   "names": [
     "SELMA ROAD"
    ],
    "box": [
@@ -13,7 +27,7 @@
     48.1924,
     -111.3309
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 218 line lies on SELMA ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 218 line lies on SELMA ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -27,7 +41,7 @@
     48.2812,
     -111.3165
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 225 line lies on BOOTLEGGER TRAIL (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 225 line lies on BOOTLEGGER TRAIL (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -41,7 +55,7 @@
     47.4273,
     -107.2162
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 245 line lies on BRUSETT ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 245 line lies on BRUSETT ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -55,7 +69,7 @@
     47.4144,
     -107.1175
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 245 line lies on BRUSETT ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 245 line lies on BRUSETT ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -69,7 +83,35 @@
     47.3855,
     -107.0212
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 245 line lies on BRUSETT ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 245 line lies on BRUSETT ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 249",
+   "names": [
+    "ROUTE 249"
+   ],
+   "box": [
+    45.2253,
+    -111.7785,
+    45.2712,
+    -111.7127
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 249 line lies on ROUTE 249 (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 249",
+   "names": [
+    "ROUTE 249"
+   ],
+   "box": [
+    45.2673,
+    -111.7747,
+    45.329,
+    -111.7407
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 249 line lies on ROUTE 249 (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -83,7 +125,7 @@
     45.2712,
     -111.7127
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 249 line lies on VARNEY ROAD (no ref on the map) for 60%+ of 3 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 249 line lies on VARNEY ROAD (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -97,7 +139,7 @@
     45.329,
     -111.7407
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 249 line lies on VARNEY ROAD (no ref on the map) for 60%+ of 3 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 249 line lies on VARNEY ROAD (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -111,7 +153,7 @@
     48.4636,
     -105.559
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 250 line lies on FAS 250 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 250 line lies on FAS 250 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -125,7 +167,35 @@
     48.4636,
     -105.5368
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 250 line lies on FAS 250 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 250 line lies on FAS 250 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 250",
+   "names": [
+    "POWDER RIVER ROAD"
+   ],
+   "box": [
+    48.4595,
+    -105.6488,
+    48.4636,
+    -105.559
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 250 line lies on POWDER RIVER ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 250",
+   "names": [
+    "POWDER RIVER ROAD"
+   ],
+   "box": [
+    48.4596,
+    -105.563,
+    48.4636,
+    -105.5368
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 250 line lies on POWDER RIVER ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -139,21 +209,7 @@
     47.4198,
     -105.5864
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 252 line lies on 10TH STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 252",
-   "names": [
-    "HORSE CREEK ROAD"
-   ],
-   "box": [
-    47.4688,
-    -105.8101,
-    47.4728,
-    -105.7231
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 252 line lies on HORSE CREEK ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 252 line lies on 10TH STREET (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -167,7 +223,21 @@
     47.4692,
     -105.615
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 252 line lies on HORSE CREEK ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 252 line lies on HORSE CREEK ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 252",
+   "names": [
+    "MONTANA STREET"
+   ],
+   "box": [
+    47.4144,
+    -105.5997,
+    47.4198,
+    -105.5864
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 252 line lies on MONTANA STREET (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -181,7 +251,7 @@
     47.5666,
     -105.8078
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 252 line lies on WELDON ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 252 line lies on WELDON ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -195,7 +265,7 @@
     47.6171,
     -105.8243
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 252 line lies on WELDON ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 252 line lies on WELDON ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -209,7 +279,7 @@
     47.7488,
     -105.3975
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 254 line lies on MOUNT HIGHWAY 254 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 254 line lies on MOUNT HIGHWAY 254 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -223,7 +293,35 @@
     47.7489,
     -105.3611
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 254 line lies on MOUNT HIGHWAY 254 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 254 line lies on MOUNT HIGHWAY 254 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 254",
+   "names": [
+    "RICHEY ROAD"
+   ],
+   "box": [
+    47.7446,
+    -105.4936,
+    47.7488,
+    -105.3975
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 254 line lies on RICHEY ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 254",
+   "names": [
+    "RICHEY ROAD"
+   ],
+   "box": [
+    47.7448,
+    -105.4015,
+    47.7489,
+    -105.3611
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 254 line lies on RICHEY ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -237,7 +335,7 @@
     48.7931,
     -110.5522
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 255 line lies on HIGHWAY 255 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 255 line lies on HIGHWAY 255 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -251,7 +349,21 @@
     48.8729,
     -110.5524
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 255 line lies on HIGHWAY 255 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 255 line lies on HIGHWAY 255 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 255",
+   "names": [
+    "MAIN ST"
+   ],
+   "box": [
+    48.5513,
+    -110.5559,
+    48.5642,
+    -110.5518
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 255 line lies on MAIN ST (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -265,7 +377,7 @@
     48.5642,
     -110.5518
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 255 line lies on REED STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 255 line lies on REED STREET (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -279,7 +391,21 @@
     46.4003,
     -112.7453
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 272 line lies on WEST MILWAUKEE AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 272 line lies on WEST MILWAUKEE AVENUE (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 276",
+   "names": [
+    "BROWNS GULCH RD"
+   ],
+   "box": [
+    46.0326,
+    -112.6203,
+    46.0791,
+    -112.6023
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 276 line lies on BROWNS GULCH RD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -293,7 +419,7 @@
     46.0581,
     -112.6023
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 276 line lies on NORTH BROWNS GULCH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 276 line lies on NORTH BROWNS GULCH ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -307,35 +433,7 @@
     45.9483,
     -111.4767
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 286 line lies on TRIDENT ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 288",
-   "names": [
-    "CHURCHILL ROAD"
-   ],
-   "box": [
-    45.6646,
-    -111.3177,
-    45.749,
-    -111.2603
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 288 line lies on CHURCHILL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 288",
-   "names": [
-    "CHURCHILL ROAD"
-   ],
-   "box": [
-    45.745,
-    -111.3286,
-    45.8258,
-    -111.2986
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 288 line lies on CHURCHILL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 286 line lies on TRIDENT ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -349,7 +447,7 @@
     45.9125,
     -111.1576
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 290 line lies on DRY CREEK ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 290 line lies on DRY CREEK ROAD (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -363,7 +461,7 @@
     45.9748,
     -111.1698
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 290 line lies on DRY CREEK ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 290 line lies on DRY CREEK ROAD (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -377,13 +475,13 @@
     46.2219,
     -109.2296
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 300 line lies on BIG COULEE ROAD (no ref on the map) for 60%+ of 3 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 300 line lies on BIG COULEE ROAD (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
    "ref": "MT 308",
    "names": [
-    "STATE HIGHWAY 308"
+    "BEAR CREEK HILL"
    ],
    "box": [
     45.1548,
@@ -391,7 +489,7 @@
     45.184,
     -109.1605
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 308 line lies on STATE HIGHWAY 308 (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 308 line lies on BEAR CREEK HILL (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -405,7 +503,7 @@
     45.1665,
     -109.114
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 308 line lies on STATE HIGHWAY 308 (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 308 line lies on STATE HIGHWAY 308 (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -419,49 +517,7 @@
     45.168,
     -109.009
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 308 line lies on STATE HIGHWAY 308 (no ref on the map) for 60%+ of 2 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 308",
-   "names": [
-    "WEST MAIN STREET"
-   ],
-   "box": [
-    45.1579,
-    -109.1591,
-    45.1628,
-    -109.1508
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 308 line lies on WEST MAIN STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 322",
-   "names": [
-    "ROUTE 322"
-   ],
-   "box": [
-    46.139,
-    -104.2444,
-    46.2232,
-    -104.2376
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 322 line lies on ROUTE 322 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 322",
-   "names": [
-    "ROUTE 322"
-   ],
-   "box": [
-    46.2192,
-    -104.3141,
-    46.2835,
-    -104.2384
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 322 line lies on ROUTE 322 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 308 line lies on STATE HIGHWAY 308 (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -475,7 +531,7 @@
     46.0702,
     -104.2673
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 322 line lies on WEBSTER ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 322 line lies on WEBSTER ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -489,21 +545,63 @@
     46.9935,
     -104.7346
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 335 line lies on FAS 335 (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 335 line lies on FAS 335 (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
-   "ref": "MT 335",
+   "ref": "MT 338",
    "names": [
-    "FAS 335"
+    "HOGELAND ROAD"
    ],
    "box": [
-    47.0554,
-    -104.7447,
-    47.0859,
-    -104.7306
+    48.5947,
+    -108.763,
+    48.6576,
+    -108.7586
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 335 line lies on FAS 335 (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 338 line lies on HOGELAND ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 338",
+   "names": [
+    "HOGELAND ROAD"
+   ],
+   "box": [
+    48.6536,
+    -108.7625,
+    48.7301,
+    -108.7582
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 338 line lies on HOGELAND ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 338",
+   "names": [
+    "HOGELAND ROAD"
+   ],
+   "box": [
+    48.7261,
+    -108.7626,
+    48.8084,
+    -108.737
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 338 line lies on HOGELAND ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 338",
+   "names": [
+    "HOGELAND ROAD"
+   ],
+   "box": [
+    48.8044,
+    -108.7411,
+    48.8442,
+    -108.7369
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 338 line lies on HOGELAND ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -517,7 +615,7 @@
     48.6576,
     -108.7586
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 338 line lies on STATE HIGHWAY 338 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 338 line lies on STATE HIGHWAY 338 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -531,7 +629,7 @@
     48.7301,
     -108.7582
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 338 line lies on STATE HIGHWAY 338 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 338 line lies on STATE HIGHWAY 338 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -545,7 +643,7 @@
     48.8084,
     -108.737
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 338 line lies on STATE HIGHWAY 338 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 338 line lies on STATE HIGHWAY 338 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -559,7 +657,7 @@
     48.8442,
     -108.7369
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 338 line lies on STATE HIGHWAY 338 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 338 line lies on STATE HIGHWAY 338 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -573,7 +671,7 @@
     46.7593,
     -104.9516
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 340 line lies on HIGHWAY 340 (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 340 line lies on HIGHWAY 340 (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -587,7 +685,7 @@
     46.8033,
     -104.9623
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 340 line lies on HIGHWAY 340 (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 340 line lies on HIGHWAY 340 (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -601,7 +699,7 @@
     46.8384,
     -105.0103
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 340 line lies on HIGHWAY 340 (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 340 line lies on HIGHWAY 340 (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -615,21 +713,7 @@
     46.8391,
     -105.1241
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 340 line lies on HIGHWAY 340 (no ref on the map) for 60%+ of 4 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 345",
-   "names": [
-    "COTTONWOOD ROAD"
-   ],
-   "box": [
-    45.5891,
-    -111.1064,
-    45.6733,
-    -111.1021
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 345 line lies on COTTONWOOD ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 340 line lies on HIGHWAY 340 (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -643,21 +727,7 @@
     45.6532,
     -111.0605
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 345 line lies on SOUTH 19TH AVENUE (no ref on the map) for 60%+ of 4 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 346",
-   "names": [
-    "BROADWAY STREET SOUTH"
-   ],
-   "box": [
-    45.8511,
-    -111.3386,
-    45.8584,
-    -111.331
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 346 line lies on BROADWAY STREET SOUTH (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 345 line lies on SOUTH 19TH AVENUE (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -671,7 +741,7 @@
     45.8623,
     -111.2967
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 346 line lies on WEST DRY CREEK ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 346 line lies on WEST DRY CREEK ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -685,7 +755,7 @@
     45.8772,
     -111.1945
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 346 line lies on WEST DRY CREEK ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 346 line lies on WEST DRY CREEK ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -699,7 +769,35 @@
     45.7749,
     -111.2039
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 347 line lies on AMSTERDAM ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 347 line lies on AMSTERDAM ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 357",
+   "names": [
+    "1ST STREET"
+   ],
+   "box": [
+    45.3216,
+    -112.1113,
+    45.326,
+    -112.1053
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 357 line lies on 1ST STREET (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 357",
+   "names": [
+    "RESERVOIR OVERLOOK LN"
+   ],
+   "box": [
+    45.197,
+    -112.1418,
+    45.2148,
+    -112.123
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 357 line lies on RESERVOIR OVERLOOK LN (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -713,7 +811,7 @@
     45.1783,
     -112.0867
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 357 line lies on UPPER RUBY ROAD (no ref on the map) for 60%+ of 6 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 357 line lies on UPPER RUBY ROAD (no ref on the map) for 80%+ of 6 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -727,7 +825,7 @@
     45.2261,
     -112.1139
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 357 line lies on UPPER RUBY ROAD (no ref on the map) for 60%+ of 6 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 357 line lies on UPPER RUBY ROAD (no ref on the map) for 80%+ of 6 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -741,7 +839,7 @@
     45.3068,
     -112.0868
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 357 line lies on UPPER RUBY ROAD (no ref on the map) for 60%+ of 6 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 357 line lies on UPPER RUBY ROAD (no ref on the map) for 80%+ of 6 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -755,21 +853,7 @@
     45.326,
     -112.1053
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 357 line lies on VIRGINIA AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 379",
-   "names": [
-    "27TH LANE NORTHEAST"
-   ],
-   "box": [
-    47.8267,
-    -111.4112,
-    47.8449,
-    -111.4071
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 379 line lies on 27TH LANE NORTHEAST (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 357 line lies on VIRGINIA AVENUE (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -783,7 +867,7 @@
     45.3556,
     -105.5315
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 391 line lies on MOORHEAD ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 391 line lies on MOORHEAD ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -797,7 +881,7 @@
     45.377,
     -105.5123
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 391 line lies on MOORHEAD ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 391 line lies on MOORHEAD ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -811,7 +895,7 @@
     48.4651,
     -108.4358
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 396 line lies on SAVOY ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 396 line lies on SAVOY ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -825,7 +909,7 @@
     45.488,
     -105.3009
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 398 line lies on BIG POWDER RIVER EAST ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 398 line lies on BIG POWDER RIVER EAST ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -839,7 +923,7 @@
     45.8594,
     -111.0744
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 411 line lies on SPRINGHILL ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 411 line lies on SPRINGHILL ROAD (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -853,105 +937,7 @@
     45.8698,
     -111.08
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 411 line lies on SPRINGHILL ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 426",
-   "names": [
-    "5TH AVENUE EAST"
-   ],
-   "box": [
-    47.0508,
-    -109.906,
-    47.0573,
-    -109.9018
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 426 line lies on 5TH AVENUE EAST (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 426",
-   "names": [
-    "HANOVER ROAD"
-   ],
-   "box": [
-    47.1258,
-    -109.6698,
-    47.1334,
-    -109.5837
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 426 line lies on HANOVER ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 426",
-   "names": [
-    "HANOVER ROAD"
-   ],
-   "box": [
-    47.0983,
-    -109.5718,
-    47.1299,
-    -109.4632
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 426 line lies on HANOVER ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 426",
-   "names": [
-    "HANOVER ROAD"
-   ],
-   "box": [
-    47.097,
-    -109.4672,
-    47.1023,
-    -109.4481
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 426 line lies on HANOVER ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 426",
-   "names": [
-    "RAILWAY AVENUE"
-   ],
-   "box": [
-    47.1008,
-    -109.7797,
-    47.1086,
-    -109.7711
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 426 line lies on RAILWAY AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 426",
-   "names": [
-    "S-426"
-   ],
-   "box": [
-    47.0533,
-    -109.9059,
-    47.072,
-    -109.7966
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 426 line lies on S-426 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 426",
-   "names": [
-    "S-426"
-   ],
-   "box": [
-    47.0679,
-    -109.8006,
-    47.1049,
-    -109.7755
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 426 line lies on S-426 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 411 line lies on SPRINGHILL ROAD (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -965,7 +951,7 @@
     48.8023,
     -106.2429
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 438 line lies on GLENTANA - NASHUA ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 438 line lies on GLENTANA - NASHUA ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -979,21 +965,21 @@
     48.8549,
     -106.2466
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 438 line lies on GLENTANA SOUTH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 438 line lies on GLENTANA SOUTH ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
    "ref": "MT 438",
    "names": [
-    "NASHUA NORTH ROAD"
+    "HIGHWAY 438"
    ],
    "box": [
-    48.42,
-    -106.2535,
-    48.4584,
-    -106.244
+    48.7625,
+    -106.2523,
+    48.8023,
+    -106.2429
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 438 line lies on NASHUA NORTH ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 438 line lies on HIGHWAY 438 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1007,7 +993,7 @@
     48.8488,
     -106.2483
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 438 line lies on NASHUA NORTH ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 438 line lies on NASHUA NORTH ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1021,77 +1007,7 @@
     48.5729,
     -106.2361
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 438 line lies on NASHUA ROAD 438 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 448",
-   "names": [
-    "HIGHWAY 448"
-   ],
-   "box": [
-    48.3184,
-    -110.2992,
-    48.3226,
-    -110.1917
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 448 line lies on HIGHWAY 448 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 448",
-   "names": [
-    "HIGHWAY 448"
-   ],
-   "box": [
-    48.3184,
-    -110.1957,
-    48.3227,
-    -110.1042
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 448 line lies on HIGHWAY 448 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 448",
-   "names": [
-    "HIGHWAY 448"
-   ],
-   "box": [
-    48.3185,
-    -110.1082,
-    48.3227,
-    -110.0773
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 448 line lies on HIGHWAY 448 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 463",
-   "names": [
-    "COUNTY ROAD 463"
-   ],
-   "box": [
-    45.3002,
-    -107.4162,
-    45.3078,
-    -107.3969
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 463 line lies on COUNTY ROAD 463 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 463",
-   "names": [
-    "HIGHWAY 463"
-   ],
-   "box": [
-    45.2434,
-    -107.5027,
-    45.3042,
-    -107.4125
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 463 line lies on HIGHWAY 463 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 438 line lies on NASHUA ROAD 438 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1105,7 +1021,7 @@
     47.227,
     -105.3032
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on FAS 467 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on FAS 467 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1119,7 +1035,7 @@
     47.227,
     -105.2129
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on FAS 467 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on FAS 467 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1133,7 +1049,49 @@
     47.2272,
     -105.1642
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on FAS 467 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on FAS 467 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 467",
+   "names": [
+    "HIGHWAY 467"
+   ],
+   "box": [
+    47.2229,
+    -105.4083,
+    47.227,
+    -105.3032
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on HIGHWAY 467 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 467",
+   "names": [
+    "HIGHWAY 467"
+   ],
+   "box": [
+    47.2216,
+    -105.3072,
+    47.227,
+    -105.2129
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on HIGHWAY 467 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 467",
+   "names": [
+    "HIGHWAY 467"
+   ],
+   "box": [
+    47.2224,
+    -105.2169,
+    47.2272,
+    -105.1642
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on HIGHWAY 467 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1147,7 +1105,7 @@
     47.3569,
     -105.5939
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on UNION ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on UNION ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1161,7 +1119,7 @@
     47.2902,
     -105.5043
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on UNION ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on UNION ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1175,7 +1133,7 @@
     47.2311,
     -105.4043
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on UNION ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 467 line lies on UNION ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1189,7 +1147,7 @@
     47.3858,
     -105.1054
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 470 line lies on FAS 470 (no ref on the map) for 60%+ of 3 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 470 line lies on FAS 470 (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1203,7 +1161,7 @@
     47.3864,
     -105.0008
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 470 line lies on FAS 470 (no ref on the map) for 60%+ of 3 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 470 line lies on FAS 470 (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1217,7 +1175,63 @@
     47.4152,
     -104.9155
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 470 line lies on FAS 470 (no ref on the map) for 60%+ of 3 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 470 line lies on FAS 470 (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 470",
+   "names": [
+    "HIGHWAY 470"
+   ],
+   "box": [
+    47.3795,
+    -105.1324,
+    47.3858,
+    -105.1054
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 470 line lies on HIGHWAY 470 (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 470",
+   "names": [
+    "HIGHWAY 470"
+   ],
+   "box": [
+    47.3817,
+    -105.1094,
+    47.3864,
+    -105.0008
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 470 line lies on HIGHWAY 470 (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 470",
+   "names": [
+    "HIGHWAY 470"
+   ],
+   "box": [
+    47.4109,
+    -105.0045,
+    47.4152,
+    -104.9155
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 470 line lies on HIGHWAY 470 (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "MT",
+   "ref": "MT 473",
+   "names": [
+    "STATE HIGHWAY 473"
+   ],
+   "box": [
+    45.8041,
+    -114.2647,
+    45.8192,
+    -114.2373
+   ],
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 473 line lies on STATE HIGHWAY 473 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1231,7 +1245,7 @@
     45.8192,
     -114.2373
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 473 line lies on WEST FORK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 473 line lies on WEST FORK ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1245,7 +1259,7 @@
     48.0441,
     -104.975
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 480 line lies on STATE 480 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 480 line lies on STATE 480 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1259,7 +1273,7 @@
     48.0178,
     -104.975
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 480 line lies on STATE HIGHWAY 480 (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 480 line lies on STATE HIGHWAY 480 (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1273,7 +1287,7 @@
     45.2936,
     -106.1512
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 484 line lies on OTTER CREEK ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 484 line lies on OTTER CREEK ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1287,21 +1301,21 @@
     45.2195,
     -106.1696
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 484 line lies on TOOLEY CREEK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 484 line lies on TOOLEY CREEK ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
    "ref": "MT 489",
    "names": [
-    "MONTANA HIGHWAY 489"
+    "KINSEY RD"
    ],
    "box": [
-    46.5413,
-    -105.7249,
+    46.5689,
+    -105.6958,
     46.573,
     -105.6517
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 489 line lies on MONTANA HIGHWAY 489 (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 489 line lies on KINSEY RD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1315,7 +1329,7 @@
     46.3875,
     -104.2709
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 493 line lies on PENNEL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 493 line lies on PENNEL ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1329,7 +1343,7 @@
     46.3151,
     -104.4883
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 494 line lies on EAST ROAD (no ref on the map) for 60%+ of 3 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 494 line lies on EAST ROAD (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1343,7 +1357,7 @@
     46.8048,
     -104.9623
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 504 line lies on CABIN CREEK ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 504 line lies on CABIN CREEK ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1357,7 +1371,7 @@
     46.8041,
     -104.8756
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 504 line lies on CABIN CREEK ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 504 line lies on CABIN CREEK ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1371,7 +1385,7 @@
     46.8029,
     -104.7765
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 504 line lies on CABIN CREEK ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 504 line lies on CABIN CREEK ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1385,7 +1399,7 @@
     44.5986,
     -112.2144
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 509 line lies on SOUTH VALLEY ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 509 line lies on SOUTH VALLEY ROAD (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1399,7 +1413,7 @@
     44.6046,
     -112.1251
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 509 line lies on SOUTH VALLEY ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 509 line lies on SOUTH VALLEY ROAD (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1413,7 +1427,7 @@
     44.5997,
     -112.0214
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 509 line lies on SOUTH VALLEY ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 509 line lies on SOUTH VALLEY ROAD (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1427,7 +1441,7 @@
     44.6031,
     -111.9516
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 509 line lies on SOUTH VALLEY ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 509 line lies on SOUTH VALLEY ROAD (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1441,7 +1455,7 @@
     44.6141,
     -111.9125
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 509 line lies on SOUTH VALLEY ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 509 line lies on SOUTH VALLEY ROAD (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1455,7 +1469,7 @@
     44.615,
     -111.811
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 509 line lies on SOUTH VALLEY ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 509 line lies on SOUTH VALLEY ROAD (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1469,7 +1483,7 @@
     44.6179,
     -111.6493
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 509 line lies on SOUTH VALLEY ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 509 line lies on SOUTH VALLEY ROAD (no ref on the map) for 80%+ of 4 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1483,7 +1497,7 @@
     46.5924,
     -113.1577
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 512 line lies on NEW CHICAGO ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 512 line lies on NEW CHICAGO ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1497,7 +1511,7 @@
     46.5864,
     -113.2471
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 513 line lies on LOWER WILLOW CREEK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 513 line lies on LOWER WILLOW CREEK ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1511,7 +1525,7 @@
     48.6995,
     -104.1857
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 516 line lies on NORTH DAGMAR ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 516 line lies on NORTH DAGMAR ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1525,7 +1539,7 @@
     48.71,
     -104.1857
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 516 line lies on NORTH DAGMAR ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 516 line lies on NORTH DAGMAR ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1539,7 +1553,7 @@
     48.6049,
     -107.0717
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 537 line lies on HINSDALE NORTH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 537 line lies on HINSDALE NORTH ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1553,7 +1567,7 @@
     48.6773,
     -107.0916
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 537 line lies on HINSDALE NORTH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 537 line lies on HINSDALE NORTH ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1567,21 +1581,7 @@
     48.715,
     -107.1063
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 537 line lies on HINSDALE NORTH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 537",
-   "names": [
-    "ROUTE 537"
-   ],
-   "box": [
-    48.3998,
-    -107.0916,
-    48.4225,
-    -107.0733
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 537 line lies on ROUTE 537 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 537 line lies on HINSDALE NORTH ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1595,7 +1595,7 @@
     46.9993,
     -110.09
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 541 line lies on UTICA HIGHWAY (no ref on the map) for 60%+ of 3 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 541 line lies on UTICA HIGHWAY (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1609,7 +1609,7 @@
     47.0791,
     -110.1421
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 541 line lies on UTICA HIGHWAY (no ref on the map) for 60%+ of 3 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 541 line lies on UTICA HIGHWAY (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
   },
   {
    "state": "MT",
@@ -1623,7 +1623,7 @@
     47.5216,
     -111.9207
    ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 565 line lies on SIMMS FAIRFIELD ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 565 line lies on SIMMS FAIRFIELD ROAD (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   }
  ]
 }

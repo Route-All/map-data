@@ -8,28 +8,13 @@
     "US 90"
    ],
    "box": [
-    30.5218,
-    -87.4402,
-    30.5365,
-    -87.4139
-   ],
-   "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 60%+ of 16 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
-  },
-  {
-   "state": "FL",
-   "ref": "FL 10",
-   "on": [
-    "US 90"
-   ],
-   "box": [
     30.6735,
     -84.803,
     30.7049,
     -84.7028
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 60%+ of 16 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 80%+ of 16 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -44,7 +29,7 @@
     -84.6592
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 60%+ of 16 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 80%+ of 16 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -59,7 +44,7 @@
     -84.3855
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 60%+ of 16 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 80%+ of 16 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -74,7 +59,7 @@
     -84.3362
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 60%+ of 16 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 80%+ of 16 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -89,7 +74,7 @@
     -84.1566
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 60%+ of 16 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 80%+ of 16 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -104,7 +89,7 @@
     -84.0296
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 60%+ of 16 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 80%+ of 16 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -119,7 +104,7 @@
     -83.8448
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 60%+ of 16 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 80%+ of 16 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -134,7 +119,7 @@
     -83.7399
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 60%+ of 16 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 80%+ of 16 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -149,7 +134,7 @@
     -84.5479
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 60%+ of 3 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 10 line lies on map ref US 90 for 80%+ of 3 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 90 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -164,7 +149,7 @@
     -82.1383
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 200 line lies on map ref US 27 for 60%+ of 2 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 200 line lies on map ref US 27 for 80%+ of 2 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -179,7 +164,7 @@
     -82.1526
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 200 line lies on map ref US 301 for 60%+ of 22 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 301 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 200 line lies on map ref US 301 for 80%+ of 22 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 301 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -194,7 +179,7 @@
     -82.1099
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 200 line lies on map ref US 301 for 60%+ of 22 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 301 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 200 line lies on map ref US 301 for 80%+ of 22 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 301 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -209,7 +194,7 @@
     -82.0776
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 200 line lies on map ref US 301 for 60%+ of 22 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 301 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 200 line lies on map ref US 301 for 80%+ of 22 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 301 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -224,7 +209,7 @@
     -82.0503
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 200 line lies on map ref US 301 for 60%+ of 22 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 301 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 200 line lies on map ref US 301 for 80%+ of 22 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 301 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -239,7 +224,7 @@
     -82.0322
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 200 line lies on map ref US 301 for 60%+ of 22 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 301 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 200 line lies on map ref US 301 for 80%+ of 22 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 301 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -254,7 +239,7 @@
     -81.694
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 25 line lies on map ref US 27 for 60%+ of 15 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 25 line lies on map ref US 27 for 80%+ of 15 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -269,7 +254,7 @@
     -81.7142
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 25 line lies on map ref US 27 for 60%+ of 15 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 25 line lies on map ref US 27 for 80%+ of 15 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -284,7 +269,7 @@
     -81.7449
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 25 line lies on map ref US 27 for 60%+ of 15 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 25 line lies on map ref US 27 for 80%+ of 15 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -299,7 +284,7 @@
     -81.8841
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 25 line lies on map ref US 27 for 60%+ of 15 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 25 line lies on map ref US 27 for 80%+ of 15 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -314,7 +299,7 @@
     -81.8954
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 25 line lies on map ref US 27 for 60%+ of 8 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 25 line lies on map ref US 27 for 80%+ of 8 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -329,7 +314,7 @@
     -81.9357
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 25 line lies on map ref US 27 for 60%+ of 8 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 25 line lies on map ref US 27 for 80%+ of 8 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -344,7 +329,7 @@
     -81.8506
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 35 line lies on map ref US 17 for 60%+ of 2 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 17 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 35 line lies on map ref US 17 for 80%+ of 2 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 17 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -359,7 +344,7 @@
     -81.7994
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 35 line lies on map ref US 17 for 60%+ of 8 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 17 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 35 line lies on map ref US 17 for 80%+ of 8 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 17 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -374,7 +359,7 @@
     -81.8209
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 35 line lies on map ref US 17 for 60%+ of 8 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 17 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 35 line lies on map ref US 17 for 80%+ of 8 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 17 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -389,7 +374,7 @@
     -81.7749
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 44 line lies on map ref US 441 for 60%+ of 14 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 441 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 44 line lies on map ref US 441 for 80%+ of 14 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 441 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -404,7 +389,7 @@
     -81.6419
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 44 line lies on map ref US 441 for 60%+ of 14 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 441 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 44 line lies on map ref US 441 for 80%+ of 14 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 441 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -419,22 +404,7 @@
     -82.2736
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 45 line lies on map ref US 41 for 60%+ of 18 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 41 signed): an unsigned state number, alias only"
-  },
-  {
-   "state": "FL",
-   "ref": "FL 45",
-   "on": [
-    "US 41"
-   ],
-   "box": [
-    27.06,
-    -82.4609,
-    27.1417,
-    -82.4143
-   ],
-   "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 45 line lies on map ref US 41 for 60%+ of 18 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 41 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 45 line lies on map ref US 41 for 80%+ of 18 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 41 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -449,7 +419,7 @@
     -82.4665
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 45 line lies on map ref US 41 for 60%+ of 18 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 41 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 45 line lies on map ref US 41 for 80%+ of 18 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 41 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -464,7 +434,7 @@
     -82.5032
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 45 line lies on map ref US 41 for 60%+ of 18 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 41 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 45 line lies on map ref US 41 for 80%+ of 18 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 41 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -479,7 +449,7 @@
     -82.5382
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 45 line lies on map ref US 41 for 60%+ of 18 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 41 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 45 line lies on map ref US 41 for 80%+ of 18 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 41 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -494,7 +464,7 @@
     -82.432
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 45 line lies on map ref US 41 for 60%+ of 18 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 41 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 45 line lies on map ref US 41 for 80%+ of 18 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 41 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -509,7 +479,7 @@
     -81.7817
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 60%+ of 66 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 80%+ of 66 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -524,7 +494,7 @@
     -80.4539
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 60%+ of 66 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 80%+ of 66 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -539,7 +509,7 @@
     -80.4456
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 60%+ of 66 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 80%+ of 66 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -554,7 +524,7 @@
     -80.3443
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 60%+ of 66 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 80%+ of 66 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -569,7 +539,7 @@
     -80.2597
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 60%+ of 66 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 80%+ of 66 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -584,7 +554,7 @@
     -80.0522
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 60%+ of 66 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 80%+ of 66 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -599,7 +569,7 @@
     -80.053
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 60%+ of 66 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 80%+ of 66 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -614,7 +584,7 @@
     -80.0633
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 60%+ of 66 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 80%+ of 66 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -629,7 +599,7 @@
     -80.1586
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 60%+ of 66 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 80%+ of 66 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -644,7 +614,7 @@
     -80.8397
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 60%+ of 66 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 80%+ of 66 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -659,37 +629,7 @@
     -80.89
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 60%+ of 66 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
-  },
-  {
-   "state": "FL",
-   "ref": "FL 5",
-   "on": [
-    "US 1"
-   ],
-   "box": [
-    29.0476,
-    -80.9827,
-    29.1312,
-    -80.9349
-   ],
-   "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 60%+ of 66 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
-  },
-  {
-   "state": "FL",
-   "ref": "FL 5",
-   "on": [
-    "US 1"
-   ],
-   "box": [
-    29.2666,
-    -81.0932,
-    29.3047,
-    -81.0524
-   ],
-   "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 60%+ of 66 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 80%+ of 66 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -704,7 +644,7 @@
     -81.2196
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 60%+ of 66 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 5 line lies on map ref US 1 for 80%+ of 66 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 1 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -719,7 +659,7 @@
     -81.3733
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 530 line lies on map ref US 192 for 60%+ of 4 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 192 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 530 line lies on map ref US 192 for 80%+ of 4 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 192 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -734,7 +674,7 @@
     -81.795
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 600 line lies on map ref US 92 for 60%+ of 9 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 92 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 600 line lies on map ref US 92 for 80%+ of 9 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 92 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -749,7 +689,7 @@
     -81.7339
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 600 line lies on map ref US 92 for 60%+ of 9 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 92 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 600 line lies on map ref US 92 for 80%+ of 9 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 92 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -764,7 +704,7 @@
     -84.3295
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 63 line lies on map ref US 27 for 60%+ of 11 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 63 line lies on map ref US 27 for 80%+ of 11 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -779,7 +719,7 @@
     -84.402
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 63 line lies on map ref US 27 for 60%+ of 11 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 63 line lies on map ref US 27 for 80%+ of 11 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -794,7 +734,7 @@
     -84.3793
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 63 line lies on map ref US 27 for 60%+ of 11 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 63 line lies on map ref US 27 for 80%+ of 11 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 27 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -809,7 +749,7 @@
     -81.9554
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 700 line lies on map ref US 98 for 60%+ of 7 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 98 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 700 line lies on map ref US 98 for 80%+ of 7 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 98 signed): an unsigned state number, alias only"
   },
   {
    "state": "FL",
@@ -824,7 +764,7 @@
     -81.9717
    ],
    "hidden": true,
-   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 700 line lies on map ref US 98 for 60%+ of 7 way(s) within 30 m; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 98 signed): an unsigned state number, alias only"
+   "source": "https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/State_Roads_TDA/FeatureServer/0: the DOT's FL 700 line lies on map ref US 98 for 80%+ of 7 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, FL (public domain; the state DOT's submission) confirms it there (US 98 signed): an unsigned state number, alias only"
   }
  ]
 }

@@ -1,0 +1,50 @@
+{
+ "about": "IA: DOT-matched ties from the road-names audit. Regenerate: road-names-audit/to_map_data.py; restored 11-30 entries kept with their source.",
+ "entries": [
+  {
+   "state": "IA",
+   "ref": "IA 102",
+   "names": [
+    "WEST MARKET STREET"
+   ],
+   "box": [
+    41.4677,
+    -92.6631,
+    41.4717,
+    -92.6495
+   ],
+   "source": "Iowa DOT Road Network (RAMS): the DOT's IA 102 line lies on WEST MARKET STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "IA",
+   "ref": "IA 281",
+   "names": [
+    "FAIRBANK STREET"
+   ],
+   "box": [
+    42.6363,
+    -92.0637,
+    42.6403,
+    -92.0552
+   ],
+   "source": "Iowa DOT Road Network (RAMS): the DOT's IA 281 line lies on FAIRBANK STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "IA",
+   "ref": "IA 376",
+   "names": [
+    "SINGING HILLS BOULEVARD"
+   ],
+   "box": [
+    42.4323,
+    -96.3781,
+    42.4367,
+    -96.3721
+   ],
+   "source": "Iowa DOT Road Network (RAMS): the DOT's IA 376 line lies on SINGING HILLS BOULEVARD (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  }
+ ]
+}

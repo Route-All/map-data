@@ -13,7 +13,7 @@
     19.6738,
     -156.0099
    ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 197 line lies on KEALAKEHE PARKWAY (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 197 line lies on KEALAKEHE PARKWAY (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "HI",
@@ -27,7 +27,7 @@
     19.7295,
     -155.0523
    ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 1970 line lies on SILVA STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 1970 line lies on SILVA STREET (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "HI",
@@ -41,7 +41,7 @@
     20.24,
     -155.8282
    ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 250 line lies on HAWI ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 250 line lies on HAWI ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "HI",
@@ -55,49 +55,7 @@
     22.0739,
     -159.3956
    ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 580 line lies on KUAMO'O ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "HI",
-   "ref": "HI 7012",
-   "names": [
-    "WHITMORE AVENUE"
-   ],
-   "box": [
-    21.5038,
-    -158.0353,
-    21.5169,
-    -158.0046
-   ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 7012 line lies on WHITMORE AVENUE (no ref on the map) for 60%+ of 3 way(s) within 30 m"
-  },
-  {
-   "state": "HI",
-   "ref": "HI 7141",
-   "names": [
-    "IROQUOIS ROAD"
-   ],
-   "box": [
-    21.3319,
-    -158.0244,
-    21.3508,
-    -158.0043
-   ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 7141 line lies on IROQUOIS ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
-  },
-  {
-   "state": "HI",
-   "ref": "HI 7345",
-   "names": [
-    "JARRETT WHITE ROAD"
-   ],
-   "box": [
-    21.3493,
-    -157.8966,
-    21.3579,
-    -157.8917
-   ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 7345 line lies on JARRETT WHITE ROAD (no ref on the map) for 60%+ of 3 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 580 line lies on KUAMO'O ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "HI",
@@ -111,7 +69,7 @@
     21.2928,
     -157.8131
    ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 7601 line lies on WAIALAE AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 7601 line lies on WAIALAE AVENUE (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "HI",
@@ -125,7 +83,7 @@
     21.3301,
     -158.0558
    ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 8940 line lies on FRANKLIN DELANO ROOSEVELT AVENUE (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 8940 line lies on FRANKLIN DELANO ROOSEVELT AVENUE (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
   },
   {
    "state": "HI",
@@ -139,7 +97,7 @@
     21.3267,
     -158.0639
    ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 8945 line lies on ENTERPRISE STREET (no ref on the map) for 60%+ of 3 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 8945 line lies on ENTERPRISE STREET (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
   },
   {
    "state": "HI",
@@ -153,21 +111,7 @@
     21.3311,
     -158.0529
    ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 8955 line lies on CORAL SEA STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "HI",
-   "ref": "HI 901",
-   "names": [
-    "FORT BARRETTE ROAD"
-   ],
-   "box": [
-    21.3227,
-    -158.0737,
-    21.3316,
-    -158.0657
-   ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 901 line lies on FORT BARRETTE ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 8955 line lies on CORAL SEA STREET (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   }
  ]
 }

@@ -1,0 +1,110 @@
+{
+ "about": "RI: DOT-matched ties from the road-names audit. Regenerate: road-names-audit/to_map_data.py; restored 11-30 entries kept with their source.",
+ "entries": [
+  {
+   "state": "RI",
+   "ref": "RI 117",
+   "names": [
+    "BROAD STREET"
+   ],
+   "box": [
+    41.7928,
+    -71.4222,
+    41.8093,
+    -71.4083
+   ],
+   "source": "RIDOT Road Centerlines: the DOT's RI 117 line lies on BROAD STREET (no ref on the map) for 60%+ of 3 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "RI",
+   "ref": "RI 238",
+   "names": [
+    "GLADYS CARR BOLHOUSE ROAD"
+   ],
+   "box": [
+    41.4893,
+    -71.3289,
+    41.4933,
+    -71.3209
+   ],
+   "source": "RIDOT Road Centerlines: the DOT's RI 238 line lies on GLADYS CARR BOLHOUSE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "RI",
+   "ref": "RI 238",
+   "on": [
+    "RI 138A"
+   ],
+   "box": [
+    41.4916,
+    -71.3195,
+    41.5007,
+    -71.3147
+   ],
+   "source": "RIDOT Road Centerlines: the DOT's RI 238 line lies on map ref RI 138A for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "RI",
+   "ref": "US 1",
+   "names": [
+    "EAST AVENUE"
+   ],
+   "box": [
+    41.8732,
+    -71.3889,
+    41.8792,
+    -71.3823
+   ],
+   "source": "RIDOT Road Centerlines: the DOT's US 1 line lies on EAST AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "RI",
+   "ref": "US 1",
+   "names": [
+    "GEORGE STREET"
+   ],
+   "box": [
+    41.8715,
+    -71.3896,
+    41.877,
+    -71.3853
+   ],
+   "source": "RIDOT Road Centerlines: the DOT's US 1 line lies on GEORGE STREET (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "RI",
+   "ref": "US 1",
+   "names": [
+    "PARK PLACE"
+   ],
+   "box": [
+    41.873,
+    -71.3894,
+    41.8792,
+    -71.3852
+   ],
+   "source": "RIDOT Road Centerlines: the DOT's US 1 line lies on PARK PLACE (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "RI",
+   "ref": "US 6",
+   "on": [
+    "US 1A"
+   ],
+   "box": [
+    41.8077,
+    -71.3594,
+    41.8128,
+    -71.3511
+   ],
+   "source": "RIDOT Road Centerlines: the DOT's US 6 line lies on map ref US 1A for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  }
+ ]
+}

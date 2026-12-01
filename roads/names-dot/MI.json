@@ -1,0 +1,50 @@
+{
+ "about": "MI: DOT-matched ties from the road-names audit. Regenerate: road-names-audit/to_map_data.py; restored 11-30 entries kept with their source.",
+ "entries": [
+  {
+   "state": "MI",
+   "ref": "M 22",
+   "names": [
+    "CRESCENT BEACH ROAD"
+   ],
+   "box": [
+    44.3483,
+    -86.2209,
+    44.3554,
+    -86.1925
+   ],
+   "source": "MDOT RH 2026 (Roads & Highways centerline attribution, v26, Michigan Geographic Framework): the DOT's M 22 line lies on CRESCENT BEACH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "MI",
+   "ref": "M 85",
+   "names": [
+    "WOODRUFF ROAD"
+   ],
+   "box": [
+    42.0791,
+    -83.2463,
+    42.0831,
+    -83.2409
+   ],
+   "source": "MDOT RH 2026 (Roads & Highways centerline attribution, v26, Michigan Geographic Framework): the DOT's M 85 line lies on WOODRUFF ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "MI",
+   "ref": "US 24",
+   "names": [
+    "DIXIE HIGHWAY"
+   ],
+   "box": [
+    42.739,
+    -83.4573,
+    42.7434,
+    -83.4524
+   ],
+   "source": "MDOT RH 2026 (Roads & Highways centerline attribution, v26, Michigan Geographic Framework): the DOT's US 24 line lies on DIXIE HIGHWAY (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  }
+ ]
+}

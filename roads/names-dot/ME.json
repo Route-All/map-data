@@ -13,7 +13,7 @@
     44.3897,
     -70.2471
    ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 108 line lies on CHURCH STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 108 line lies on CHURCH STREET (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "ME",
@@ -27,7 +27,7 @@
     44.1135,
     -70.6873
    ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 117 line lies on HARRISON ROAD (no ref on the map) for 60%+ of 5 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 117 line lies on HARRISON ROAD (no ref on the map) for 80%+ of 5 way(s) within 30 m, running along it"
   },
   {
    "state": "ME",
@@ -41,49 +41,21 @@
     44.2151,
     -70.5737
    ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 117 line lies on HARRISON ROAD (no ref on the map) for 60%+ of 5 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 117 line lies on HARRISON ROAD (no ref on the map) for 80%+ of 5 way(s) within 30 m, running along it"
   },
   {
    "state": "ME",
    "ref": "ME 117",
    "names": [
-    "PARIS STREET"
+    "STATE ROUTE 117"
    ],
    "box": [
-    44.2092,
-    -70.5368,
-    44.2143,
-    -70.5283
+    44.0704,
+    -70.7031,
+    44.1135,
+    -70.6873
    ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 117 line lies on PARIS STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "ME",
-   "ref": "ME 117",
-   "names": [
-    "SANDY CREEK ROAD"
-   ],
-   "box": [
-    44.0236,
-    -70.707,
-    44.0346,
-    -70.6946
-   ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 117 line lies on SANDY CREEK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "ME",
-   "ref": "ME 117",
-   "names": [
-    "SOUTH HIGH STREET"
-   ],
-   "box": [
-    44.0117,
-    -70.7464,
-    44.0276,
-    -70.7032
-   ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 117 line lies on SOUTH HIGH STREET (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 117 line lies on STATE ROUTE 117 (no ref on the map) for 80%+ of 11 way(s) within 30 m, running along it"
   },
   {
    "state": "ME",
@@ -97,77 +69,21 @@
     43.9308,
     -69.2536
    ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 131 line lies on PORT CLYDE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "ME",
-   "ref": "ME 150",
-   "names": [
-    "HARMONYL ROAD"
-   ],
-   "box": [
-    44.9532,
-    -69.6467,
-    44.9607,
-    -69.6369
-   ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 150 line lies on HARMONYL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "ME",
-   "ref": "ME 191",
-   "names": [
-    "STATE ROUTE 191"
-   ],
-   "box": [
-    45.0718,
-    -67.3359,
-    45.0794,
-    -67.33
-   ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 191 line lies on STATE ROUTE 191 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "ME",
-   "ref": "ME 25",
-   "names": [
-    "WESTBROOK ARTERIAL"
-   ],
-   "box": [
-    43.6666,
-    -70.3563,
-    43.6799,
-    -70.3312
-   ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 25 line lies on WESTBROOK ARTERIAL (no ref on the map) for 60%+ of 3 way(s) within 30 m"
-  },
-  {
-   "state": "ME",
-   "ref": "ME 35",
-   "names": [
-    "SOKOKIS TRAIL"
-   ],
-   "box": [
-    43.6889,
-    -70.6042,
-    43.6977,
-    -70.5906
-   ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 35 line lies on SOKOKIS TRAIL (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 131 line lies on PORT CLYDE ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "ME",
    "ref": "ME 43",
    "names": [
-    "SHADAGEE ROAD"
+    "PARK ST"
    ],
    "box": [
-    44.8945,
-    -69.7515,
-    44.9059,
-    -69.6968
+    44.7988,
+    -69.8742,
+    44.8162,
+    -69.8563
    ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 43 line lies on SHADAGEE ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 43 line lies on PARK ST (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "ME",
@@ -181,7 +97,7 @@
     44.8162,
     -69.8563
    ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 43 line lies on UPPER PARK STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 43 line lies on UPPER PARK STREET (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "ME",
@@ -195,7 +111,7 @@
     44.8019,
     -69.8772
    ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 43 line lies on WESTON AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 43 line lies on WESTON AVENUE (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "ME",
@@ -209,21 +125,21 @@
     43.538,
     -70.3526
    ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 9 line lies on EAST GRAND AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 9 line lies on EAST GRAND AVENUE (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "ME",
    "ref": "ME 9",
    "names": [
-    "RIDGE ROAD"
+    "STATE ROUTE 9"
    ],
    "box": [
-    44.0143,
-    -70.0884,
-    44.061,
-    -70.0652
+    43.519,
+    -70.3721,
+    43.538,
+    -70.3526
    ],
-   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 9 line lies on RIDGE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 9 line lies on STATE ROUTE 9 (no ref on the map) for 80%+ of 7 way(s) within 30 m, running along it"
   }
  ]
 }

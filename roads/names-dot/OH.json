@@ -1,0 +1,200 @@
+{
+ "about": "OH: DOT-matched ties from the road-names audit. Regenerate: road-names-audit/to_map_data.py; restored 11-30 entries kept with their source.",
+ "entries": [
+  {
+   "state": "OH",
+   "ref": "OH 149",
+   "on": [
+    "SR 7"
+   ],
+   "box": [
+    40.0036,
+    -80.7465,
+    40.0105,
+    -80.742
+   ],
+   "source": "ODOT TIMS Road Inventory (WGIS_ROAD_INVENTORY): the DOT's OH 149 line lies on map ref SR 7 for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "OH",
+   "ref": "OH 25",
+   "names": [
+    "NORTH MAIN STREET"
+   ],
+   "box": [
+    41.3761,
+    -83.6527,
+    41.4022,
+    -83.6484
+   ],
+   "source": "ODOT TIMS Road Inventory (WGIS_ROAD_INVENTORY): the DOT's OH 25 line lies on NORTH MAIN STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "OH",
+   "ref": "OH 254",
+   "on": [
+    "US 6"
+   ],
+   "box": [
+    41.4855,
+    -81.8324,
+    41.4931,
+    -81.8211
+   ],
+   "source": "ODOT TIMS Road Inventory (WGIS_ROAD_INVENTORY): the DOT's OH 254 line lies on map ref US 6 for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "OH",
+   "ref": "OH 335",
+   "on": [
+    "US 52"
+   ],
+   "box": [
+    38.755,
+    -82.902,
+    38.76,
+    -82.8921
+   ],
+   "source": "ODOT TIMS Road Inventory (WGIS_ROAD_INVENTORY): the DOT's OH 335 line lies on map ref US 52 for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "OH",
+   "ref": "OH 369",
+   "on": [
+    "SR 4"
+   ],
+   "box": [
+    39.9057,
+    -83.9108,
+    39.9116,
+    -83.9033
+   ],
+   "source": "ODOT TIMS Road Inventory (WGIS_ROAD_INVENTORY): the DOT's OH 369 line lies on map ref SR 4 for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "OH",
+   "ref": "OH 550",
+   "names": [
+    "COLUMBUS ROAD"
+   ],
+   "box": [
+    39.358,
+    -82.1084,
+    39.3631,
+    -82.1042
+   ],
+   "source": "ODOT TIMS Road Inventory (WGIS_ROAD_INVENTORY): the DOT's OH 550 line lies on COLUMBUS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "OH",
+   "ref": "OH 59",
+   "names": [
+    "FRONT STREET"
+   ],
+   "box": [
+    41.1416,
+    -81.478,
+    41.1462,
+    -81.4731
+   ],
+   "source": "ODOT TIMS Road Inventory (WGIS_ROAD_INVENTORY): the DOT's OH 59 line lies on FRONT STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "OH",
+   "ref": "OH 63",
+   "on": [
+    "SR 4"
+   ],
+   "box": [
+    39.4418,
+    -84.4289,
+    39.4475,
+    -84.4229
+   ],
+   "source": "ODOT TIMS Road Inventory (WGIS_ROAD_INVENTORY): the DOT's OH 63 line lies on map ref SR 4 for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "OH",
+   "ref": "OH 652",
+   "names": [
+    "BEN WILLIAMSON MEMORIAL BRIDGE"
+   ],
+   "box": [
+    38.4836,
+    -82.6419,
+    38.4886,
+    -82.637
+   ],
+   "source": "ODOT TIMS Road Inventory (WGIS_ROAD_INVENTORY): the DOT's OH 652 line lies on BEN WILLIAMSON MEMORIAL BRIDGE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "OH",
+   "ref": "OH 652",
+   "names": [
+    "SIMEON WILLIS MEMORIAL BRIDGE"
+   ],
+   "box": [
+    38.4833,
+    -82.6413,
+    38.4882,
+    -82.6366
+   ],
+   "source": "ODOT TIMS Road Inventory (WGIS_ROAD_INVENTORY): the DOT's OH 652 line lies on SIMEON WILLIS MEMORIAL BRIDGE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "OH",
+   "ref": "OH 711",
+   "names": [
+    "VESTAL ROAD"
+   ],
+   "box": [
+    41.117,
+    -80.7,
+    41.1214,
+    -80.6949
+   ],
+   "source": "ODOT TIMS Road Inventory (WGIS_ROAD_INVENTORY): the DOT's OH 711 line lies on VESTAL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "OH",
+   "ref": "US 23",
+   "on": [
+    "US 33"
+   ],
+   "box": [
+    39.9508,
+    -82.9981,
+    39.9548,
+    -82.9931
+   ],
+   "source": "ODOT TIMS Road Inventory (WGIS_ROAD_INVENTORY): the DOT's US 23 line lies on map ref US 33 for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  },
+  {
+   "state": "OH",
+   "ref": "US 62",
+   "on": [
+    "US 52"
+   ],
+   "box": [
+    38.663,
+    -83.776,
+    38.681,
+    -83.7682
+   ],
+   "source": "ODOT TIMS Road Inventory (WGIS_ROAD_INVENTORY): the DOT's US 62 line lies on map ref US 52 for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  }
+ ]
+}

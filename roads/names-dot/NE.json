@@ -1,0 +1,20 @@
+{
+ "about": "NE: DOT-matched ties from the road-names audit. Regenerate: road-names-audit/to_map_data.py; restored 11-30 entries kept with their source.",
+ "entries": [
+  {
+   "state": "NE",
+   "ref": "S 64A",
+   "names": [
+    "JULIAN ROAD"
+   ],
+   "box": [
+    40.521,
+    -95.8702,
+    40.525,
+    -95.8646
+   ],
+   "source": "Nebraska Statewide Street Centerlines (NG911) + NDOT Highways: the DOT's S 64A line lies on JULIAN ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
+  }
+ ]
+}
