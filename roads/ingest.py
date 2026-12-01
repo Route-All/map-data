@@ -261,6 +261,7 @@ COPY_M = 40.0  # a source line beside an OSM way this close, same bearing, for m
 # industrial yard; Orange Grove Rd down Autumn Ridge Drive, OSM's Orange Grove Road meeting it at the bend), unless that way continues this
 # one: joined end to end within 2 m, bearings within ANGLE. A number may also be its other carriageway's (within NEAR_SAME_M, same bearing).
 CARRIER_M = 300.0
+CHAIN = 4  # ways followed end to end from a way's own end, looking for the way that carries a name and continues it
 CARRIER_DEG = CARRIER_M / M_PER_DEG  # coarse cells: a point's 3x3 cells hold the ways within about CARRIER_M of it (less east-west far north)
 # Class guard, for every source: a value crosses between a road and a way of another tier only onto a way at least GUARD[...] metres long
 # that the source runs beside for GUARD_SHARE of its length. An Interstate or Kentucky parkway never numbers a road that is not a motorway or
@@ -498,6 +499,19 @@ def index(lines):
     return ix
 
 
+def heading(g, from_start, metres=50.0):
+    """The bearing a line leaves its start (or its end) on, over its first (last) `metres`, not one short segment: J Robertson Road's last
+    3 m bend towards the driveway OSM joins to it, but the road runs east-west."""
+    pts = g if from_start else g[::-1]
+    at, end = 0.0, pts[-1]
+    for a, b in zip(pts, pts[1:]):
+        at += seg_len(a[0], a[1], b[0], b[1])
+        if at >= metres:
+            end = b
+            break
+    return bearing(pts[0][0], pts[0][1], end[0], end[1])
+
+
 def pass_osm(blocks, keys, n_osm, parts):
     """Phase 2, on each OSM chunk: its length `t` and the part away from the way's own ends `ti`; how much of it TIGER runs along
     (`matched`: at least SHARE, so a TIGER line beside it is no copy of it); how much a TIGER line of its own name runs along (`conf`); and per
@@ -510,6 +524,10 @@ def pass_osm(blocks, keys, n_osm, parts):
         if not any(o['home'] for o in osm):
             continue
         six, oix = index(src), index(osm)
+        ends = defaultdict(list)  # chunk end nodes, for the chains of ways that continue one another
+        for k_, o2 in enumerate(osm):
+            for e in (o2['g'][0], o2['g'][-1]):
+                ends[(round(e[0], 6), round(e[1], 6))].append(k_)
         # The names and numbers of OSM ways by coarse cell (CARRIER_M square): what ways near a point carry, without measuring every segment.
         carried = defaultdict(set)
         for k_, o2 in enumerate(osm):
@@ -562,21 +580,35 @@ def pass_osm(blocks, keys, n_osm, parts):
                     along[v] += w
             # The names of the OSM ways that touch this way's own ends: a line that carries one of them on past the junction is that street
             # spilling over (TIGER's J Robertson Rd runs on up a driveway OSM keeps apart).
+            # The ways that CONTINUE this one, joined through its own ends, way after way (up to CHAIN ways): at each join a way whose own end
+            # node is there and that runs on at a similar bearing. A road is often several OSM ways, the next piece carrying the name this
+            # piece lacks (round 5: the 300 m rule refused those). And the other ways touching its ends (`nb`): a name one of them carries
+            # spilling on past the junction (TIGER's J Robertson Rd up a driveway OSM keeps apart) needs ALONG_M.
             nb, cont = set(), set()
             keys = lambda o2: {'n' + k for k in o2['ak']} | {'r' + k for k in o2['rk']}
-            for c_, p, q_ in ((0, o['g'][0], o['g'][1]), (o['n'] - 1, o['g'][-1], o['g'][-2])):
+            for c_, p, start in ((0, o['g'][0], True), (o['n'] - 1, o['g'][-1], False)):
                 if o['c'] != c_:
                     continue
-                mine = bearing(q_[0], q_[1], p[0], p[1])
-                for q in oix.near(p[0], p[1], 2.0):
-                    o2 = osm[q[0]]
-                    if o2['l'] == o['l']:
-                        continue
-                    nb |= {'n' + k for k in o2['nk']} | {'r' + k for k in o2['rk']}
-                    # ... and the ways that CONTINUE it: one of their own ends here, running on the same way.
-                    for c2, e, f in ((0, o2['g'][0], o2['g'][1]), (o2['n'] - 1, o2['g'][-1], o2['g'][-2])):
-                        if o2['c'] == c2 and seg_len(p[0], p[1], e[0], e[1]) <= 2.0 and turn(mine, bearing(e[0], e[1], f[0], f[1])) <= ANGLE:
-                            cont |= keys(o2)
+                seen, todo = {o['l']}, [(p, heading(o['g'], start), 0)]
+                while todo:
+                    at_, out, depth = todo.pop()
+                    for k2 in ends.get((round(at_[0], 6), round(at_[1], 6)), ()):
+                        o2 = osm[k2]
+                        if o2['l'] in seen:
+                            continue
+                        first = seg_len(at_[0], at_[1], o2['g'][0][0], o2['g'][0][1]) < seg_len(at_[0], at_[1], o2['g'][-1][0], o2['g'][-1][1])
+                        if turn(out, heading(o2['g'], first)) > ANGLE:
+                            if depth == 0:
+                                nb |= {'n' + k for k in o2['nk']} | {'r' + k for k in o2['rk']}
+                            continue
+                        seen.add(o2['l'])
+                        cont |= keys(o2)
+                        if depth + 1 < CHAIN:
+                            todo.append((o2['g'][-1] if first else o2['g'][0], heading(o2['g'], not first), depth + 1))
+                for q in oix.near(p[0], p[1], 2.0):  # touching it mid-way (not at an end node): a junction
+                    if osm[q[0]]['l'] not in seen:
+                        nb |= {'n' + k for k in osm[q[0]]['nk']} | {'r' + k for k in osm[q[0]]['rk']}
+            nb -= cont
             # The names and numbers OSM ways within CARRIER_M carry (every 100 m along the chunk), and numbers its other carriageway carries.
             near, twin = set(), set()
             for k_, (x, y, br, _, _, _) in enumerate(ss):
@@ -875,7 +907,7 @@ def pass_sources(st, blocks, keys, matched, parts, new_out, stats, cover):
                 i = j + 1
 
 
-def finish_ways(parts, out, accepted=None):
+def finish_ways(parts, out, accepted=None, rejected=None):
     """Phase 4: per OSM way, the source values its samples went to (pass_sources), kept where the line runs along the way (pass_osm `along`)
     for ALONG_SHARE of its inner length or ALONG_M; a number also for SHARE of the whole way; a name a street touching the way's end already
     carries (that street spilling on past the junction) only for ALONG_M; a name a copy gives (a line drawn off the way) for as much of the
@@ -911,25 +943,35 @@ def finish_ways(parts, out, accepted=None):
                 continue
             need = max(min(ALONG_SHARE * a['ti'], ALONG_M), min(2 * STEP_M, 0.9 * a['ti']))  # never one sample (but most of a 13 m bridge)
             copied = {x for (k, x, g) in a['v'] if k == 'cn'}
-            def ok(k, x, g, w):
+            def why(k, x, g, w):
+                """None when the value is kept, else the rule that refused it (counted in the coverage file)."""
                 key = 'n' + name_key(x) if k[-1] == 'n' else 'r' + ref_key(x)
                 if key in a['near'] and not (key[0] == 'r' and key in a['twin']):
-                    return False  # another OSM way within CARRIER_M already carries it, and does not continue this one
+                    return 'another way within 300 m carries it'  # and does not continue this one
                 if k[0] == 'c':  # a copy ('cn', 'cr'): the line runs 25-150 m off the way, so pass_osm never saw it beside it
                     # ... and only for SHARE of the way: a copy has no span, so a 150 m copy never names a 4 km neighbour.
-                    return (w >= SHARE * t and (k == 'cr' or len(copied) == 1) and a['conf'] < SHARE * t
-                            and (not g or (t >= g and w >= GUARD_SHARE * t)))
+                    if g and not (t >= g and w >= GUARD_SHARE * t):
+                        return 'class guard'
+                    if k == 'cn' and len(copied) > 1:
+                        return 'copies of two names'
+                    if a['conf'] >= SHARE * t:
+                        return 'TIGER confirms the way\'s own name'
+                    return None if w >= SHARE * t else 'copy along under half the way'
                 along = a['along'].get((k, x), 0.0)
-                floor = ALONG_M if ('n' + name_key(x) if k == 'n' else 'r' + ref_key(x)) in a['nb'] else need
+                floor = ALONG_M if key in a['nb'] else need
                 if not a['ti'] or along < floor or w < floor:
-                    return False
+                    return 'junction spill (a touching way carries it)' if key in a['nb'] and along >= need and w >= need else 'not along enough of the way'
                 if g and not (t >= g and w >= GUARD_SHARE * t):
-                    return False
-                return k == 'n' or w >= SHARE * t
+                    return 'class guard'
+                return None if k == 'n' or w >= SHARE * t else 'number along under half the way'
+            ok = lambda k, x, g, w: why(k, x, g, w) is None
             vals = defaultdict(float)
             for (k, x, g), w in a['v'].items():
-                if ok(k, x, g, w):
+                r = why(k, x, g, w)
+                if r is None:
                     vals[(k[-1], x)] += w
+                elif rejected is not None and k[-1] == 'n':
+                    rejected.setdefault((lid, name_key(x)), r)
             # Where along the way each kept value runs: the hull of its runs, over the way's chunks in order.
             span, off = defaultdict(list), 0.0
             for c, ct, sp in sorted(a['chunks']):
@@ -975,7 +1017,8 @@ def conflate(st, osm_lines, sources, work, out, coverage=None):
     log(f'{st}: OSM ways measured in {len(keys)} blocks')
     new_out, stats, cover, accepted = Spool(os.path.join(work, 'new')), defaultdict(float), [], set()
     pass_sources(st, blocks, keys, matched, parts, new_out, stats, cover)
-    ways = finish_ways(parts, out, accepted)
+    rejected = {}
+    ways = finish_ways(parts, out, accepted, rejected)
     log(f'{st}: {ways} OSM ways named or numbered')
     new = unverified = 0
     if new_out.keys():
@@ -987,11 +1030,11 @@ def conflate(st, osm_lines, sources, work, out, coverage=None):
     for k in sorted(k for k in stats if k.startswith('new_m ')):
         log(f'{st}: new ways, {k[6:]}: {stats[k] / 1000:.0f} km')
     if coverage is not None:
-        coverage.update(summarise(cover, accepted), state=st, ways_named=ways, new_ways=new, new_unverified=unverified, new_routed=new - unverified)
+        coverage.update(summarise(cover, accepted, rejected), state=st, ways_named=ways, new_ways=new, new_unverified=unverified, new_routed=new - unverified)
     return ways, new
 
 
-def summarise(cover, accepted):
+def summarise(cover, accepted, rejected=None):
     """The audit's two numbers from the coverage points: of the TIGER points with no OSM road within COVER_M, how many now lie on a routed
     new way (or an unverified one, or are an offset copy of an OSM way); of the named points whose name no OSM way within COVER_M carries,
     how many now find it (added to the way the point went to, or on its new way)."""
@@ -1000,7 +1043,19 @@ def summarise(cover, accepted):
     found = lambda p: (p['onto'] is not None and (p['onto'], p['key']) in accepted) or (p['new'] == 'routed' and p['key'] in p.get('newnames', ()))
     pct = lambda a, b: round(100 * a / b, 1) if b else 100.0
     routed = sum(p['new'] == 'routed' for p in road_missing)
-    return {'points': len(cover), 'road_missing': len(road_missing), 'road_routed': routed,
+    why = defaultdict(int)
+    for p in name_missing:
+        if found(p):
+            continue
+        if p['new'] == 'unverified':
+            why['on a TIGER-only new way (unverified)'] += 1
+        elif p['state'] == 'new':
+            why['on a piece under 30 m (no new way)'] += 1
+        elif p['onto'] is None:
+            why['on no way it may name (a copy of no single way, or of another name)'] += 1
+        else:
+            why[(rejected or {}).get((p['onto'], p['key']), 'not offered (another way took the sample, or the way carries it already)')] += 1
+    return {'points': len(cover), 'name_not_found_by_rule': dict(sorted(why.items(), key=lambda kv: -kv[1])), 'road_missing': len(road_missing), 'road_routed': routed,
             'road_unverified': sum(p['new'] == 'unverified' for p in road_missing), 'road_copy': sum(p['state'] == 'copy' for p in road_missing),
             'road_covered_pct': pct(routed, len(road_missing)), 'name_missing': len(name_missing),
             'name_found': sum(map(found, name_missing)), 'name_found_pct': pct(sum(map(found, name_missing)), len(name_missing))}
