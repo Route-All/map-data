@@ -3,20 +3,6 @@
  "entries": [
   {
    "state": "KY",
-   "ref": "KY 6162",
-   "names": [
-    "MINOR LANE"
-   ],
-   "box": [
-    38.1331,
-    -85.7137,
-    38.1377,
-    -85.7072
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6162 line lies on MINOR LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
    "ref": "KY 970",
    "names": [
     "LUTES ROAD"
@@ -28,20 +14,6 @@
     -88.6834
    ],
    "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 970 line lies on LUTES ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 974",
-   "names": [
-    "WHITE CONKWRIGHT ROAD"
-   ],
-   "box": [
-    37.8965,
-    -84.1094,
-    37.9316,
-    -84.0853
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 974 line lies on WHITE CONKWRIGHT ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
   }
  ]
 }

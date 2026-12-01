@@ -834,20 +834,6 @@
     "SPRINGHILL ROAD"
    ],
    "box": [
-    45.7168,
-    -111.0842,
-    45.7786,
-    -111.0644
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 411 line lies on SPRINGHILL ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 411",
-   "names": [
-    "SPRINGHILL ROAD"
-   ],
-   "box": [
     45.7746,
     -111.0843,
     45.8594,
@@ -868,20 +854,6 @@
     -111.08
    ],
    "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 411 line lies on SPRINGHILL ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 412",
-   "names": [
-    "NORTH 19TH AVENUE"
-   ],
-   "box": [
-    45.7151,
-    -111.0686,
-    45.7226,
-    -111.061
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 412 line lies on NORTH 19TH AVENUE (no ref on the map) for 60%+ of 2 way(s) within 30 m"
   },
   {
    "state": "MT",

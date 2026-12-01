@@ -101,34 +101,6 @@
   },
   {
    "state": "HI",
-   "ref": "HI 7350",
-   "names": [
-    "BOUGAINVILLE DRIVE"
-   ],
-   "box": [
-    21.3533,
-    -157.933,
-    21.3603,
-    -157.9249
-   ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 7350 line lies on BOUGAINVILLE DRIVE (no ref on the map) for 60%+ of 2 way(s) within 30 m"
-  },
-  {
-   "state": "HI",
-   "ref": "HI 7351",
-   "names": [
-    "RADFORD DRIVE"
-   ],
-   "box": [
-    21.3504,
-    -157.9366,
-    21.3549,
-    -157.9311
-   ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 7351 line lies on RADFORD DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "HI",
    "ref": "HI 7601",
    "names": [
     "WAIALAE AVENUE"

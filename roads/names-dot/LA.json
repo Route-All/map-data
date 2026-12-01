@@ -3,34 +3,6 @@
  "entries": [
   {
    "state": "LA",
-   "ref": "LA 1051",
-   "names": [
-    "9TH STREET"
-   ],
-   "box": [
-    30.9176,
-    -90.519,
-    30.9269,
-    -90.5144
-   ],
-   "source": "LaDOTD Louisiana Roadways (Roads and Highways open data, NG9-1-1 style centerline on the LRS): the DOT's LA 1051 line lies on 9TH STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "LA",
-   "ref": "LA 1201",
-   "names": [
-    "STATE ROUTE 1201"
-   ],
-   "box": [
-    31.3357,
-    -92.7164,
-    31.3415,
-    -92.711
-   ],
-   "source": "LaDOTD Louisiana Roadways (Roads and Highways open data, NG9-1-1 style centerline on the LRS): the DOT's LA 1201 line lies on STATE ROUTE 1201 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "LA",
    "ref": "LA 1261",
    "names": [
     "WALKER ROAD"
@@ -70,20 +42,6 @@
     -91.2222
    ],
    "source": "LaDOTD Louisiana Roadways (Roads and Highways open data, NG9-1-1 style centerline on the LRS): the DOT's LA 3237 line lies on AMERICAN WAY (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "LA",
-   "ref": "LA 746",
-   "names": [
-    "LA 746"
-   ],
-   "box": [
-    30.6473,
-    -92.082,
-    30.6646,
-    -92.0581
-   ],
-   "source": "LaDOTD Louisiana Roadways (Roads and Highways open data, NG9-1-1 style centerline on the LRS): the DOT's LA 746 line lies on LA 746 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
   },
   {
    "state": "LA",
