@@ -3,6 +3,132 @@
  "entries": [
   {
    "state": "KY",
+   "ref": "HR 9006",
+   "on": [
+    "KY 80"
+   ],
+   "box": [
+    37.2871,
+    -83.2224,
+    37.3481,
+    -83.1308
+   ],
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's HR 9006 line lies on map ref KY 80 for 60%+ of 28 way(s) within 30 m"
+  },
+  {
+   "state": "KY",
+   "ref": "HR 9006",
+   "on": [
+    "KY 80"
+   ],
+   "box": [
+    37.3451,
+    -83.1305,
+    37.3747,
+    -83.0271
+   ],
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's HR 9006 line lies on map ref KY 80 for 60%+ of 28 way(s) within 30 m"
+  },
+  {
+   "state": "KY",
+   "ref": "HR 9006",
+   "on": [
+    "KY 80"
+   ],
+   "box": [
+    37.353,
+    -83.0332,
+    37.4324,
+    -82.9278
+   ],
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's HR 9006 line lies on map ref KY 80 for 60%+ of 28 way(s) within 30 m"
+  },
+  {
+   "state": "KY",
+   "ref": "HR 9006",
+   "on": [
+    "KY 80"
+   ],
+   "box": [
+    37.393,
+    -82.9614,
+    37.4722,
+    -82.8522
+   ],
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's HR 9006 line lies on map ref KY 80 for 60%+ of 28 way(s) within 30 m"
+  },
+  {
+   "state": "KY",
+   "ref": "HR 9006",
+   "on": [
+    "KY 80"
+   ],
+   "box": [
+    37.4728,
+    -82.8509,
+    37.5528,
+    -82.7707
+   ],
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's HR 9006 line lies on map ref KY 80 for 60%+ of 28 way(s) within 30 m"
+  },
+  {
+   "state": "KY",
+   "ref": "HR 9006",
+   "on": [
+    "KY 80"
+   ],
+   "box": [
+    37.5756,
+    -82.7689,
+    37.6374,
+    -82.7459
+   ],
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's HR 9006 line lies on map ref KY 80 for 60%+ of 28 way(s) within 30 m"
+  },
+  {
+   "state": "KY",
+   "ref": "HR 9006",
+   "on": [
+    "KY 80"
+   ],
+   "box": [
+    37.5614,
+    -82.7651,
+    37.5797,
+    -82.7551
+   ],
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's HR 9006 line lies on map ref KY 80 for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "KY",
+   "ref": "HR 9006",
+   "on": [
+    "KY 80"
+   ],
+   "box": [
+    37.3123,
+    -83.174,
+    37.3214,
+    -83.1656
+   ],
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's HR 9006 line lies on map ref KY 80 for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "KY",
+   "ref": "JC 9003",
+   "on": [
+    "US 51"
+   ],
+   "box": [
+    36.5006,
+    -88.9017,
+    36.5172,
+    -88.8967
+   ],
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's JC 9003 line lies on map ref US 51 for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "KY",
    "ref": "KY 2265",
    "names": [
     "ROUTT ROAD"
@@ -1876,6 +2002,20 @@
     -84.0853
    ],
    "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 974 line lies on WHITE CONKWRIGHT ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "KY",
+   "ref": "LN 9008",
+   "names": [
+    "CUMBERLAND EXPRESSWAY"
+   ],
+   "box": [
+    37.122,
+    -84.6419,
+    37.1276,
+    -84.6345
+   ],
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's LN 9008 line lies on CUMBERLAND EXPRESSWAY (no ref on the map) for 60%+ of 2 way(s) within 30 m"
   },
   {
    "state": "KY",

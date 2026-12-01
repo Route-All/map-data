@@ -1,0 +1,117 @@
+{
+ "about": "SC: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://geo.dot.gov/server/rest/services/Hosted/HPMS_FULL_SC_2025/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "entries": [
+  {
+   "state": "SC",
+   "ref": "SC 18",
+   "names": [
+    "IMPERIAL LANE"
+   ],
+   "box": [
+    35.0998,
+    -81.6268,
+    35.1047,
+    -81.6199
+   ],
+   "source": "FHWA HPMS 2025 full extent, SC (public domain; the state DOT's submission): the DOT's SC 18 line lies on IMPERIAL LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "SC",
+   "ref": "SC 18",
+   "names": [
+    "PLEASANT SCHOOL ROAD"
+   ],
+   "box": [
+    35.098,
+    -81.6297,
+    35.1036,
+    -81.6245
+   ],
+   "source": "FHWA HPMS 2025 full extent, SC (public domain; the state DOT's submission): the DOT's SC 18 line lies on PLEASANT SCHOOL ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "SC",
+   "ref": "SC 18",
+   "on": [
+    "SC 150"
+   ],
+   "box": [
+    35.075,
+    -81.6477,
+    35.0825,
+    -81.6406
+   ],
+   "source": "FHWA HPMS 2025 full extent, SC (public domain; the state DOT's submission): the DOT's SC 18 line lies on map ref SC 150 for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "SC",
+   "ref": "SC 201",
+   "names": [
+    "LEVEL LAND ROAD"
+   ],
+   "box": [
+    34.3605,
+    -82.5223,
+    34.3653,
+    -82.518
+   ],
+   "source": "FHWA HPMS 2025 full extent, SC (public domain; the state DOT's submission): the DOT's SC 201 line lies on LEVEL LAND ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "SC",
+   "ref": "SC 262",
+   "names": [
+    "LEESBURG ROAD"
+   ],
+   "box": [
+    34.0074,
+    -80.7069,
+    34.0123,
+    -80.7025
+   ],
+   "source": "FHWA HPMS 2025 full extent, SC (public domain; the state DOT's submission): the DOT's SC 262 line lies on LEESBURG ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "SC",
+   "ref": "SC 327",
+   "names": [
+    "INGRAM BYPASS"
+   ],
+   "box": [
+    34.0813,
+    -79.6587,
+    34.0871,
+    -79.6407
+   ],
+   "source": "FHWA HPMS 2025 full extent, SC (public domain; the state DOT's submission): the DOT's SC 327 line lies on INGRAM BYPASS (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "SC",
+   "ref": "SC 703",
+   "names": [
+    "JASPER BOULEVARD"
+   ],
+   "box": [
+    32.7634,
+    -79.8343,
+    32.7771,
+    -79.8131
+   ],
+   "source": "FHWA HPMS 2025 full extent, SC (public domain; the state DOT's submission): the DOT's SC 703 line lies on JASPER BOULEVARD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "SC",
+   "ref": "SC 97",
+   "names": [
+    "NORTH MAIN STREET"
+   ],
+   "box": [
+    35.0393,
+    -81.4155,
+    35.0491,
+    -81.4095
+   ],
+   "source": "FHWA HPMS 2025 full extent, SC (public domain; the state DOT's submission): the DOT's SC 97 line lies on NORTH MAIN STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  }
+ ]
+}
