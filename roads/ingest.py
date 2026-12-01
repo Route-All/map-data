@@ -59,7 +59,7 @@ of the above (finish_ways new_why; coverage.json `refused_by_rule` counts what e
     NAD_OPTIONAL lists it, and then gets no TIGER names). New ways (not routed) get rules 6 and 7 too, by the addresses nearest them.
 Memory: lines are cut into chunks of at most CHUNK_M and spooled to BLOCK-degree block files; each block is matched on its own, so a state
 of any size fits a 7 GB runner (pass_osm, pass_sources, finish_ways).
-No filtering: every source road and value is kept, and tile.mjs puts every class in the tiles.
+New ways are stored in the file but kept out of the tiles (tile.mjs ROUTE_NEW_WAYS=false); only values that pass the rules above reach them.
 """
 import argparse, gzip, hashlib, json, math, os, re, shutil, sys, time
 from collections import defaultdict
@@ -259,14 +259,17 @@ def numbers(key):
             for i, t in enumerate(toks) if re.fullmatch('[0-9]+', t)}
 
 
-COUNTY_NAME = re.compile(r'\b(?:CO|PARISH|CR|PR)\b.*\b[0-9]+\b|\bRD [0-9]+\b')  # "CO RD 896", "PARISH RD 217 C", "LEE RD 897"
+# County and parish routes in every spelling: refs CR, PR, CO, CH, CSAH, CTH; names "CO RD 896", "CO HWY 12", "PARISH RD 217 C", "PAR RD 5",
+# "CSAH 12", a county's own prefix ("LEE RD 897", not "ST RD" / "US RD").
+COUNTY_REF = re.compile(r'(?:CR|PR|CO|CH|CSAH|CTH|CORD|COUNTY)[0-9]+[A-Z]?')
+COUNTY_NAME = re.compile(r'\b(?:CO|PARISH|PAR|CR|PR|CSAH|CH|CTH)\b.*\b[0-9]+\b|(?<!\bST )(?<!\bUS )\bRD [0-9]+\b')
 
 
 def county_numbers(keys):
     """The (number, letter) pairs of the county or parish numbers among name and ref keys (CR / PR refs, county-road names only)."""
     out = set()
     for k in keys:
-        if re.fullmatch(r'(?:CR|PR)[0-9]+[A-Z]?', k) or COUNTY_NAME.search(k):
+        if COUNTY_REF.fullmatch(k) or COUNTY_NAME.search(k):
             out |= numbers(k)
     return out
 
@@ -282,11 +285,12 @@ def addr_key(key):
     return ' '.join(_NAD_MORE.get(w, w) for w in key.split() if w != 'JR')
 
 
-def addresses_on(counts, key):
-    """How many distinct NAD addresses in counts ({street key: n}) are on this name: the same base, and the same suffix and direction
-    where both have one ("Oak Dr" addresses never confirm "Oak St", nor S Main N Main)."""
+def addresses_on(points, key):
+    """How many distinct NAD address points in points ({street key: {(x, y)}}) are on this name: the same base, and the same suffix and
+    direction where both have one ("Oak Dr" addresses never confirm "Oak St", nor S Main N Main). One point listed under two spellings
+    ("Oak St" and "N Oak St") is one address."""
     k = addr_key(key)
-    return sum(n for street, n in counts.items() if same_name(k, street))
+    return len(set().union(set(), *(pts for street, pts in points.items() if same_name(k, street))))
 
 
 def ref_conflict(add, own):
@@ -744,14 +748,14 @@ def pass_osm(blocks, keys, n_osm, parts):
                     for key in ks:
                         carried[c][key].add(o2['l'])
         # Each NAD address goes to its nearest street within ADDR_M (never a freeway, ramp, track or unnamed service way): per way, how many
-        # DISTINCT addresses (point and street) carry each street key; a building's units are one address.
+        # address points carry each street key (a building's units are one point; addresses_on counts a point once per name).
         on_way = defaultdict(lambda: defaultdict(set))
         for x, y, street in set(adr):
             best = nearest_street(oix, osm, x, y) if street else None
             if best:
                 on_way[best[1]][street].add((x, y))
         for lid, c in on_way.items():
-            parts.put(str(lid % PARTS), {'l': lid, 'nad': {k: len(v) for k, v in c.items()}})
+            parts.put(str(lid % PARTS), {'l': lid, 'nad': {k: sorted(v) for k, v in c.items()}})
         keys_of = [[(name_key(v), v) for v in s['nm']] for s in src]  # name keys once per block, not per sample
         seg = lambda sid: (six.segs[sid][:2], six.segs[sid][2:4]) if six.segs[sid][:2] <= six.segs[sid][2:4] else (six.segs[sid][2:4], six.segs[sid][:2])
         for o in osm:
@@ -762,7 +766,7 @@ def pass_osm(blocks, keys, n_osm, parts):
             L = sum(q[3] for q in ss)
             end = END_M if o['n'] > 1 else min(END_M, L / 4)
             tot = ti = tcov = conf = 0.0
-            along, spans = defaultdict(float), defaultdict(list)
+            along, spans, along_src = defaultdict(float), defaultdict(list), defaultdict(float)  # along_src: a number's along, per source
             at = 0.0
             for x, y, br, w, _, _ in ss:
                 at += w
@@ -781,6 +785,7 @@ def pass_osm(blocks, keys, n_osm, parts):
                     conf += w
                 got = {('n', v) for k, _, sid in tig if not own or seg(sid) in own for kk, v in keys_of[k] if kk not in nk}
                 got |= {('r', v) for k, _, _ in hits for v in src[k]['rf'] if ref_key(v) not in o['rk']}
+                by_src = {(v, src[k]['s']) for k, _, _ in hits for v in src[k]['rf'] if ref_key(v) not in o['rk']}
                 for v in got:
                     sp = spans[v]  # where along the chunk (metres) the value runs: merged runs of samples
                     if sp and at - w - sp[-1][1] <= 2 * STEP_M:
@@ -791,6 +796,8 @@ def pass_osm(blocks, keys, n_osm, parts):
                     continue
                 for v in got:
                     along[v] += w
+                for v in by_src:
+                    along_src[v] += w
             # The names of the OSM ways that touch this way's own ends: a line that carries one of them on past the junction is that street
             # spilling over (TIGER's J Robertson Rd runs on up a driveway OSM keeps apart).
             # The ways that CONTINUE this one, joined through its own ends, way after way (up to CHAIN ways): at each join a way whose own end
@@ -832,9 +839,11 @@ def pass_osm(blocks, keys, n_osm, parts):
             near, twin, cnear = set(), set(), set()
             # The county numbers on every source line and OSM way within NEAR_SAME_M (every 30 m), any bearing, where a county number runs
             # along this chunk: one off beside it (TIGER's Lee Road 897 5 m from County Road 896) makes it ambiguous.
-            if any(k == 'r' and v.split()[0] in COUNTY_NET for k, v in spans):
+            if any(k == 'r' and v.split()[0] in COUNTY_NET for k, v in spans) or any(
+                    county_numbers([ref_key(r)]) for x, y, _, _, _, _ in (ss[0], ss[len(ss) // 2], ss[-1]) for q in six.near(x, y, FAR_M)
+                    for r in src[q[0]]['rf']):  # ... or a copy's, drawn 25-150 m off
                 for x, y, _, _, _, _ in ss[::3] + ss[-1:]:
-                    cnear |= {ref_key(r) for q in six.near(x, y, NEAR_SAME_M) for r in src[q[0]]['rf'] if r.split()[0] in COUNTY_NET}
+                    cnear |= {ref_key(r) for q in six.near(x, y, NEAR_SAME_M) for r in src[q[0]]['rf'] if county_numbers([ref_key(r)])}
                     cnear |= {k for q in oix.near(x, y, NEAR_SAME_M) if osm[q[0]]['l'] != o['l'] for k in osm[q[0]]['ak'] + osm[q[0]]['rk']
                               if county_numbers([k])}
             for k_, (x, y, br, _, _, _) in enumerate(ss):
@@ -854,7 +863,7 @@ def pass_osm(blocks, keys, n_osm, parts):
             mc = o['n'] == 1 and tot < MIN_UNNAMED_M and not o.get('ra') and len(oneway_at) == 2
             parts.put(str(o['l'] % PARTS), {'l': o['l'], 'c': o['c'], 'f0': [round(o['g'][0][0], 5), round(o['g'][0][1], 5)], 'w': o['w'], 'h': o['h'], 'nk': o['nk'], 'rk': o['rk'], 't': tot, 'ti': ti, 'conf': conf,
                                             'ak': o['ak'], 'cn': sorted(k for k in cont if k[0] == 'n'), 'mc': mc, 'cnear': sorted(cnear),
-                                            'nb': sorted(nb), 'near': sorted(near - cont), 'twin': sorted(twin), 'a': [[k, v, w] for (k, v), w in along.items()],
+                                            'nb': sorted(nb), 'near': sorted(near - cont), 'twin': sorted(twin), 'a': [[k, v, w] for (k, v), w in along.items()], 'as': [[v, s_, w] for (v, s_), w in along_src.items()],
                                             'sp': [[k, v, x] for (k, v), x in spans.items()], 'b': [min(ys), min(xs), max(ys), max(xs)]})
             if o['n'] == 1:
                 matched[o['l']] = tcov >= SHARE * tot
@@ -982,10 +991,12 @@ def pass_sources(st, blocks, keys, matched, parts, new_out, stats, cover):
                 for cx in range(math.floor((min(xs) - dx) / ADDR_CELL), math.floor((max(xs) + dx) / ADDR_CELL) + 1):
                     for x, y, street in grid[0].get((cy, cx), ()):
                         d = min(point_seg(x, y, *geom[k], *geom[k + 1])[0] for k in range(len(geom) - 1))
+                        if d > ADDR_M:
+                            continue
                         osm_d = nearest_street(oix, osm, x, y)
-                        if d <= ADDR_M and (osm_d is None or d < osm_d[0]):
+                        if osm_d is None or d < osm_d[0]:
                             on[street].add((x, y))
-            return {k: len(v) for k, v in on.items()}
+            return on
         tig = [s for s in src if s['s'] == 'tiger']
         tix = index(tig)
         length, hw = defaultdict(float), {o['l']: o for o in osm}
@@ -1146,9 +1157,10 @@ def pass_sources(st, blocks, keys, matched, parts, new_out, stats, cover):
                         # nearest this piece.
                         rsrc = {v: ({s['s']} if v in s['rf'] else set()) | by[('r', v)] for v in refs}
                         keep_r = [v for v in refs if v.split()[0] not in COUNTY_NET or {'tiger', 'dot'} <= rsrc[v]]
+                        pts = piece_addresses(geom) if names and s['s'] == 'tiger' and s['m'] in ROAD_MTFCC else {}  # once per piece
                         keep_n = [v for v in names if s['s'] == 'tiger' and s['m'] in ROAD_MTFCC
                                   and (set(name_key(v).split()) & STREET_TYPES or s['m'] in ('S1100', 'S1200'))
-                                  and addresses_on(piece_addresses(geom), name_key(v)) >= ADDR_NEED]
+                                  and addresses_on(pts, name_key(v)) >= ADDR_NEED]
                         stats['new values refused'] += len(names) - len(keep_n) + len(refs) - len(keep_r)
                         names, refs = keep_n, keep_r
                         hw_, service = CLASS.get(s['m'], (None, None))
@@ -1175,7 +1187,7 @@ def pass_sources(st, blocks, keys, matched, parts, new_out, stats, cover):
                 i = j + 1
 
 
-def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=True):
+def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=True, reasons=None):
     """Phase 4: per OSM way, the source values its samples went to (pass_sources), kept where the line runs along the way (pass_osm `along`)
     for ALONG_SHARE of its inner length or ALONG_M; a number also for SHARE of the whole way; a name a street touching the way's end already
     carries (that street spilling on past the junction) only for ALONG_M; a name a copy gives (a line drawn off the way) for as much of the
@@ -1189,15 +1201,16 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
         for r in parts.lines(key):
             a = agg.setdefault(r['l'], {'t': 0.0, 'ti': 0.0, 'conf': 0.0, 'b': None, 'nb': set(), 'near': set(), 'twin': set(), 'chunks': [],
                                         'along': defaultdict(float), 'v': defaultdict(float), 'tags': defaultdict(set), 'cn': set(), 'mc': False,
-                                        'nad': defaultdict(int), 'cnear': set()})
+                                        'nad': defaultdict(set), 'cnear': set(), 'along_src': defaultdict(float)})
             if 'nad' in r:
-                for b, c in r['nad'].items():
-                    a['nad'][b] += c
+                for b, pts in r['nad'].items():
+                    a['nad'][b] |= {tuple(p) for p in pts}
                 continue
             if 'v' in r:
                 for k, x, g, w, tag in r['v']:
-                    a['v'][(k, x, g)] += w
-                    a['tags'][(k, x, g)].add(tag)  # per entry: only an entry the rules keep counts as a source
+                    e = (k, x, g, tag if k[-1] == 'r' else '')  # a number per source: each must pass the rules on its own
+                    a['v'][e] += w
+                    a['tags'][e].add(tag)
                 continue
             a['w'], a['nk'], a['ak'], a['rk'], a['h'] = r['w'], r['nk'], r['ak'], r['rk'], r['h']
             a['cn'] |= set(r['cn'])
@@ -1214,6 +1227,8 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
             a['chunks'].append((r['c'], r['t'], r['sp']))
             for k, x, w in r['a']:
                 a['along'][(k, x)] += w
+            for x, s_, w in r['as']:
+                a['along_src'][(x, s_)] += w
             a['b'] = r['b'] if a['b'] is None else [min(a['b'][0], r['b'][0]), min(a['b'][1], r['b'][1]), max(a['b'][2], r['b'][2]), max(a['b'][3], r['b'][3])]
         for lid in sorted(agg):
             a = agg[lid]
@@ -1221,7 +1236,7 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
             if not a['v'] or not t or a['b'] is None:
                 continue
             need = max(min(ALONG_SHARE * a['ti'], ALONG_M), min(2 * STEP_M, 0.9 * a['ti']))  # never one sample (but most of a 13 m bridge)
-            copied = {x for (k, x, g) in a['v'] if k == 'cn'}
+            copied = {x for (k, x, g, _) in a['v'] if k == 'cn'}
             def why(k, x, g, w):
                 """None when the value is kept, else the rule that refused it (counted in the coverage file)."""
                 key = 'n' + name_key(x) if k[-1] == 'n' else 'r' + ref_key(x)
@@ -1245,11 +1260,12 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
                 return None if k == 'n' or w >= SHARE * t else 'number along under half the way'
             own_names = {'n' + k for k in a['ak']}
             nearby = {k[1:] for k in (a['near'] | a['cn'] | own_names) if k[0] == 'n'}  # every OSM name within CARRIER_M, its own too
-            def new_why(k, x, w, dot_ok, srcs):
+            def new_why(k, x, w, dot_ok, srcs, src=''):
                 """The accuracy rules (owner, 2026-12-01), on a value the rules above keep: None, or the rule that refuses it."""
                 # The line runs along (nearly) the whole way, same bearing: measured on the way (pass_osm), and by the samples that went to it
                 # (a copy, 25-150 m off, by those alone). Never a way it crosses or only touches.
-                runs = (k[0] == 'c' or a['along'].get((k[-1], x), 0.0) >= ALONG_ALL * a['ti']) and w >= ALONG_ALL * t
+                along = a['along_src'].get((x, src), 0.0) if src else a['along'].get((k[-1], x), 0.0)  # a number: that source's own
+                runs = (k[0] == 'c' or along >= ALONG_ALL * a['ti']) and w >= ALONG_ALL * t
                 if k[-1] == 'r':
                     # ... unless OSM's own name says the number: County Road 88 takes CR 88 from a TIGER line drawn 8-40 m off it.
                     rk = ref_key(x)
@@ -1295,19 +1311,21 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
                 return None
             vals, only_new, kept_srcs = defaultdict(float), {}, defaultdict(set)
             entries = sorted(a['v'].items(), key=lambda kv: kv[0][0][-1] == 'n')  # numbers first: a DOT number lets a name through
-            old = {e: why(*e, w) for e, w in entries}
-            # The sources of a value: only its entries the rules above keep (a copy refused there is no second source).
+            old = {e: why(*e[:3], w) for e, w in entries}
+            # The sources of a number: only its entries that pass on their own (the rules above, and along 80% of the way by that source
+            # alone): TIGER's CR 561 along 800 m and a DOT line along 100 m are one source, not two.
             srcs_of = defaultdict(set)
             for e, w in entries:
-                if old[e] is None:
+                if old[e] is None and (e[0][-1] == 'n' or ((e[0][0] == 'c' or a['along_src'].get((e[1], e[3]), 0.0) >= ALONG_ALL * a['ti'])
+                                                         and w >= ALONG_ALL * t)):
                     srcs_of[(e[0][-1], e[1])] |= a['tags'][e]
-            for (k, x, g), w in entries:
-                r = old[(k, x, g)]
+            for (k, x, g, src), w in entries:
+                r = old[(k, x, g, src)]
                 if r is None:
-                    r = new_why(k, x, w, any(kk == 'r' and 'dot' in kept_srcs[(kk, xx)] for kk, xx in vals), srcs_of[(k[-1], x)])
+                    r = new_why(k, x, w, any(kk == 'r' and 'dot' in kept_srcs[(kk, xx)] for kk, xx in vals), srcs_of[(k[-1], x)], src)
                     if r is None:
                         vals[(k[-1], x)] += w
-                        kept_srcs[(k[-1], x)] |= a['tags'][(k, x, g)]
+                        kept_srcs[(k[-1], x)] |= a['tags'][(k, x, g, src)]
                     else:
                         only_new.setdefault((k[-1], x), r)
                 if r is not None and rejected is not None and k[-1] == 'n':
@@ -1316,6 +1334,8 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
                 for kx, r in only_new.items():
                     if kx not in vals:
                         refused[r] = refused.get(r, 0) + 1
+                        if reasons is not None:
+                            reasons[(a['w'], kx[1])] = r
             # Where along the way each kept value runs: its runs over the way's chunks in order, each run its own span (never the hull of
             # two runs apart); none when they cover nearly the whole way.
             span, off = defaultdict(list), 0.0
@@ -1354,7 +1374,7 @@ def log(msg):
     print(f'  {time.time() - T0:7.0f} s  {msg}', file=sys.stderr, flush=True)
 
 
-def conflate(st, osm_lines, sources, work, out, coverage=None, nad=()):
+def conflate(st, osm_lines, sources, work, out, coverage=None, nad=(), reasons=None):
     """osm_lines: OPL lines; sources: iterable of {src, srcId, names, refs, coords, mtfcc?}; nad: NAD addresses (lat, lon, street key; none:
     no TIGER name passes); out(entry) gets each way entry, then each new way, in bounded memory (spooled through `work`). Returns (ways, new); `coverage` (a dict) gets the audit's numbers (summarise())."""
     blocks, n_osm, n_src = spool_inputs(st, osm_lines, sources, work, nad)
@@ -1367,7 +1387,7 @@ def conflate(st, osm_lines, sources, work, out, coverage=None, nad=()):
     new_out, stats, cover, accepted = Spool(os.path.join(work, 'new')), defaultdict(float), [], set()
     pass_sources(st, blocks, keys, matched, parts, new_out, stats, cover)
     rejected, refused = {}, {}
-    ways = finish_ways(parts, out, accepted, rejected, refused)
+    ways = finish_ways(parts, out, accepted, rejected, refused, reasons=reasons)  # reasons: {(way, value): the new rule that refused it}
     log(f'{st}: {ways} OSM ways named or numbered')
     new = unverified = 0
     if new_out.keys():
