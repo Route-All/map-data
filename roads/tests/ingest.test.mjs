@@ -21,26 +21,33 @@ const readIngest = (file) => {
   const [head, ...rest] = zlib.gunzipSync(fs.readFileSync(file)).toString().trim().split('\n').map((l) => JSON.parse(l));
   return { ...head, ways: rest.filter((e) => e.way != null), new: rest.filter((e) => e.id != null) };
 };
-// ingest.conflate on made-up lines: \`body\` (Python) sets osm = [(id, tags, coords)], src = [...] and may set barriers = [coords], with m(x, y)
-// giving [lon, lat] for metres east and north of (lon0, lat0).
+// ingest.conflate on made-up lines: \`body\` (Python) sets osm = [(id, tags, coords)], src = [...] and may set barriers = [coords] and nad =
+// [NAD addresses] (addr(street, (x, y), ...): one per point; none by default, so no TIGER name passes), with m(x, y) giving [lon, lat] for
+// metres east and north of (lon0, lat0).
 function conflate(st, [lon0, lat0], body) {
   const py = `import sys, json, math, tempfile; sys.path.insert(0, ${JSON.stringify(DIR)}); import ingest
 m = lambda x, y: (${lon0} + x / (111320 * math.cos(math.radians(${lat0}))), ${lat0} + y / 110574)
 line = lambda *pts: [m(*p) for p in pts]
-barriers = []
+barriers, nad = [], []
+addr = lambda street, *pts: [(m(*q)[1], m(*q)[0], ingest.addr_key(ingest.name_key(street))) for q in pts]
 ${body}
 lines = [ingest.opl_way(*w) for w in osm] + [ingest.opl_way(900000 + i, {'waterway': 'canal'}, c) for i, c in enumerate(barriers)]
 out = []
-ingest.conflate('${st}', lines, src, tempfile.mkdtemp(), out.append)
+ingest.conflate('${st}', lines, src, tempfile.mkdtemp(), out.append, None, nad)
 print(json.dumps({'ways': [e for e in out if 'way' in e], 'new': [e for e in out if 'id' in e]}))`;
   return JSON.parse(execFileSync('python3', ['-c', py], { encoding: 'utf8' }));
 }
 
-function ingest() {
+// The fixture as the real data has it: the NAD (r24) has no address in this part of Evangeline Parish, so no TIGER name passes
+// (NAD_OPTIONAL=LA). ingestSynthetic(): the same with tests/ingest-fixture/nad-synthetic/LA.csv.gz, two INVENTED addresses on Cabot Rd beside
+// 12640110, only to test how a name reaches the tiles and the names index.
+function ingest(env = { NAD_OPTIONAL: 'LA', NAD_DIR: tmp('no-nad-') }) {
   const out = tmp('ingest-');
-  execFileSync('python3', [path.join(DIR, 'ingest.py'), 'LA', path.join(FIX, 'osm.opl'), out, '--tiger', FIX, '--dot', path.join(FIX, 'dot-LA.json')]);
+  execFileSync('python3', [path.join(DIR, 'ingest.py'), 'LA', path.join(FIX, 'osm.opl'), out, '--tiger', FIX, '--dot', path.join(FIX, 'dot-LA.json')],
+    { env: { ...process.env, ...env }, stdio: 'pipe' });
   return path.join(out, 'LA.json.gz');
 }
+const ingestSynthetic = () => ingest({ NAD_DIR: path.join(FIX, 'nad-synthetic') });
 const unesc = (s) => s.replace(/%([0-9a-fA-F]+)%/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
 // The fixture's OPL as the GeoJSON lines `osmium export` gives tile.mjs.
 const geojson = () => fs.readFileSync(path.join(FIX, 'osm.opl'), 'utf8').trim().split('\n').map((line) => {
@@ -70,21 +77,25 @@ const waysIn = (t, field, re) => t.chunks.flatMap((c) => c.groupsMatching(field,
 
 test('ingest: Cabot Rd and LA 3247 on OSM way 12640110, line to line; a TIGER-only road is a new way; OSM values are never listed', () => {
   const body = readIngest(ingest());
+  // LaDOTD's LA 3247 along all of it; TIGER's Cabot Rd needs two NAD addresses on it, and the NAD has none here (round 2).
   const cabot = body.ways.find((e) => e.way === 12640110);
-  assert.deepEqual([cabot.names, cabot.refs], [['Cabot Rd'], ['LA 3247']]);
+  assert.deepEqual([cabot.names, cabot.refs], [[], ['LA 3247']]);
+  // No NAD file and the state not NAD_OPTIONAL: the ingest refuses to run (a publish would ship no TIGER names).
+  assert.throws(() => ingest({ NAD_DIR: tmp('no-nad-'), NAD_OPTIONAL: '' }), /no NAD file/);
   // The cross street lies on Cabot Rd and LA 3247 for a few metres only, across them: never tied (a point pass tied I-10 to a cross street).
   assert.equal(body.ways.find((e) => e.way === 990001), undefined);
   // TIGER calls Chemin Whiteville (12638549, LA 29) Whiteville Rd, but OSM's Whiteville Road (12640110) lies within 300 m: never added.
   assert.equal(body.ways.find((e) => e.way === 12638549), undefined);
-  const carbon = body.new.filter((w) => w.names[0] === 'Carbon Loop');
+  // Carbon Loop (TIGER only): two new ways, its name held back like any TIGER name without NAD addresses.
+  const carbon = body.new.filter((w) => /^22039:(110164600693|1105598216868)/.test(w.srcId));
   assert.equal(carbon.length, 2);
   for (const w of carbon) {
     assert.ok(w.id < 0 && Number.isSafeInteger(w.id), 'synthetic ids are negative: OSM ids are positive');
-    assert.deepEqual([w.class, w.src, w.refs, w.unverified], ['residential', 'tiger', [], 'TIGER only, named']); // no DOT line: not routed
+    assert.deepEqual([w.class, w.src, w.names, w.refs, w.unverified], ['residential', 'tiger', [], [], 'TIGER only, unnamed']); // no DOT line: not routed
   }
   assert.ok(body.new.some((w) => w.class === 'service' && !w.names.length), 'an unnamed private road (S1740) is kept');
   // Cabot Rd beyond OSM's way: a new way that starts ON the way's last node, so the road graph joins them.
-  const beyond = body.new.find((w) => w.names[0] === 'Cabot Rd');
+  const beyond = body.new.find((w) => w.srcId.startsWith('22039:110164599835'));
   assert.deepEqual(beyond.geom[0], [-92.24735, 30.74457]);
   assert.equal(new Set(body.new.map((w) => w.id)).size, body.new.length);
 });
@@ -92,7 +103,7 @@ test('ingest: Cabot Rd and LA 3247 on OSM way 12640110, line to line; a TIGER-on
 test('ingest: the tiles find 12640110 by "CABOT RD" and "LA 3247", keep Whiteville Road / LA 29, and return it once', () => {
   const work = tmp('ingest-tiles-');
   fs.mkdirSync(path.join(work, 'ingest'));
-  fs.copyFileSync(ingest(), path.join(work, 'ingest', 'LA.json.gz'));
+  fs.copyFileSync(ingestSynthetic(), path.join(work, 'ingest', 'LA.json.gz')); // invented NAD addresses: Cabot Rd passes, to test the tiles
   execFileSync('node', [path.join(DIR, 'tile.mjs'), 'add', work, 'louisiana'], { input: geojson() });
   packTilesV2(work);
   const all = tiles(work);
@@ -136,7 +147,7 @@ test('ingest: the tiles find 12640110 by "CABOT RD" and "LA 3247", keep Whitevil
 test('ingest: names.py ties Cabot Rd to LA 3247 as the tiles do, and keeps OSM\'s ties', () => {
   const work = tmp('ingest-names-');
   fs.mkdirSync(path.join(work, 'ingest'));
-  fs.copyFileSync(ingest(), path.join(work, 'ingest', 'LA.json.gz'));
+  fs.copyFileSync(ingestSynthetic(), path.join(work, 'ingest', 'LA.json.gz'));
   execFileSync('python3', [path.join(DIR, 'names.py'), 'louisiana', path.join(work, 'names')], { input: fs.readFileSync(path.join(FIX, 'osm.opl')), env: { ...process.env, INGEST_DIR: path.join(work, 'ingest') } });
   const idx = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(work, 'names', 'LA.json.gz'))));
   assert.ok(idx.names['CABOT RD']['LA 3247']);
@@ -232,6 +243,7 @@ src = [t('a', 'Offset Rd', 'S1400', line((0, 45), (1000, 45))),
        t('e', 'Michelle Ln', 'S1400', line((3000, 3000), (3000, 2300))),
        t('f', 'Cross Ln', 'S1400', line((2700, 2300), (3000, 2300), (3300, 2300))),
        t('g', 'Olivier Ave', 'S1400', line((0, -3957), (1000, -3957)))]
+nad = addr('Offset Rd', (300, 10), (600, 10)) + addr('Far Copy Rd', (300, -1990), (600, -1990))
 `);
   const named = Object.fromEntries(r.ways.map((e) => [e.way, e.names]));
   assert.deepEqual(named[1], ['Offset Rd']); // 45 m off, any name: a copy, its name on OSM's way
@@ -260,8 +272,9 @@ src = [{'src': 'dot', 'srcId': 'hr', 'names': [], 'refs': ['HR 9006'], 'coords':
   assert.deepEqual(by[1].refs, ['HR 9006']);
   assert.equal(by[2], undefined); // a short local street beside the parkway: never HR 9006
   assert.deepEqual(by[3].refs, ['HR 9006']); // the only way there, long and beside it all the way: the guard lets it through
-  // A name along 500 m of a 2 km way is its name there; the number along a quarter of it is not the way's.
-  assert.deepEqual([by[4].names, by[4].refs], [['Parish Rd 1108'], []]);
+  // Abington Road, named by OSM, never takes TIGER's other name Parish Rd 1108 without a DOT number agreeing (2026-12-01); the number along a
+  // quarter of it is not the way's.
+  assert.equal(by[4], undefined);
 });
 
 test('ingest: a 6 km two-vertex DOT segment over a motorway numbers it and adds nothing (segments longer than a chunk are cut)', () => {
@@ -288,8 +301,10 @@ src = [{'src': 'dot', 'srcId': 'us90', 'names': [], 'refs': ['US 90'], 'coords':
   assert.deepEqual(by[1].refs, ['US 90']);
   assert.equal(by[2], undefined); // the aisle is nearer to nothing: the US 90 samples went to US 90's own way
   assert.equal(by[3], undefined); // TIGER confirms Oak Street there: Elm St is another street drawn off
-  assert.deepEqual(by[4].names, ['Cabot Rd']); // no TIGER Whiteville there: Cabot Rd is this road's name too
-  assert.deepEqual([by[5].names, by[5].refs], [['Parish Rd 174'], ['PR 174']]); // an alternate name on Young Rd's own vertices: kept
+  // 2026-12-01: OSM names both roads, and no DOT number agrees with TIGER's other name (Cabot Rd, Parish Rd 174); a parish number from TIGER
+  // alone (nothing in OSM says 174) needs a second source (round 2).
+  assert.equal(by[4], undefined);
+  assert.equal(by[5], undefined);
 });
 
 test('ingest: an Interstate line drawn off for half a frontage road never numbers it (tertiary: guarded, needs 80%)', () => {
@@ -333,16 +348,20 @@ test('ingest: the build drops a new way OSM has mapped since the ingest ran', as
 test('ingest: the 22 name additions checked on Google (rounds 4-5): spills at junctions and onto parallel ways drop, the rest stay', () => {
   // tests/ingest-fixture/la-reviewed: today's OSM, TIGER/Line 2025 and LaDOTD lines within ~400 m of each way, trimmed from the full sets.
   const F = path.join(FIX, 'la-reviewed'), out = tmp('ingest-reviewed-');
-  execFileSync('python3', [path.join(DIR, 'ingest.py'), 'LA', path.join(F, 'osm.opl'), out, '--tiger', F, '--dot', path.join(F, 'dot-LA.json')], { stdio: 'pipe' });
+  execFileSync('python3', [path.join(DIR, 'ingest.py'), 'LA', path.join(F, 'osm.opl'), out, '--tiger', F, '--dot', path.join(F, 'dot-LA.json')],
+    { stdio: 'pipe', env: { ...process.env, NAD_DIR: path.join(F, 'nad') } }); // la-reviewed/nad: the real NAD (r24) around these ways
   const by = Object.fromEntries(readIngest(path.join(out, 'LA.json.gz')).ways.map((e) => [e.way, e]));
   const has = (way, name) => (by[way]?.names ?? []).includes(name);
-  for (const [way, name] of [[12665214, 'St Patrick Brg'], [13517129, 'Rustic Cir'], [12618868, 'Lakeroad Dr'], [350988863, 'S Chatham Spr']])
-    assert.ok(has(way, name), `${way} keeps ${name}`);
+  // OSM's own name spelled another way (Saint Patrick Bridge, South Chatham Spur) needs two NAD addresses on it nearest the way too
+  // (2026-12-01, round 2): a bridge and a rural spur have none.
+  for (const [way, name] of [[12665214, 'St Patrick Brg'], [350988863, 'S Chatham Spr']]) assert.ok(!has(way, name), `${way}: no ${name}`);
+  // 2026-12-01: another name than OSM's own (Rustic Greenery Circle, Lake Road) needs a DOT number along the way to agree; none does here.
+  assert.ok(!has(13517129, 'Rustic Cir') && !has(12618868, 'Lakeroad Dr'));
   // Round 5: a designation is no street name ("State Rte 733", "US Hwy 171", "Parish Rd 576"): its number is a ref when OSM lacks it.
   for (const [way, name] of [[1084142748, 'State Rte 733'], [772494195, 'US Hwy 171'], [12697380, 'Parish Rd 576'], [12672306, 'State Rte 93']])
     assert.ok(!has(way, name), `${way} gets no name ${name}`);
   assert.deepEqual(by[12672306].refs, ['LA 93']); // Ridge Road: TIGER's State Rte 93, a number OSM lacked
-  assert.deepEqual(by[350988863].refs, ['PR 112']); // South Chatham Spur: TIGER's Parish Rd 112 on the same vertices
+  assert.deepEqual(by[350988863].refs, ['PR 112']); // South Chatham Spur: TIGER's Parish Rd 112 on the same vertices, OSM's name_1 Parish Road 112
   // TIGER's J Robertson Rd runs on up a 58 m driveway that leaves OSM's J Robertson Road: a spill past the junction.
   assert.ok(!has(1563960116, 'J Robertson Rd'));
   // Triple M Dr and W 60th St both drawn 25-60 m off one unnamed way in a field: two copies, two names, neither.
@@ -351,13 +370,14 @@ test('ingest: the 22 name additions checked on Google (rounds 4-5): spills at ju
   assert.ok(!has(13503945, 'Gitz Rd'));
   // OSM's Brady Road, 69 m off, already carries Parish Road 111 (name_1): not Janet Lynn Court's (round 5).
   assert.ok(!has(13499456, 'Parish Rd 111'));
-  // Laroux Rd runs within 25 m of only 24 m of this 75 m way, but within 40 m of 41 m of it: TIGER's line drawn off it, a copy (round 5).
-  assert.ok(has(13432153, 'Laroux Rd'));
+  // Laroux Rd runs within 25 m of only 24 m of this 75 m way, within 40 m of 41 m of it (a copy, round 5): 2026-12-01, a name on an unnamed
+  // way needs its line along 80% of it.
+  assert.ok(!has(13432153, 'Laroux Rd'));
   // OSM's own Orange Grove Road meets Autumn Ridge Drive at its bend, mid-way, not end to end: never added to Autumn Ridge (round 5).
   assert.ok(!has(12667590, 'Orange Grove Rd'));
-  // Google puts Turn Row on the road ~200 m east and Easy St elsewhere, but TIGER's own lines lie on these very ways (0 m, 4 m) and OSM
-  // names neither road: no rule here can tell them apart without copying Google, so they stay (round 5, reported).
-  assert.ok(has(13491024, 'Turn Row') && has(320612441, 'Easy St'));
+  // Google puts Turn Row on the road ~200 m east and Easy St elsewhere. Turn Row's line runs along 400 m of this 1.65 km way: under 80%,
+  // dropped (2026-12-01). Easy St's lies on its way (4 m) for all of it, but no NAD address on Easy St is nearest it: dropped (round 2).
+  assert.ok(!has(13491024, 'Turn Row') && !has(320612441, 'Easy St'));
 
 });
 
@@ -407,7 +427,8 @@ src = [{'src': 'dot', 'srcId': 'us90', 'names': [], 'refs': ['US 90'], 'coords':
   // A dual carriageway, both one-way, same class: the unnamed one takes the name its twin carries (a name, not a number).
   const dual = conflate('LA', [-92, 30], `osm = [(1, {'highway': 'primary', 'oneway': 'yes', 'name': 'Main St'}, line((0, 0), (2000, 0))),
        (2, {'highway': 'primary', 'oneway': 'yes'}, line((2000, 30), (0, 30)))]
-src = [{'src': 'tiger', 'srcId': 'm', 'mtfcc': 'S1200', 'names': ['Main St'], 'refs': [], 'coords': line((0, 30), (2000, 30))}]`);
+src = [{'src': 'tiger', 'srcId': 'm', 'mtfcc': 'S1200', 'names': ['Main St'], 'refs': [], 'coords': line((0, 30), (2000, 30))}]
+nad = addr('Main St', (500, 40), (1500, 40))`);
   assert.deepEqual(dual.ways.find((e) => e.way === 2)?.names, ['Main St']);
 });
 
@@ -417,11 +438,12 @@ test('ingest (Fable final): a driveway leaving a road\'s end at an acute angle d
        (2, {'highway': 'service'}, line((500, 0), (500 - 470, 171)))]
 src = [{'src': 'tiger', 'srcId': 'e', 'mtfcc': 'S1400', 'names': ['Elm Rd'], 'refs': [], 'coords': line((500, 0), (500 - 470, 171))}]`);
   assert.equal(back.ways.find((e) => e.way === 2), undefined);
-  // Oak Ln along 0-400 m and 1200-1600 m of a 2 km way: two spans, not one 0-1600 m hull.
-  const two = conflate('LA', [-92, 30], `osm = [(1, {'highway': 'residential'}, line((0, 0), (2000, 0)))]
-src = [{'src': 'tiger', 'srcId': 'a', 'mtfcc': 'S1400', 'names': ['Oak Ln'], 'refs': [], 'coords': line((0, 2), (400, 2))},
-       {'src': 'tiger', 'srcId': 'b', 'mtfcc': 'S1400', 'names': ['Oak Ln'], 'refs': [], 'coords': line((1200, 2), (1600, 2))}]`);
-  const spans = two.ways.find((e) => e.way === 1).at['Oak Ln'];
+  // N Oak Ln (OSM's own Oak Lane, spelled another way) along 0-400 m and 1200-1600 m of a 2 km way: two spans, not one 0-1600 m hull.
+  const two = conflate('LA', [-92, 30], `osm = [(1, {'highway': 'residential', 'name': 'Oak Lane'}, line((0, 0), (2000, 0)))]
+src = [{'src': 'tiger', 'srcId': 'a', 'mtfcc': 'S1400', 'names': ['N Oak Ln'], 'refs': [], 'coords': line((0, 2), (400, 2))},
+       {'src': 'tiger', 'srcId': 'b', 'mtfcc': 'S1400', 'names': ['N Oak Ln'], 'refs': [], 'coords': line((1200, 2), (1600, 2))}]
+nad = addr('Oak Ln', (200, 10), (1400, 10))`);
+  const spans = two.ways.find((e) => e.way === 1).at['N Oak Ln'];
   assert.equal(spans.length, 2);
   assert.ok(spans[0][1] < 500 && spans[1][0] > 1100);
 });
@@ -433,4 +455,201 @@ test('ingest (Fable final): from_run publishes only a finished, successful run o
   assert.match(unpublishable(run, ['ingest-LA'], 'abd', ['LA']), /built from abc/);
   assert.match(unpublishable({ ...run, conclusion: 'cancelled' }, ['ingest-LA'], 'abc', ['LA']), /not completed\/success/);
   assert.match(unpublishable(run, ['ingest-LA', 'pbf-TX'], 'abc', ['LA', 'TX']), /no ingest file for TX/);
+});
+
+// tests/ingest-fixture/verdicts: the 76 additions checked on Google (2026-12-01; 19 wrong, 16 unclear), with the OSM ways around each (OSM API
+// map calls, 450 m around the way), the TIGER/Line 2025 records, DOT lines and NAD (r24) addresses within that box. Per state: { osm: [OPL],
+// tiger: [records], dot, nad: [[lat, lon, street]] }. FL and GA's NAD has no address near their cases: no TIGER name there.
+function verdictRun(F = path.join(FIX, 'verdicts')) {
+  const py = `import sys, json, gzip, tempfile; sys.path.insert(0, ${JSON.stringify(DIR)}); import ingest
+cases = json.load(open(${JSON.stringify(path.join(F, 'verdicts.json'))}))
+got, why = {}, {}
+for st in sorted({c['state'] for c in cases}):
+    d = json.load(gzip.open(${JSON.stringify(F)} + f'/{st}.json.gz', 'rt'))
+    by = {}
+    for r in d['tiger']:
+        by.setdefault(r['county'], []).append(r)
+    src = [s for county, rs in by.items() for s in ingest.tiger_lines(st, county, rs)] + list(ingest.dot_sources(st, d['dot']))
+    out, reasons = [], {}
+    ingest.conflate(st, d['osm'], src, tempfile.mkdtemp(), out.append, None, d['nad'], reasons)
+    for e in out:
+        if 'way' in e:
+            got[f"{st} {e['way']}"] = e['names'] + e['refs']
+    for (way, v), r in reasons.items():
+        why.setdefault(f"{st} {way}", {})[v] = r
+print(json.dumps({'cases': cases, 'got': got, 'why': why}))`;
+  return JSON.parse(execFileSync('python3', ['-c', py], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 }));
+}
+
+test('ingest (2026-12-01): the 76 additions checked on Google: the wrong ones go, the correct ones stay unless a precision rule names them', () => {
+  const { cases, got, why } = verdictRun();
+  const adds = (c) => got[`${c.state} ${c.way}`] ?? [];
+  // Every correct addition, kept or dropped, with the rule (precision first: a dropped correct one is the price of the wrong ones).
+  // Dropped ones: the rule number (ingest.py new_why) that refused the value, and why.
+  const correct = {
+    'AK 178824682': 'keep', 'CT 17228842': 'keep', 'AL 7346161': 'keep', 'AL 7587989': 'keep', 'AL 159379610': 'keep', 'AL 1369118563': 'keep',
+    'DC 130889731': 'keep', 'DC 1176510909': 'keep', 'AR 12776120': 'keep', 'AR 12854471': 'keep', 'AR 12926563': 'keep', 'AR 12810291': 'keep',
+    'AR 621369803': 'keep', 'AR 12906279': 'keep', 'DE 189086976': 'keep', 'DE 17210868': 'keep', 'DE 742464975': 'keep', 'CO 702314059': 'keep',
+    'FL 533895261': 'keep',
+    'AK 213656824': ['7', 'no NAD address near'], 'AK 8987038': ['7', 'one NAD address on S Bluebell Ln'], 'AK 1339431253': ['7', 'none on Hazy Ln'],
+    'AK 303901781': ['3', '1 letter off OSM\'s Hilcrest Drive'], 'AK 298449717': ['4', 'not OSM\'s North Lucus Road, no DOT number'],
+    'CT 17179637': ['7', 'one NAD address on Riverwalk Dr'], 'CT 917128671': ['3', '1 letter off OSM\'s Mayfaire Lane'],
+    'CT 1585258218': ['7', 'an airport connector has no address'], 'AL 6265649': ['6', 'CR 561 from TIGER alone'],
+    'AL 8853666': ['5c', 'Spring Creek runs along under 80% of the way'], 'AL 7732440': ['7', 'the NAD says Whitetail Dr, not Rd'],
+    'DC 1489997933': ['7', 'a parkway'], 'DC 1580187418': ['7', 'none on 39th St NE'],
+    'DC 130889693': ['4', 'not OSM\'s Martin Luther King Junior Avenue by spelling, no DOT number'], 'DC 589905413': ['7', 'a roundabout'],
+    'AR 12892671': ['5a', 'a service driveway'], 'DE 1342099243': ['7', 'a freeway'], 'CO 16965619': ['7', 'none on 45th Ave'],
+    'CO 17143170': ['7', 'none on 41 L Rd'], 'CO 132364785': ['7', 'a ramp'], 'FL 47281723': ['7', 'FL\'s NAD has none here'],
+    'FL 11004652': ['3', '1 letter off OSM\'s Northwest Canyon Road'],
+  };
+  assert.equal(cases.filter((c) => c.verdict === 'CORRECT').length, Object.keys(correct).length);
+  // AL 4 on 36th St S and the 24th St N viaduct: Google called them wrong, but they are KEPT on purpose. OSM itself tags both ways ref=US 78
+  // (AL 4 is ALDOT's number for US 78), and ALDOT's AL-4 line runs along all of each (36th St S is eastbound US 78 between the 4th Ave S /
+  // 3rd Ave S one-way pair): the DOT and OSM support them, no spill.
+  const evidence = new Set(['AL 48689134', 'AL 7767923']);
+  for (const c of cases) {
+    const id = `${c.state} ${c.way}`;
+    if (c.verdict === 'WRONG' && !evidence.has(id)) for (const v of c.adds) assert.ok(!adds(c).includes(v), `${id}: ${v} (${c.google}) is dropped`);
+    if (c.verdict !== 'CORRECT') continue;
+    if (correct[id] === 'keep') for (const v of c.adds) assert.ok(adds(c).includes(v), `${id}: ${v} (${c.google}) stays`);
+    else {
+      const [rule, because] = correct[id], lost = c.adds.filter((v) => !adds(c).includes(v));
+      assert.ok(lost.length, `${id}: dropped (${because})`);
+      for (const v of lost) assert.ok(String(why[id]?.[v]).startsWith(`${rule} `), `${id}: ${v} dropped by rule ${rule} (${because}), got: ${why[id]?.[v]}`);
+    }
+  }
+  assert.deepEqual(adds({ state: 'AL', way: 48689134 }), ['AL 4']);
+  assert.deepEqual(adds({ state: 'AL', way: 7767923 }), ['AL 4']);
+});
+
+test('ingest (2026-12-01, round 2): county numbers Google put on the neighbouring road go; CDOT\'s own CO 7 on Canyon Blvd stays', () => {
+  // tests/ingest-fixture/recheck: the round-1 re-check's two wrong additions and CO 7, with OSM, TIGER, DOT and NAD around them.
+  const { cases, got } = verdictRun(path.join(FIX, 'recheck'));
+  const adds = (st, way) => got[`${st} ${way}`] ?? [];
+  // TIGER's "Parish Rd 217 C" was read as PR 217 (the road beside it); OSM's own name says 217 C.
+  assert.ok(!adds('LA', 12604906).includes('PR 217'));
+  // OSM and TIGER both say County Road 896, but TIGER's Lee Road 897 runs 5 m off it and Google labels the road 897: one off, ambiguous.
+  assert.ok(!adds('AL', 7788960).includes('CR 896'));
+  // Google shows only CO 119 on Canyon Blvd, but CDOT's own route layer runs SH 7 (route 007B, "CANYON BLVD") and TIGER's State Hwy 7 along it.
+  assert.deepEqual(adds('CO', 327087734), ['CO 7']);
+  assert.equal(cases.length, 3);
+});
+
+test('ingest (2026-12-01): no number from a fraction; a number never contradicts OSM\'s own; TIGER\'s variants of an OSM name', () => {
+  const py = `import sys, json; sys.path.insert(0, ${JSON.stringify(DIR)}); from ingest import tiger_refs, ref_conflict, ref_key, near_miss, same_name, name_key
+k = lambda r: [ref_key(x) for x in r]
+print(json.dumps([
+  [tiger_refs('CO', n, 'C') for n in ['County Road 43 1/10', 'Co Rd 43.12', 'Co Rd 6 1/2', 'Co Rd 43', 'Parish Rd 217 C', 'Co Rd 12 N']],
+  [ref_conflict(ref_key(a), k(own)) for a, own in [('US 62', ['US 62B']), ('US 412', ['US 62B']), ('CR 12', ['CR 43 1/10']), ('US 62B', ['US 62']),
+    ('US 71 Business', ['US 71B']), ('DE 1', ['DE 1 Toll']), ('AL 4', ['US 78']), ('LA 3247', ['LA 29']), ('US 412', ['US 62']), ('FL 816', ['SR 816']), ('US 412', ['US 71', 'US 71B'])]],
+  [near_miss(name_key(a), name_key(b)) for a, b in [('Oak St', 'Oak Drive Southeast'), ('Gold Eagle Rd', 'Gold Eagle Drive'), ('Concord Dr', 'Concord Road Southeast'),
+    ('Welness St', 'Wellness Street'), ('Clare St', 'Clark Street'), ('39th St NE', '38th Street Northeast'), ('Elm St', 'Oak Street'), ('Bragaw St', 'South Bragaw Street')]],
+  [same_name(name_key(a), name_key(b)) for a, b in [('Bragaw St', 'South Bragaw Street'), ('White Tail Rd', 'Whitetail Road'), ('Third St', '3rd Street'),
+    ('Meridian Bl', 'Meridian Boulevard'), ('Woodsedge', 'Woodsedge Road'), ('Riverwalk Dr', 'River Walk Drive'), ('Polk Road 418', 'Polk County Road 418'),
+    ('Oak St', 'Oak Drive'), ('Good Hope Rd SE', 'Marion Barry Avenue Southeast')]]]))`;
+  const [refs, conflicts, misses, same] = JSON.parse(execFileSync('python3', ['-c', py], { encoding: 'utf8' }));
+  assert.deepEqual(refs, [[], [], [], ['CR 43'], [], []]); // a lone letter after the number, E/N/S/W too, is its own (217 E is not 217)
+  assert.deepEqual(conflicts, [true, true, true, true, false, false, false, false, false, false, false]); // the last: OSM has plain US 71 too
+  assert.deepEqual(misses, [true, true, true, true, true, false, false, false]);
+  assert.deepEqual(same, [true, true, true, true, true, true, true, false, false]);
+});
+
+test('ingest (2026-12-01): a name on an unnamed way needs a road line along 80% of it, a street name, a class of residential or above', () => {
+  const r = conflate('LA', [-92, 30], `osm = [(1, {'highway': 'residential'}, line((0, 0), (500, 0))),
+       (2, {'highway': 'service'}, line((0, 300), (500, 300))),
+       (3, {'highway': 'residential'}, line((0, 600), (500, 600))),
+       (4, {'highway': 'track'}, line((0, 900), (500, 900))),
+       (5, {'highway': 'residential'}, line((0, 1200), (1000, 1200))),
+       (6, {'highway': 'residential'}, line((0, 1500), (500, 1500))),
+       (10, {'highway': 'primary', 'oneway': 'yes', 'name': 'Dual Hwy'}, line((0, 2000), (2000, 2000))),
+       (11, {'highway': 'primary', 'oneway': 'yes', 'name': 'Dual Hwy'}, line((2000, 2030), (0, 2030))),
+       (12, {'highway': 'tertiary'}, line((1000, 2000), (1000, 2030)))]   # a 30 m median crossing
+t = lambda i, name, mtfcc, pts: {'src': 'tiger', 'srcId': i, 'mtfcc': mtfcc, 'names': [name], 'refs': [], 'coords': pts}
+src = [t('a', 'Hazy Ln', 'S1400', line((0, 1), (500, 1))),
+       t('b', 'Banton St', 'S1400', line((0, 301), (500, 301))),
+       t('c', 'Dtc', 'S1400', line((0, 601), (500, 601))),
+       t('d', 'Arnold Gulch Rd', 'S1400', line((0, 901), (500, 901))),
+       t('e', 'Half Way Rd', 'S1400', line((0, 1201), (600, 1201))),
+       t('f', 'Lot Rd', 'S1780', line((0, 1501), (500, 1501))),
+       t('g', 'Lazy Lagoon Rd', 'S1400', line((1000, 1980), (1000, 2050)))]
+nad = (addr('Hazy Ln', (100, 10), (300, 10)) + addr('Banton St', (100, 310), (300, 310)) + addr('Dtc', (100, 610), (300, 610))
+       + addr('Arnold Gulch Rd', (100, 910), (300, 910)) + addr('Half Way Rd', (100, 1210), (300, 1210)) + addr('Lot Rd', (100, 1510), (300, 1510))
+       + addr('Lazy Lagoon Rd', (1005, 2015), (995, 2015)))`);
+  const by = Object.fromEntries(r.ways.map((e) => [e.way, e.names]));
+  assert.deepEqual(by[1], ['Hazy Ln']);
+  for (const w of [2, 3, 4, 5, 6, 12]) assert.equal(by[w], undefined, `way ${w}`); // service, no street word, track, 60% along, parking-lot line, median crossing
+});
+
+test('ingest (round 2): a TIGER name needs two distinct NAD addresses on that very street nearest the way; Cabot Rd as a synthetic case', () => {
+  // Made-up lines and made-up addresses. Five unnamed residential streets, each with TIGER's name along all of it.
+  const r = conflate('LA', [-92, 30], `osm = [(1, {'highway': 'residential'}, line((0, 0), (500, 0))),
+       (2, {'highway': 'residential'}, line((0, 400), (500, 400))),
+       (3, {'highway': 'residential'}, line((0, 800), (500, 800))),
+       (4, {'highway': 'residential'}, line((0, 1200), (500, 1200))),
+       (5, {'highway': 'tertiary', 'name': 'Whiteville Road', 'ref': 'LA 29'}, line((0, 1600), (1500, 1600))),
+       (6, {'highway': 'residential'}, line((0, 2400), (500, 2400)))]
+t = lambda i, name, pts: {'src': 'tiger', 'srcId': i, 'mtfcc': 'S1400', 'names': [name], 'refs': [], 'coords': pts}
+src = [t('a', 'Oak St', line((0, 1), (500, 1))), t('b', 'Elm St', line((0, 401), (500, 401))), t('c', 'S Pine St', line((0, 801), (500, 801))),
+       t('d', 'Ash St', line((0, 1201), (500, 1201))), t('e', 'Cabot Rd', line((0, 1601), (1500, 1601))), t('g', 'Fir St', line((0, 2401), (500, 2401))),
+       {'src': 'dot', 'srcId': 'la3247', 'names': [], 'refs': ['LA 3247'], 'coords': line((0, 1602), (1500, 1602))},
+       t('f', 'Carbon Loop', line((3000, 0), (3000, 600)))]                    # a road no OSM way covers: a new way
+nad = (addr('Oak Street', (100, 15), (300, 15))                                # two buildings on Oak Street
+       + addr('Elm St', (200, 415)) * 6                                        # one building's six units
+       + addr('N Pine St', (100, 815), (300, 815))                             # the other Pine Street
+       + addr('Ash Dr', (100, 1215), (300, 1215))                              # Ash Drive, not Ash Street
+       + addr('Cabot Rd', (300, 1615), (900, 1615)) + addr('Carbon Loop', (3015, 100), (3015, 400))
+       + addr('Fir St', (200, 2415)) + addr('N Fir St', (200, 2415)))                # one point under two spellings: one address`);
+  const by = Object.fromEntries(r.ways.map((e) => [e.way, e]));
+  assert.deepEqual(by[1].names, ['Oak St']);
+  for (const w of [2, 3, 4, 6]) assert.equal(by[w], undefined, `way ${w}`);
+  // OSM's Whiteville Road / LA 29 takes LaDOTD's LA 3247 and, with two addresses on it, TIGER's other name Cabot Rd (Daniel's case).
+  assert.deepEqual([by[5].names, by[5].refs], [['Cabot Rd'], ['LA 3247']]);
+  assert.deepEqual(r.new.find((w) => w.srcId === 'f').names, ['Carbon Loop']);
+  // The same without addresses: the number stays, no name; the new way stays unnamed.
+  const bare = conflate('LA', [-92, 30], `osm = [(5, {'highway': 'tertiary', 'name': 'Whiteville Road', 'ref': 'LA 29'}, line((0, 1600), (1500, 1600)))]
+src = [{'src': 'tiger', 'srcId': 'e', 'mtfcc': 'S1400', 'names': ['Cabot Rd'], 'refs': [], 'coords': line((0, 1601), (1500, 1601))},
+       {'src': 'dot', 'srcId': 'la3247', 'names': [], 'refs': ['LA 3247'], 'coords': line((0, 1602), (1500, 1602))},
+       {'src': 'tiger', 'srcId': 'f', 'mtfcc': 'S1400', 'names': ['Carbon Loop'], 'refs': [], 'coords': line((3000, 0), (3000, 600))}]`);
+  assert.deepEqual([bare.ways[0].names, bare.ways[0].refs], [[], ['LA 3247']]);
+  assert.deepEqual(bare.new.find((w) => w.srcId === 'f').names, []);
+});
+
+test('ingest (round 2): a county number from TIGER alone, or one off a number beside it, never; with the DOT along it, it stays', () => {
+  const r = conflate('AL', [-85.4, 32.6], `osm = [(1, {'highway': 'residential'}, line((0, 0), (800, 0))),
+       (2, {'highway': 'residential', 'name': 'County Road 896'}, line((0, 400), (800, 400))),
+       (3, {'highway': 'residential', 'name': 'Lee Road 897'}, line((800, 400), (800, 900))),
+       (4, {'highway': 'residential', 'name': 'County Road 18'}, line((0, 1400), (800, 1400)))]
+t = lambda i, ref, pts: {'src': 'tiger', 'srcId': i, 'mtfcc': 'S1400', 'names': [], 'refs': [ref], 'coords': pts}
+src = [t('a', 'CR 561', line((0, 1), (800, 1))), t('b', 'CR 896', line((0, 401), (800, 401))), t('c', 'CR 897', line((800, 400), (800, 900))),
+       t('d', 'CR 18', line((0, 1401), (800, 1401))),
+       {'src': 'dot', 'srcId': 'x', 'names': [], 'refs': ['CR 561'], 'coords': line((0, 2), (800, 2))}]`);
+  const by = Object.fromEntries(r.ways.map((e) => [e.way, e.refs]));
+  assert.deepEqual(by[1], ['CR 561']); // TIGER and a DOT line agree
+  assert.equal(by[2], undefined); // OSM's name agrees, but Lee Road 897 meets it: one off, ambiguous
+  assert.deepEqual(by[4], ['CR 18']); // OSM's own name says it, nothing one off near
+  const solo = conflate('AL', [-85.4, 32.6], `osm = [(1, {'highway': 'residential'}, line((0, 0), (800, 0)))]
+src = [{'src': 'tiger', 'srcId': 'a', 'mtfcc': 'S1400', 'names': [], 'refs': ['CR 561'], 'coords': line((0, 1), (800, 1))}]`);
+  assert.deepEqual(solo.ways, []); // TIGER alone
+});
+
+test('ingest (round 3): each source of a county number passes alone; every county spelling and a copy\'s neighbours count as one off', () => {
+  const r = conflate('AL', [-85.4, 32.6], `osm = [(1, {'highway': 'tertiary'}, line((0, 0), (800, 0))),
+       (2, {'highway': 'residential'}, line((0, 600), (800, 600))),
+       (3, {'highway': 'residential', 'ref': 'CSAH 19'}, line((800, 600), (800, 1100))),
+       (4, {'highway': 'residential'}, line((0, 1600), (800, 1600))),
+       (5, {'highway': 'residential', 'name': 'Par Rd 897'}, line((800, 1640), (800, 2100)))]
+t = lambda i, src, ref, pts: {'src': src, 'srcId': i, 'mtfcc': 'S1400' if src == 'tiger' else '', 'names': [], 'refs': [ref], 'coords': pts}
+src = [t('a', 'tiger', 'CR 561', line((0, 1), (800, 1))), t('b', 'dot', 'CR 561', line((0, 2), (100, 2))),   # the DOT along 100 m of 800
+       t('c', 'tiger', 'CR 18', line((0, 601), (800, 601))), t('d', 'dot', 'CR 18', line((0, 602), (800, 602))),  # CSAH 19 meets it
+       t('e', 'tiger', 'CR 896', line((0, 1640), (800, 1640))), t('f', 'dot', 'CR 896', line((0, 1642), (800, 1642)))]  # 40 m off way 4`);
+  const by = Object.fromEntries(r.ways.map((e) => [e.way, e.refs]));
+  assert.equal(by[1], undefined); // TIGER along all of it, the DOT along an eighth: one source
+  assert.equal(by[2], undefined); // two sources, but CSAH 19 (a county route by another spelling) meets it: one off
+  assert.equal(by[4], undefined); // a copy 40 m off, Par Rd 897 beside it: one off
+  // Without the neighbours, the last two stand.
+  const ok = conflate('AL', [-85.4, 32.6], `osm = [(2, {'highway': 'residential'}, line((0, 600), (800, 600))), (4, {'highway': 'residential'}, line((0, 1600), (800, 1600)))]
+t = lambda i, src, ref, pts: {'src': src, 'srcId': i, 'mtfcc': 'S1400' if src == 'tiger' else '', 'names': [], 'refs': [ref], 'coords': pts}
+src = [t('c', 'tiger', 'CR 18', line((0, 601), (800, 601))), t('d', 'dot', 'CR 18', line((0, 602), (800, 602))),
+       t('e', 'tiger', 'CR 896', line((0, 1640), (800, 1640))), t('f', 'dot', 'CR 896', line((0, 1642), (800, 1642)))]`);
+  assert.deepEqual(Object.fromEntries(ok.ways.map((e) => [e.way, e.refs])), { 2: ['CR 18'], 4: ['CR 896'] });
 });

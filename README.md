@@ -89,7 +89,11 @@ could not be built.
   where it runs 200 m of it), and writes `<ST>.json.gz`: per OSM way the names and numbers its own `name` / `ref` lack, and the roads no
   OSM way covers as new ways (negative ids, joined to OSM at their ends and to each other at TIGER's shared nodes). A TIGER line drawn
   up to 60 m off an OSM way (60-150 m beside a way no TIGER line follows) is that way, and gives it its names. An Interstate or parkway
-  never numbers a local street beside it. Thresholds and rules: the file's docstring. It works in 0.25-degree blocks spooled to disk
+  never numbers a local street beside it. Since 2026-12-01 (a Google check found 19 of 76 additions wrong) a number needs its line along
+  80% of the way and never contradicts OSM's own; a named way takes only its own name spelled another way, or another name when a DOT
+  number agrees; an unnamed way takes a street name only from a TIGER road line along 80% of it, and never a service road, track or median
+  crossing. A county number needs two sources, and every TIGER name two National Address Database addresses on it nearest the way
+  (`NAD_DIR/<ST>.csv.gz` from `roads/nad.py extract`; no file, no TIGER names). Thresholds and rules: the file's docstring. It works in 0.25-degree blocks spooled to disk
   (Louisiana: 8 minutes, 0.5 GB), so every state fits a 7 GB runner.
 - `.github/workflows/ingest.yml` (by hand: a state list or "all", the TIGER year, and `publish`; off is a dry run) runs it one job per
   state, 20 at a time, each with its coverage (`<ST>.coverage.json`: the audit's road-missing / name-missing points and how many are now
