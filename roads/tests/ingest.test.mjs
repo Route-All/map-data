@@ -158,13 +158,22 @@ test('ingest: an entry is inert once the way leaves its box (an OSM merge onto o
   assert.deepEqual(extraRows({ ...e, refs: [] }, [[-92.25, 30.75]], 'LA 29', 'Whiteville Road'), [{ ref: 'LA 29', name: 'Cabot Rd' }]);
   // A name along part of the way only: its row spans that part, clipped from the way's own line.
   const line = [[-92.25, 30.75], [-92.25, 30.751], [-92.25, 30.752]]; // ~222 m north
-  const [row, refs] = extraRows({ ...e, len: 222.4, at: { 'Cabot Rd': [111, 222] } }, line, 'LA 29', 'Whiteville Road');
+  const at = { 'Cabot Rd': [[111, 222]] }, first = line[0];
+  const [row, refs] = extraRows({ ...e, len: 222.4, first, at }, line, 'LA 29', 'Whiteville Road');
   assert.deepEqual([row.span, refs.span], [[111, 222], undefined]); // a name on part of the way, a whole-way number on all of it
   assert.deepEqual(clip(line, row.span), line.slice(1)); // the way's own nodes, never a point OSM lacks
-  // OSM redrew the way since (now 333 m): the part is dropped, the whole-way number stays.
+  // A name along two parts: one row per part, never their hull. A partial ref: its own row; the whole-way ref does not widen it.
+  const two = extraRows({ ...e, refs: ['LA 3247', 'LA 29 Bus'], len: 222.4, first, at: { 'Cabot Rd': [[0, 60], [160, 222]], 'LA 29 Bus': [[0, 111]] } }, line, 'LA 29', 'Whiteville Road');
+  assert.deepEqual(two.map((r) => [r.ref, r.name, r.span]), [['LA 29', 'Cabot Rd', [0, 60]], ['LA 29', 'Cabot Rd', [160, 222]],
+    ['LA 3247', 'Whiteville Road', undefined], ['LA 29 Bus', 'Whiteville Road', [0, 111]]]);
+  // OSM redrew the way since (now 333 m), or reversed it (another first node): the parts are dropped, the whole-way number stays.
   const longer = [...line, [-92.25, 30.753]];
-  assert.deepEqual(extraRows({ ...e, len: 222.4, at: { 'Cabot Rd': [111, 222] } }, longer, 'LA 29', 'Whiteville Road'), [{ ref: 'LA 3247', name: 'Whiteville Road' }]);
+  assert.deepEqual(extraRows({ ...e, len: 222.4, first, at }, longer, 'LA 29', 'Whiteville Road'), [{ ref: 'LA 3247', name: 'Whiteville Road' }]);
+  assert.deepEqual(extraRows({ ...e, len: 222.4, first, at }, [...line].reverse(), 'LA 29', 'Whiteville Road'), [{ ref: 'LA 3247', name: 'Whiteville Road' }]);
   assert.deepEqual(clip(line, [500, 600]), []);
+  // A segment counts only when the part covers at least half of it.
+  assert.deepEqual(clip(line, [50, 222]), line); // 50-111 m is 61 of the first segment's 111 m: in
+  assert.deepEqual(clip(line, [70, 222]), line.slice(1)); // 41 of 111 m: out; the second segment alone
 });
 
 test('ingest: publish names files by content, then the pointer; refuses a shrunk state; the build fetches, checks it and fails loudly', async () => {
@@ -176,9 +185,11 @@ test('ingest: publish names files by content, then the pointer; refuses a shrunk
   const publish = (env = {}) => execFileSync('node', [path.join(DIR, 'publish.mjs')], { env: { ...process.env, KIND: 'ingest', WORK: work, STORE_DIR: store, R2_ACCESS_KEY_ID: '', ...env }, stdio: 'pipe' });
   // A live LA ten times bigger: this one would be a fall of 90%.
   pointer({ LA: { path: 'ingest/2025/LA-old.json.gz', year: '2025', bytes: 1, sha256: 'x', ways: 20, new: 50 }, TX: { path: 'ingest/2025/TX-0.json.gz', year: '2025', bytes: 1, sha256: 'x', ways: 1, new: 1 } });
-  assert.throws(() => publish(), /more than a fifth fewer[\s\S]*not published \(shrank\): LA/); // that state keeps its live file
+  assert.throws(() => publish({ MIN_INGEST_WAYS: '1' }), /more than a fifth fewer[\s\S]*not published \(shrank or empty\): LA/); // that state keeps its live file
+  // A file with (almost) no named ways never goes live, first publish included.
+  assert.throws(() => publish({ INGEST_SHRINK_OK: '1' }), /under 50: not published/);
   assert.match(fs.readFileSync(path.join(store, 'ingest', 'current.json'), 'utf8'), /LA-old/);
-  publish({ INGEST_SHRINK_OK: '1' });
+  publish({ INGEST_SHRINK_OK: '1', MIN_INGEST_WAYS: '1' });
   const ptr = JSON.parse(fs.readFileSync(path.join(store, 'ingest', 'current.json'), 'utf8'));
   assert.deepEqual(Object.keys(ptr.states).sort(), ['LA', 'TX']);
   const la = ptr.states.LA;
@@ -368,4 +379,58 @@ test('ingest: every new way is stored in the ingest file and held out of the til
   const fresh = readIngest(ingest()).new;
   assert.ok(fresh.some((w) => w.unverified === 'TIGER only, unnamed' && !w.names.length));
   assert.ok(fresh.filter((w) => w.src === 'tiger').every((w) => w.unverified));
+});
+
+test('ingest (Fable final): no new way reaches the names index, as none reaches the tiles', () => {
+  const work = tmp('ingest-names-new-');
+  fs.mkdirSync(path.join(work, 'ingest'));
+  const head = JSON.stringify({ state: 'LA', year: '2025', format: 'ingest-jsonl-2', sources: {} });
+  const fresh = JSON.stringify({ id: -5, geom: [[-92.2, 30.5], [-92.19, 30.5]], names: ['Phantom Rd'], refs: ['LA 999'], class: 'secondary', src: 'dot', srcId: '1', srcs: ['dot'] });
+  fs.writeFileSync(path.join(work, 'ingest', 'LA.json.gz'), zlib.gzipSync(`${head}\n${fresh}\n`));
+  execFileSync('python3', [path.join(DIR, 'names.py'), 'louisiana', path.join(work, 'names')], { input: fs.readFileSync(path.join(FIX, 'osm.opl')), env: { ...process.env, INGEST_DIR: path.join(work, 'ingest') } });
+  const idx = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(work, 'names', 'LA.json.gz'))));
+  assert.equal(idx.names['PHANTOM RD'], undefined);
+  assert.equal(idx.aliases['LA 999'], undefined);
+});
+
+test('ingest (Fable final): another way carrying the name 290 m east counts at any latitude; a number is never its "other carriageway"\'s', () => {
+  // At 60 N a CARRIER_DEG cell is 150 m wide east-west: the 3x3 cells reached only 150-300 m.
+  const far = conflate('AK', [-150, 60], `osm = [(1, {'highway': 'residential'}, line((0, 0), (0, 600))),
+       (2, {'highway': 'residential', 'name': 'Moose Rd'}, line((290, 0), (290, 600)))]
+src = [{'src': 'tiger', 'srcId': 'a', 'mtfcc': 'S1400', 'names': ['Moose Rd'], 'refs': [], 'coords': line((0, 0), (0, 600))}]`);
+  assert.equal(far.ways.find((e) => e.way === 1), undefined);
+  // A frontage road 40 m beside US 90's main lanes: US 90's line along it numbers nothing (the main lanes carry US 90).
+  const front = conflate('LA', [-92, 30], `osm = [(1, {'highway': 'primary', 'ref': 'US 90'}, line((0, 0), (2000, 0))),
+       (2, {'highway': 'tertiary', 'name': 'Frontage Rd'}, line((0, 40), (2000, 40)))]
+src = [{'src': 'dot', 'srcId': 'us90', 'names': [], 'refs': ['US 90'], 'coords': line((0, 38), (2000, 38))}]`);
+  assert.equal(front.ways.find((e) => e.way === 2), undefined);
+  // A dual carriageway, both one-way, same class: the unnamed one takes the name its twin carries (a name, not a number).
+  const dual = conflate('LA', [-92, 30], `osm = [(1, {'highway': 'primary', 'oneway': 'yes', 'name': 'Main St'}, line((0, 0), (2000, 0))),
+       (2, {'highway': 'primary', 'oneway': 'yes'}, line((2000, 30), (0, 30)))]
+src = [{'src': 'tiger', 'srcId': 'm', 'mtfcc': 'S1200', 'names': ['Main St'], 'refs': [], 'coords': line((0, 30), (2000, 30))}]`);
+  assert.deepEqual(dual.ways.find((e) => e.way === 2)?.names, ['Main St']);
+});
+
+test('ingest (Fable final): a driveway leaving a road\'s end at an acute angle does not continue it; a name along two parts gets two spans', () => {
+  // Elm Road ends where a driveway turns back from it at 160 degrees (20 degrees off the line, undirected): TIGER's Elm Rd along the driveway is Elm Road spilling over.
+  const back = conflate('LA', [-92, 30], `osm = [(1, {'highway': 'residential', 'name': 'Elm Road'}, line((0, 0), (500, 0))),
+       (2, {'highway': 'service'}, line((500, 0), (500 - 470, 171)))]
+src = [{'src': 'tiger', 'srcId': 'e', 'mtfcc': 'S1400', 'names': ['Elm Rd'], 'refs': [], 'coords': line((500, 0), (500 - 470, 171))}]`);
+  assert.equal(back.ways.find((e) => e.way === 2), undefined);
+  // Oak Ln along 0-400 m and 1200-1600 m of a 2 km way: two spans, not one 0-1600 m hull.
+  const two = conflate('LA', [-92, 30], `osm = [(1, {'highway': 'residential'}, line((0, 0), (2000, 0)))]
+src = [{'src': 'tiger', 'srcId': 'a', 'mtfcc': 'S1400', 'names': ['Oak Ln'], 'refs': [], 'coords': line((0, 2), (400, 2))},
+       {'src': 'tiger', 'srcId': 'b', 'mtfcc': 'S1400', 'names': ['Oak Ln'], 'refs': [], 'coords': line((1200, 2), (1600, 2))}]`);
+  const spans = two.ways.find((e) => e.way === 1).at['Oak Ln'];
+  assert.equal(spans.length, 2);
+  assert.ok(spans[0][1] < 500 && spans[1][0] > 1100);
+});
+
+test('ingest (Fable final): from_run publishes only a finished, successful run of this commit with a file for every state', async () => {
+  const { unpublishable } = await import('../runcheck.mjs');
+  const run = { id: 7, head_sha: 'abc', status: 'completed', conclusion: 'success' };
+  assert.equal(unpublishable(run, ['ingest-LA', 'ingest-TX', 'pbf-LA'], 'abc', ['LA', 'TX']), '');
+  assert.match(unpublishable(run, ['ingest-LA'], 'abd', ['LA']), /built from abc/);
+  assert.match(unpublishable({ ...run, conclusion: 'cancelled' }, ['ingest-LA'], 'abc', ['LA']), /not completed\/success/);
+  assert.match(unpublishable(run, ['ingest-LA', 'pbf-TX'], 'abc', ['LA', 'TX']), /no ingest file for TX/);
 });

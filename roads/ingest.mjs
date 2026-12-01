@@ -29,46 +29,50 @@ export async function loadIngest(work, state) {
   const file = path.join(work, 'ingest', `${stateCode(state)}.json.gz`);
   if (!fs.existsSync(file)) return null;
   const byWay = new Map();
-  for await (const e of ingestLines(file)) if (e.way != null) byWay.set(String(e.way), { box: e.box, len: e.len, names: e.names, refs: e.refs, at: e.at });
+  for await (const e of ingestLines(file)) if (e.way != null) byWay.set(String(e.way), { box: e.box, len: e.len, first: e.first, names: e.names, refs: e.refs, at: e.at });
   return { byWay, async* fresh() { for await (const e of ingestLines(file)) if (e.id != null) yield e; } };
 }
 
 /**
  * The extra (ref, name) rows an ingest entry gives an OSM way whose own are `ref` / `name`, or [] when the way no longer lies inside the
- * entry's box (OSM merged it onto other pavement since the ingest ran). One row per added name (with the way's own ref), and one row for the
- * added refs, ";"-joined as OSM joins a way's refs (with the way's own name). A value the entry gives only part of the way (`at`: [from,
- * to] metres from its first node) makes its row `span` that part; a part whose way is now another length (OSM split or redrew it since)
- * is dropped, never laid on the wrong stretch.
+ * entry's box (OSM merged it onto other pavement since the ingest ran). One row per added name (with the way's own ref) and one for the
+ * added refs that run its whole length (";"-joined, as OSM joins a way's refs, with the way's own name). A value the entry gives only part
+ * of the way (`at`: [[from, to], ...] metres from its first node) has one row per span, `span` that part; never the hull of two spans, and a
+ * whole-way ref never widens another ref's part. Spans are dropped, never laid on the wrong stretch, when the way is now another length
+ * or starts at another node (OSM split, redrew or reversed it since).
  */
 export function extraRows(entry, coords, ref, name) {
   const [s, w, n, e] = entry.box;
   if (!coords?.length || coords.some(([lon, lat]) => !(lat >= s && lat <= n && lon >= w && lon <= e))) return [];
-  const length = lineLength(coords), stale = entry.len != null && Math.abs(length - entry.len) > 0.05 * entry.len;
-  const part = (values) => {
-    const spans = values.map((v) => entry.at?.[v]);
-    if (spans.every((x) => !x)) return { };
-    if (stale) return null;
-    return { span: [Math.min(...spans.map((x) => (x ? x[0] : 0))), Math.max(...spans.map((x) => (x ? x[1] : length)))] };
-  };
+  const length = lineLength(coords);
+  const moved = (entry.len != null && Math.abs(length - entry.len) > 0.05 * entry.len)
+    || (entry.first && (Math.abs(coords[0][0] - entry.first[0]) > 2e-5 || Math.abs(coords[0][1] - entry.first[1]) > 2e-5));
   const rows = [];
-  for (const nm of entry.names) { const p = part([nm]); if (p) rows.push({ ref: ref ?? '', name: nm, ...p }); }
-  if (entry.refs.length) { const p = part(entry.refs); if (p) rows.push({ ref: entry.refs.join(';'), name: name ?? '', ...p }); }
+  const add = (r, nm, v) => {
+    const spans = entry.at?.[v];
+    if (!spans) rows.push({ ref: r, name: nm });
+    else if (!moved) for (const span of spans) rows.push({ ref: r, name: nm, span });
+  };
+  for (const nm of entry.names) add(ref ?? '', nm, nm);
+  const whole = entry.refs.filter((r) => !entry.at?.[r]);
+  if (whole.length) rows.push({ ref: whole.join(';'), name: name ?? '' });
+  for (const r of entry.refs.filter((x) => entry.at?.[x])) add(r, name ?? '', r);
   return rows;
 }
 
 const lineLength = (coords) => coords.slice(1).reduce((t, b, i) => t + segLen(coords[i][0], coords[i][1], b[0], b[1]), 0);
 
 /**
- * The part of a [lon, lat] line from `from` to `to` metres along it, widened to the way's own vertices (a row's geometry is always a run of
- * the way's nodes, never a point OSM does not have). [] when the part holds no segment.
+ * The part of a [lon, lat] line from `from` to `to` metres along it, as a run of the way's own nodes (a row's geometry is never a point OSM
+ * does not have): each segment the part covers at least half of. [] when that holds no segment.
  */
 export function clip(coords, [from, to]) {
   const out = [];
   let at = 0;
   for (let i = 0; i + 1 < coords.length; i++) {
     const a = coords[i], b = coords[i + 1], L = segLen(a[0], a[1], b[0], b[1]);
-    if (L > 0 && at + L > from + 1 && at < to - 1) { // more than a metre of the segment inside the part
-      if (!out.length) out.push(a);
+    if (L > 0 && Math.min(at + L, to) - Math.max(at, from) >= L / 2) {
+      if (!out.length || out.at(-1) !== a) out.push(a);
       out.push(b);
     }
     at += L;

@@ -10,9 +10,10 @@ reads one state's OpenStreetMap highways (OPL with node locations, as build.sh m
 `osmium tags-filter <pbf> w/highway w/waterway w/railway -o hw.pbf && osmium add-locations-to-ways hw.pbf -f opl -o -`), the Census Bureau's TIGER/Line roads
 (tiger.py: every county zip, downloaded unless --tiger names a folder of them) and the state DOT's route network (dot.py, from
 dot-recipes/<ST>.json, unless --dot names a saved [{printed, pts}] file), and writes <out dir>/<ST>.json.gz: gzip JSON lines, mtime 0, a
-header { state, year, format: "ingest-jsonl-1", sources }, then one OSM way entry or new way per line:
+header { state, year, format: "ingest-jsonl-2", sources }, then one OSM way entry or new way per line:
 
-  { way, box, names, refs }                              an OSM way, and the names / numbers it lacks
+  { way, len, first, box, names, refs, at? }            an OSM way, and the names / numbers it lacks (`at`: value -> [[from, to] m], its
+                                                         spans along the way from `first`, its first node, when not the whole way)
   { id, geom, names, refs, class, service?, src, srcId } a road no OSM way covers
 
 - way entries: OSM ways a source runs along, with every source name / number the way's own `name` / `ref` (what the tiles index) lacks.
@@ -468,6 +469,7 @@ def spool_inputs(st, osm_lines, sources, work):
         ak = sorted({name_key(v) for k in ALL_NAMES for v in (tags.get(k) or '').split(';') if v.strip()})  # every name the tiles index
         for ci, c in enumerate(cs):
             blocks.spread({'k': 'o', 'l': n, 'c': ci, 'n': len(cs), 'w': wid, 'h': tags['highway'], 'e': elevated(tags), 'nk': nk, 'rk': rk, 'ak': ak,
+                           'ow': tags.get('oneway') in ('yes', '1', '-1', 'true') or tags.get('junction') == 'roundabout' or tags['highway'] == 'motorway',
                            'g': flat(c)}, c)
         n += 1
     if not n:
@@ -500,8 +502,8 @@ def index(lines):
 
 
 def heading(g, from_start, metres=50.0):
-    """The bearing a line leaves its start (or its end) on, over its first (last) `metres`, not one short segment: J Robertson Road's last
-    3 m bend towards the driveway OSM joins to it, but the road runs east-west."""
+    """The DIRECTED bearing (0-360) from a line's start (or end) into it, over its first (last) `metres`, not one short segment: J Robertson
+    Road's last 3 m bend towards the driveway OSM joins to it, but the road runs east-west."""
     pts = g if from_start else g[::-1]
     at, end = 0.0, pts[-1]
     for a, b in zip(pts, pts[1:]):
@@ -509,7 +511,14 @@ def heading(g, from_start, metres=50.0):
         if at >= metres:
             end = b
             break
-    return bearing(pts[0][0], pts[0][1], end[0], end[1])
+    k = math.cos((pts[0][1] + end[1]) / 2 * RAD)
+    return math.degrees(math.atan2(end[1] - pts[0][1], (end[0] - pts[0][0]) * k)) % 360
+
+
+def dturn(a, b):
+    """The turn between two directed bearings: a ramp or driveway leaving at an acute angle turns back, never continues."""
+    d = abs(a - b) % 360
+    return min(d, 360 - d)
 
 
 def pass_osm(blocks, keys, n_osm, parts):
@@ -590,7 +599,7 @@ def pass_osm(blocks, keys, n_osm, parts):
             for c_, p, start in ((0, o['g'][0], True), (o['n'] - 1, o['g'][-1], False)):
                 if o['c'] != c_:
                     continue
-                seen, todo = {o['l']}, [(p, heading(o['g'], start), 0)]
+                seen, todo = {o['l']}, [(p, (heading(o['g'], start) + 180) % 360, 0)]  # the way it arrives at this end
                 while todo:
                     at_, out, depth = todo.pop()
                     for k2 in ends.get((round(at_[0], 6), round(at_[1], 6)), ()):
@@ -598,31 +607,36 @@ def pass_osm(blocks, keys, n_osm, parts):
                         if o2['l'] in seen:
                             continue
                         first = seg_len(at_[0], at_[1], o2['g'][0][0], o2['g'][0][1]) < seg_len(at_[0], at_[1], o2['g'][-1][0], o2['g'][-1][1])
-                        if turn(out, heading(o2['g'], first)) > ANGLE:
+                        if dturn(out, heading(o2['g'], first)) > ANGLE:
                             if depth == 0:
                                 nb |= {'n' + k for k in o2['nk']} | {'r' + k for k in o2['rk']}
                             continue
                         seen.add(o2['l'])
                         cont |= keys(o2)
                         if depth + 1 < CHAIN:
-                            todo.append((o2['g'][-1] if first else o2['g'][0], heading(o2['g'], not first), depth + 1))
+                            todo.append((o2['g'][-1] if first else o2['g'][0], (heading(o2['g'], not first) + 180) % 360, depth + 1))
                 for q in oix.near(p[0], p[1], 2.0):  # touching it mid-way (not at an end node): a junction
                     if osm[q[0]]['l'] not in seen:
                         nb |= {'n' + k for k in osm[q[0]]['nk']} | {'r' + k for k in osm[q[0]]['rk']}
             nb -= cont
             # The names and numbers OSM ways within CARRIER_M carry (every 100 m along the chunk), and numbers its other carriageway carries.
+            # A NAME may also be its other carriageway's: a way of the same class, both one-way, within NEAR_SAME_M on the same bearing. Never
+            # a number: a frontage or other road beside the mainline is not the mainline.
             near, twin = set(), set()
             for k_, (x, y, br, _, _, _) in enumerate(ss):
                 if k_ % 10 == 0 or k_ == len(ss) - 1:
                     cy, cx = math.floor(y / CARRIER_DEG), math.floor(x / CARRIER_DEG)
+                    rx = math.ceil(1 / max(0.05, math.cos(y * RAD)))  # cells are CARRIER_DEG wide: a true CARRIER_M east-west too
                     for dy in (-1, 0, 1):
-                        for dx in (-1, 0, 1):
+                        for dx in range(-rx, rx + 1):
                             for key, lids in carried.get((cy + dy, cx + dx), {}).items():
                                 if key not in near and (len(lids) > 1 or o['l'] not in lids):
                                     near.add(key)
-                    twin |= {'r' + k for q in oix.near(x, y, NEAR_SAME_M, br) if osm[q[0]]['l'] != o['l'] for k in osm[q[0]]['rk']}
+                    if o['ow']:
+                        twin |= {'n' + k for q in oix.near(x, y, NEAR_SAME_M, br) for o2 in [osm[q[0]]]
+                                 if o2['l'] != o['l'] and o2['ow'] and o2['h'] == o['h'] for k in o2['ak']}
             xs, ys = [p[0] for p in o['g']], [p[1] for p in o['g']]
-            parts.put(str(o['l'] % PARTS), {'l': o['l'], 'c': o['c'], 'w': o['w'], 'h': o['h'], 'nk': o['nk'], 'rk': o['rk'], 't': tot, 'ti': ti, 'conf': conf,
+            parts.put(str(o['l'] % PARTS), {'l': o['l'], 'c': o['c'], 'f0': [round(o['g'][0][0], 5), round(o['g'][0][1], 5)], 'w': o['w'], 'h': o['h'], 'nk': o['nk'], 'rk': o['rk'], 't': tot, 'ti': ti, 'conf': conf,
                                             'nb': sorted(nb), 'near': sorted(near - cont), 'twin': sorted(twin), 'a': [[k, v, w] for (k, v), w in along.items()],
                                             'sp': [[k, v, x] for (k, v), x in spans.items()], 'b': [min(ys), min(xs), max(ys), max(xs)]})
             if o['n'] == 1:
@@ -931,6 +945,8 @@ def finish_ways(parts, out, accepted=None, rejected=None):
                     a['v'][(k, x, g)] += w
                 continue
             a['w'], a['nk'] = r['w'], r['nk']
+            if r['c'] == 0:
+                a['first'] = r['f0']  # the way's first node: a span is read from here, and dropped if OSM reverses or splits the way
             a['t'] += r['t']
             a['ti'] += r['ti']
             a['conf'] += r['conf']
@@ -951,7 +967,7 @@ def finish_ways(parts, out, accepted=None, rejected=None):
             def why(k, x, g, w):
                 """None when the value is kept, else the rule that refused it (counted in the coverage file)."""
                 key = 'n' + name_key(x) if k[-1] == 'n' else 'r' + ref_key(x)
-                if key in a['near'] and not (key[0] == 'r' and key in a['twin']):
+                if key in a['near'] and not (key[0] == 'n' and key in a['twin']):
                     return 'another way within 300 m carries it'  # and does not continue this one
                 if k[0] == 'c':  # a copy ('cn', 'cr'): the line runs 25-150 m off the way, so pass_osm never saw it beside it
                     # ... and only for SHARE of the way: a copy has no span, so a 150 m copy never names a 4 km neighbour.
@@ -977,7 +993,8 @@ def finish_ways(parts, out, accepted=None, rejected=None):
                     vals[(k[-1], x)] += w
                 elif rejected is not None and k[-1] == 'n':
                     rejected.setdefault((lid, name_key(x)), r)
-            # Where along the way each kept value runs: the hull of its runs, over the way's chunks in order.
+            # Where along the way each kept value runs: its runs over the way's chunks in order, each run its own span (never the hull of
+            # two runs apart); none when they cover nearly the whole way.
             span, off = defaultdict(list), 0.0
             for c, ct, sp in sorted(a['chunks']):
                 for k, x, runs in sp:
@@ -985,11 +1002,15 @@ def finish_ways(parts, out, accepted=None, rejected=None):
                 off += ct
             at = {}
             for (k, x) in vals:
-                runs = span.get((k, x))
-                if runs:
-                    lo, hi = min(p for p, _ in runs), max(q for _, q in runs)
-                    if hi - lo < 0.9 * t:
-                        at[x] = [round(lo, 1), round(hi, 1)]
+                runs = sorted(span.get((k, x)) or [])
+                merged = []
+                for p, q in runs:
+                    if merged and p - merged[-1][1] <= 2 * STEP_M:
+                        merged[-1][1] = max(merged[-1][1], q)
+                    else:
+                        merged.append([p, q])
+                if merged and sum(q - p for p, q in merged) < 0.9 * t:
+                    at[x] = [[round(p, 1), round(q, 1)] for p, q in merged]
             names = sorted({x for k, x in vals if k == 'n'}, key=lambda v: (name_key(v), v))
             names = [x for i, x in enumerate(names) if i == 0 or name_key(x) != name_key(names[i - 1])]
             refs = sorted({x for k, x in vals if k == 'r'})
@@ -999,7 +1020,7 @@ def finish_ways(parts, out, accepted=None, rejected=None):
                     accepted.add((lid, name_key(x)))
             if names or refs:
                 s, w, n, e = a['b']
-                out({'way': a['w'], 'len': round(t, 1), 'box': [round(s - 0.0002, 5), round(w - 0.0002, 5), round(n + 0.0002, 5), round(e + 0.0002, 5)],
+                out({'way': a['w'], 'len': round(t, 1), 'first': a['first'], 'box': [round(s - 0.0002, 5), round(w - 0.0002, 5), round(n + 0.0002, 5), round(e + 0.0002, 5)],
                      'names': names, 'refs': refs, **({'at': {x: at[x] for x in names + refs if x in at}} if any(x in at for x in names + refs) else {})})
                 count += 1
     return count
@@ -1108,7 +1129,7 @@ def main():
     path, tmp = os.path.join(a.out, f'{st}.json.gz'), os.path.join(a.out, f'.{st}.json.gz.tmp')
     # JSON lines, gzip, mtime 0: a header, then one OSM way entry or new way per line (format: the module docstring).
     with gzip.GzipFile(tmp, 'wb', 9, mtime=0) as f:
-        f.write((json.dumps({'state': st, 'year': tiger.YEAR, 'format': 'ingest-jsonl-1', 'sources': note}, separators=(',', ':')) + '\n').encode())
+        f.write((json.dumps({'state': st, 'year': tiger.YEAR, 'format': 'ingest-jsonl-2', 'sources': note}, separators=(',', ':')) + '\n').encode())
         write = lambda e: f.write((json.dumps(e, separators=(',', ':'), ensure_ascii=False) + '\n').encode())
         coverage = {}
         ways, new = conflate(st, sys.stdin if a.osm == '-' else open(a.osm), sources(), work, write, coverage)

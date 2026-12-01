@@ -160,8 +160,8 @@ for line in sys.stdin:
 
 # Ingest (ingest.py, read from INGEST_DIR/<ST>.json.gz as tile.mjs reads it): the names and numbers TIGER/Line and the state DOT give a way
 # join its own (refs into `ref`, names as `ingest:name`, read like name_1: a bare designation such as "State Rte 363" is left to the app's
-# parser), only while the way lies inside the entry's box; and the roads only those sources have, with a number, are ways of their own (negative
-# ids), so the index ties the same names and numbers the tiles carry. "Cabot Rd" is LA 3247 at Ville Platte (OSM: Whiteville Road, LA 29).
+# parser), only while the way lies inside the entry's box, so the index ties the same names and numbers the tiles carry. "Cabot Rd" is LA 3247
+# at Ville Platte (OSM: Whiteville Road, LA 29).
 INGEST = os.path.join(os.environ['INGEST_DIR'], f'{STATE}.json.gz') if os.environ.get('INGEST_DIR') else None
 if INGEST and os.path.exists(INGEST):
     # gzip JSON lines (ingest.py): a header, then OSM way entries ({way, ...}) and new ways ({id, ...}), read one at a time.
@@ -187,10 +187,9 @@ if INGEST and os.path.exists(INGEST):
                 ways[e['way']] = (t, coords)
                 # A name or number along part of the way only: tied on that part (ingest_parts, below), as the tiles list it.
                 for v, span in at.items():
-                    ingest_parts.append((v, v in e['refs'], refs_of(t), span, coords, t, e.get('len')))
-            elif e.get('refs'):
-                ways[e['id']] = ({'highway': e['class'], 'name': (e['names'] or [''])[0], 'ingest:name': ';'.join(e['names'][1:]), 'ref': ';'.join(e['refs'])},
-                                 [tuple(p) for p in e['geom']])
+                    ingest_parts.append((v, v in e['refs'], refs_of(t), span, coords, t, e.get('len'), e.get('first')))
+            # New ways ({id, ...}) are left out, as the tiles leave them out (tile.mjs ROUTE_NEW_WAYS): the index never names a road the
+            # router cannot find.
 
 # name -> ref -> set of half-degree cells where that name carries that ref. A name alone is not enough: "MAIN STREET" carries dozens of
 # routes across a state, so the app only reads a label as a route inside the cells where the two go together.
@@ -488,17 +487,19 @@ def clip(coords, span):
     out, at, (lo, hi) = [], 0.0, span
     for a, b in zip(coords, coords[1:]):
         L = seg_m(a, b)
-        if L and at + L > lo + 1 and at < hi - 1:
-            if not out:
+        if L and min(at + L, hi) - max(at, lo) >= L / 2:  # each segment the part covers at least half of
+            if not out or out[-1] != a:
                 out.append(a)
             out.append(b)
         at += L
     return out if len(out) > 1 else []
-for v, is_ref, rs, span, coords, way_tags, length in (ingest_parts if INGEST and os.path.exists(INGEST) else ()):
-    part = clip(coords, span)
-    if not part or (length and abs(sum(seg_m(a, b) for a, b in zip(coords, coords[1:])) - length) > 0.05 * length):
-        continue  # OSM split or redrew the way since the ingest ran: the part is no longer known (as tile.mjs drops it)
-    cells = cells_of(part)
+for v, is_ref, rs, spans, coords, way_tags, length, first in (ingest_parts if INGEST and os.path.exists(INGEST) else ()):
+    if (length and abs(sum(seg_m(a, b) for a, b in zip(coords, coords[1:])) - length) > 0.05 * length) or \
+            (first and (abs(coords[0][0] - first[0]) > 2e-5 or abs(coords[0][1] - first[1]) > 2e-5)):
+        continue  # OSM split, redrew or reversed the way since the ingest ran: the parts are no longer known (as tile.mjs drops them)
+    cells = set().union(*(cells_of(p) for p in (clip(coords, sp) for sp in spans) if p))
+    if not cells:
+        continue
     for n, r in ([(n, v) for n in names_of(way_tags)] if is_ref else [(v, r) for r in rs]):
         add_name(n, r, cells)
 

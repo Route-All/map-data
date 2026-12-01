@@ -227,6 +227,7 @@ async function publishFuel(store, holding) {
  * list, an OSM extract cut short), unless INGEST_SHRINK_OK=1.
  */
 async function publishIngest(store, holding) {
+  const MIN_INGEST_WAYS = Number(process.env.MIN_INGEST_WAYS ?? 50); // read here: this runs before the module's later consts exist
   const { sha256 } = await import('./store.mjs');
   const { ingestLines } = await import('./ingest.mjs');
   const dir = path.join(WORK, 'ingest-out');
@@ -243,9 +244,16 @@ async function publishIngest(store, holding) {
     }
     if (head?.state !== st || !/^\d{4}$/.test(String(head.year))) throw new Error(`${f} is not an ingest file for ${st}`);
     const was = live.states[st];
-    if (was?.ways != null && process.env.INGEST_SHRINK_OK !== '1' && (ways < 0.8 * was.ways || fresh < 0.8 * was.new)) {
+    // Never a file with (almost) nothing in it, first publish included: a header-only file would go live as "no names for this state".
+    if (ways < MIN_INGEST_WAYS) {
+      console.error(`::error::${st}: ${ways} named ways, under ${MIN_INGEST_WAYS}: not published`);
+      shrunk.push(st);
+      continue;
+    }
+    // Named ways only: new ways are held out of the tiles (tile.mjs ROUTE_NEW_WAYS) and may change freely.
+    if (was?.ways != null && process.env.INGEST_SHRINK_OK !== '1' && ways < 0.8 * was.ways) {
       // One state's shrink keeps that state's live file; the others still publish.
-      console.error(`::error::${st}: ${ways} named ways and ${fresh} new ways, live has ${was.ways} and ${was.new}: more than a fifth fewer; kept the live file (INGEST_SHRINK_OK=1 to publish anyway)`);
+      console.error(`::error::${st}: ${ways} named ways, live has ${was.ways}: more than a fifth fewer; kept the live file (INGEST_SHRINK_OK=1 to publish anyway)`);
       shrunk.push(st);
       continue;
     }
@@ -258,7 +266,7 @@ async function publishIngest(store, holding) {
   await store.put('ingest/current.json', JSON.stringify({ states: { ...live.states, ...states } }), { cache: POINTER_CACHE });
   await purgeEdge('ingest/current.json');
   console.log(`live: ingest for ${Object.keys(states).join(' ')}`);
-  if (shrunk.length) throw new Error(`not published (shrank): ${shrunk.join(' ')}`);
+  if (shrunk.length) throw new Error(`not published (shrank or empty): ${shrunk.join(' ')}`);
 }
 
 async function publishNames(store, holding, kind = 'names') {

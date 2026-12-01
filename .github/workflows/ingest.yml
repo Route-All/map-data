@@ -35,6 +35,10 @@ on:
         description: Publish this run's per-state files instead of ingesting (same commit only)
         type: string
         default: ''
+      fetch_from:
+        description: Ingest from this run's fetched extracts and county zips instead of downloading them again
+        type: string
+        default: ''
 
 permissions: {}
 
@@ -52,16 +56,6 @@ jobs:
     outputs:
       states: ${{ steps.list.outputs.states }}
     steps:
-      - name: The run to publish from was built from this commit
-        if: ${{ inputs.from_run != '' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          FROM: ${{ inputs.from_run }}
-        run: |
-          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FROM" --jq .head_sha)
-          [ "$sha" = "$GITHUB_SHA" ] || { echo "::error::run $FROM was built from $sha, this is $GITHUB_SHA: never publish output from other code"; exit 1; }
-          echo "publishing run $FROM's files ($sha)"
-
       - id: list
         env:
           STATES: ${{ inputs.states || 'all' }}
@@ -70,12 +64,30 @@ jobs:
           want=$([ "$STATES" = all ] && echo "$all" || echo "$STATES" | tr '[:lower:],' '[:upper:] ')
           for s in $want; do case " $all " in *" $s "*) ;; *) echo "::error::unknown state $s"; exit 1;; esac; done
           echo "states=$(printf '%s\n' $want | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+          echo "list=$want" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ inputs.from_run != '' }}
+        with:
+          persist-credentials: false
+
+      # from_run: only a finished, successful run built from this very commit, with a file for every state asked for (runcheck.mjs).
+      - name: The run to publish from
+        if: ${{ inputs.from_run != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ inputs.from_run }}
+          STATES: ${{ steps.list.outputs.list }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FROM" > run.json
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$FROM/artifacts?per_page=100" --jq '.artifacts[].name' > artifacts.txt
+          node roads/runcheck.mjs run.json artifacts.txt "$GITHUB_SHA" $STATES
 
   # The extracts (and the Census's county zips) first, three at a time: Geofabrik refuses runners that download many at once (dry run 2026-11-30: AL, MA, ME, AR and MI
   # "Could not connect" for 30 min with 20 jobs downloading). Each is cut to highways, waterways and railways and handed on as an artifact.
   fetch:
     needs: plan
-    if: ${{ inputs.from_run == '' }}
+    if: ${{ inputs.from_run == '' && inputs.fetch_from == '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -116,7 +128,7 @@ jobs:
   # The states fetch could not get, again, each on a new runner (another address), trying Geofabrik for up to 30 min.
   fetch-again:
     needs: [plan, fetch]
-    if: ${{ !cancelled() && inputs.from_run == '' && needs.fetch.result == 'failure' }}
+    if: ${{ !cancelled() && inputs.from_run == '' && inputs.fetch_from == '' && needs.fetch.result == 'failure' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -170,6 +182,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read  # fetch_from: another run's artifacts
     # Texas and California are the longest (pure-Python matching); GitHub's limit is 6 h.
     timeout-minutes: 350
     strategy:
@@ -189,10 +202,13 @@ jobs:
       - name: Install osmium
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
 
+      # Fetch artifacts hold only downloads, not code: fetch_from takes another run's with no commit check.
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: pbf-${{ matrix.st }}
           path: roads/.build
+          run-id: ${{ inputs.fetch_from || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Ingest ${{ matrix.st }}
         env:
