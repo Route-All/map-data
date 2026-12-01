@@ -1,0 +1,6 @@
+{"state": "NY", "url": "https://nysgeohub.ny.gov/arcgis/rest/services/Transportation/NYS_Streets/MapServer/4",
+ "where": "CompleteStreetName IS NOT NULL",
+ "names": ["CompleteStreetName"],
+ "skip": [{"field": "FCC", "match": "^A63"}],
+ "page": 2000,
+ "notes": "NYS Streets, Street Segments (NYS ITS GIS Program Office; layer 4, the 1:1-1:2,200 scale): 1,097,725 named segments, public and private streets statewide ('Wolf Run Road'; parsed PreDirectional/PreType/StreetName/PostType/PostDirectional). Ramps (FCC A63, names like 'Exit 12 Interstate 86 Eastbound to ...') skipped. maxRecordCount 5,000; paged at 2,000. Licence: none named, 'as is' disclaimer, free public service."}

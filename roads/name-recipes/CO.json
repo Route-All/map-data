@@ -1,0 +1,5 @@
+{"state": "CO", "url": "https://dtdapps.codot.gov/server/rest/services/Webapps/open_data_sde/FeatureServer/14",
+ "where": "ROUTENAME IS NOT NULL",
+ "names": ["ROUTENAME"],
+ "page": 2000,
+ "notes": "CDOT Local Roads (open_data_sde layer 14): 183,137 city and county road segments, every one named ('116TH AV', 'GALENA ST'; CDOT writes AV for Avenue). State highways (layer 7) carry only route numbers and alias names (layer 21), so a Colfax Ave on SH 40 gets no name here. maxRecordCount 2,000. Licence: CC BY-SA 4.0."}

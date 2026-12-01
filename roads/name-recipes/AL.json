@@ -1,0 +1,5 @@
+{"state": "AL", "url": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/1",
+ "where": "ToDate IS NULL AND FullName IS NOT NULL",
+ "names": ["FullName"],
+ "page": 2000,
+ "notes": "ALDOT LRS 'Street Names' event layer (LightBaseMap layer 1): 174,394 name events with their own polyline geometry along the LRS routes (state, Interstate, ramps and county/local 'inventory' roads). FullName ('BEACON RD', 'CR-992'); parsed PreDir/PreType/Name/SufType/SufDir. County roads often carry only their number ('CR-183'). maxRecordCount 2,000. Licence: none stated (disclaimer only)."}

@@ -1,0 +1,6 @@
+{"state": "LA", "url": "https://maps.dotd.la.gov/road/rest/services/Roads_and_Highways_OpenData/FeatureServer/49",
+ "where": "ToDate IS NULL AND FullName IS NOT NULL AND FullName <> ''",
+ "names": ["FullName", "FullName1", "FullName2", "FullName3", "FullName4", "FullName5"],
+ "skip": [{"field": "FullName", "match": "\\bRAMP\\b|^UNNAMED$"}],
+ "page": 2000,
+ "notes": "LaDOTD Louisiana Roadways (Roads and Highways open data; NG9-1-1 style centerline on the LRS). 652,573 current named rows (ToDate IS NULL) of 685,620. FullName is the street ('E MARY LEE ST'), FullName1..5 its aliases; parsed parts in St_PreDir/St_Name/St_PosTyp/St_PosDir. Ramps ('I-10 RAMP') and 'UNNAMED' rows skipped. maxRecordCount 1,000,000; paged at 2,000. Licence: 'no use limitations' (LaDOTD item licence)."}
