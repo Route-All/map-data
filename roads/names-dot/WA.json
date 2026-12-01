@@ -1,0 +1,47 @@
+{
+ "about": "WA: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://geo.dot.gov/server/rest/services/Hosted/HPMS_FULL_WA_2025/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "entries": [
+  {
+   "state": "WA",
+   "ref": "WA 123",
+   "names": [
+    "WA 123"
+   ],
+   "box": [
+    46.7815,
+    -121.5586,
+    46.8363,
+    -121.5171
+   ],
+   "source": "FHWA HPMS 2025 full extent, WA (public domain; the state DOT's submission): the DOT's WA 123 line lies on WA 123 (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "WA",
+   "ref": "WA 202",
+   "names": [
+    "REDMOND FALL CITY ROAD SOUTHEAST"
+   ],
+   "box": [
+    47.5871,
+    -121.9637,
+    47.6103,
+    -121.9526
+   ],
+   "source": "FHWA HPMS 2025 full extent, WA (public domain; the state DOT's submission): the DOT's WA 202 line lies on REDMOND FALL CITY ROAD SOUTHEAST (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "WA",
+   "ref": "WA 903",
+   "names": [
+    "STATE HIGHWAY 903"
+   ],
+   "box": [
+    47.2382,
+    -121.0589,
+    47.2511,
+    -121.0318
+   ],
+   "source": "FHWA HPMS 2025 full extent, WA (public domain; the state DOT's submission): the DOT's WA 903 line lies on STATE HIGHWAY 903 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  }
+ ]
+}
