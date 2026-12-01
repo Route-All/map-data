@@ -8,6 +8,8 @@
 # (by hand only), one publish job: ingest/<year>/<ST>-<sha>.json.gz, then ingest/current.json LAST (publish.mjs KIND=ingest, inside the
 # dataset's lock), then the Roads build is started with force, so the tiles carry it the same hour. A failed state keeps its live file;
 # the others still publish.
+# Monthly (3rd, 09:17 UTC) the schedule runs every state as a dry run: inputs are empty on a schedule, so `publish` is false and the
+# publish job (workflow_dispatch only) never starts. The state table is kept as the `state-table` artifact.
 # `from_run` (a run id): publish that run's per-state files without fetching or ingesting again (minutes, not hours), only when that run
 # was built from the very commit being dispatched.
 #
@@ -17,6 +19,8 @@
 name: Ingest
 
 on:
+  schedule:
+    - cron: '17 9 3 * *'
   workflow_dispatch:
     inputs:
       publish:
@@ -210,13 +214,25 @@ jobs:
           run-id: ${{ inputs.fetch_from || github.run_id }}
           github-token: ${{ github.token }}
 
+      # National Address Database addresses (nad.py extract, uploaded by nad-upload.mjs): every TIGER name needs two on it. A state with no
+      # file fails the ingest below, unless the repository variable NAD_OPTIONAL (space-separated codes) lists it: then it adds no TIGER names.
+      - name: NAD ${{ matrix.st }}
+        env:
+          ST: ${{ matrix.st }}
+        run: |
+          mkdir -p .build/nad
+          code=$(curl -sS -A 'RouteAll roads build' --retry 3 -o ".build/nad/$ST.csv.gz" -w '%{http_code}' "https://tiles.routeall.app/nad/r24/$ST.csv.gz" || true)
+          if [ "$code" != 200 ]; then rm -f ".build/nad/$ST.csv.gz"; echo "::warning::no NAD file for $ST (HTTP $code)"; fi
+
       - name: Ingest ${{ matrix.st }}
         env:
           ST: ${{ matrix.st }}
           TIGER_YEAR: ${{ inputs.year || '2025' }}
+          NAD_DIR: .build/nad
+          NAD_OPTIONAL: ${{ vars.NAD_OPTIONAL }}
         run: |
           osmium add-locations-to-ways .build/hw.pbf -f opl -o - | python3 ingest.py "$ST" - .build/ingest-out --tiger .build/tiger
-          rm -rf .build/hw.pbf .build/tiger
+          rm -rf .build/hw.pbf .build/tiger .build/nad
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -252,6 +268,14 @@ jobs:
           print(table)
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
               f.write(table + '\n')
+          with open('state-table.md', 'w') as f:
+              f.write(table + '\n')
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: state-table
+          path: state-table.md
+          retention-days: 90
 
   publish:
     needs: [plan, state]

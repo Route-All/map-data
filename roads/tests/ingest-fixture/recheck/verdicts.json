@@ -1,0 +1,29 @@
+[
+{
+"state": "LA",
+"way": 12604906,
+"adds": [
+"PR 217"
+],
+"verdict": "WRONG",
+"google": "Google labels this Par Rd 217 C; 217 is adjoining road"
+},
+{
+"state": "AL",
+"way": 7788960,
+"adds": [
+"CR 896"
+],
+"verdict": "WRONG",
+"google": "Google labels road through centre Lee Rd 897, not 896"
+},
+{
+"state": "CO",
+"way": 327087734,
+"adds": [
+"CO 7"
+],
+"verdict": "UNCLEAR",
+"google": "Canyon Blvd shows only CO 119 shield; no CO 7"
+}
+]
