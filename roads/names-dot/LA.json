@@ -670,21 +670,6 @@
    ],
    "source": "LaDOTD Louisiana Roadways (Roads and Highways open data, NG9-1-1 style centerline on the LRS): the DOT's US 90 line lies on HOWARD AVENUE (no ref on the map) for 60%+ of 2 way(s) within 30 m",
    "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
-  },
-  {
-   "state": "LA",
-   "ref": "US 90",
-   "on": [
-    "LA 3152"
-   ],
-   "box": [
-    29.9528,
-    -90.1852,
-    29.9602,
-    -90.1793
-   ],
-   "source": "LaDOTD Louisiana Roadways (Roads and Highways open data, NG9-1-1 style centerline on the LRS): the DOT's US 90 line lies on map ref LA 3152 for 60%+ of 4 way(s) within 30 m",
-   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   }
  ]
 }

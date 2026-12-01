@@ -303,21 +303,6 @@
   },
   {
    "state": "TN",
-   "ref": "US 412",
-   "on": [
-    "US 70"
-   ],
-   "box": [
-    35.6417,
-    -88.7786,
-    35.6783,
-    -88.7449
-   ],
-   "source": "Road Segment (TRIMS roadway inventory): the DOT's US 412 line lies on map ref US 70 for 60%+ of 1 way(s) within 30 m",
-   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
-  },
-  {
-   "state": "TN",
    "ref": "US 45E",
    "on": [
     "TN 43"
