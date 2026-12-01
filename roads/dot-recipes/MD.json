@@ -1,0 +1,49 @@
+{
+ "state": "MD",
+ "url": "https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/MDOT_SHA_Roadway_Centerline/FeatureServer/0",
+ "where": "ID_PREFIX IN ('IS','US','MD') AND ROUTEID_RH LIKE '____________--%' AND (ROAD_NAME IS NULL OR ROAD_NAME NOT LIKE '%SERVICE AREA%')",
+ "fields": "OBJECTID,ROUTEID_RH,ID_PREFIX,ID_RTE_NO,MP_SUFFIX,ROAD_NAME",
+ "printed": [
+  {
+   "field": "ROUTEID_RH",
+   "match": "^\\d{5}IS0*(\\d+)--",
+   "out": "I-$1"
+  },
+  {
+   "field": "ROUTEID_RH",
+   "match": "^\\d{5}US0*(\\d+)--",
+   "out": "US-$1"
+  },
+  {
+   "field": "ROUTEID_RH",
+   "match": "^\\d{5}MD0*(\\d+)--",
+   "out": "MD-$1"
+  }
+ ],
+ "notes": "MDOT SHA Roadway Centerline (MDOT_SHA_Roadway_Centerline/FeatureServer/0). Licence: no open licence named; item terms 'provided AS IS without warranty'. Printed number decoded from ROUTEID_RH (county 2 + municipality 3 + prefix IS/US/MD + 5-digit number + 2-char suffix + cardinality ..., e.g. '15000MD00410--2-----' = MD-410). Where: ID_PREFIX IS/US/MD, ROUTEID_RH with a blank suffix ('--' at positions 13-14; MP_SUFFIX alone is unreliable, null rows still carry suffixes in the route id), and not a service area. Left out: all lettered suffixes, i.e. MD's unsigned spur/service-road/old-alignment pieces ('MD 824A', 'MD 468B' spur, 'MD 921G') and BU/AL (US 1 Business, US 40 Alternate, MD 97 Business), because MDOT's two-letter code is not how permits print them; ramps (RP), crossovers (XO), county/municipal/other public roads, and SR (other state agency roads). Divided roads appear twice (cardinality 1 and 2), both kept. I-95/I-895 express toll lanes are kept as I-95/I-895.",
+ "tested": {
+  "rows": 2080,
+  "sample": [
+   [
+    "09000MD00014--1-----",
+    "MD-14"
+   ],
+   [
+    "23000US00013--2-----",
+    "US-13"
+   ],
+   [
+    "03000IS00083--1-----",
+    "I-83"
+   ],
+   [
+    "09000MD00307--1-----",
+    "MD-307"
+   ],
+   [
+    "09000MD00331--1-----",
+    "MD-331"
+   ]
+  ]
+ }
+}

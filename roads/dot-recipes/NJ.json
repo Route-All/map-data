@@ -1,0 +1,61 @@
+{
+ "state": "NJ",
+ "url": "https://services.arcgis.com/HggmsDF7UJsNN1FK/arcgis/rest/services/NJDOT_Roadway_Network/FeatureServer/0",
+ "where": "ROUTE_SUBTYPE IN (1,2,3) AND ACTIVE = 'Y'",
+ "fields": "OBJECTID,SRI,SLD_NAME,ROUTE_SUBTYPE",
+ "page": 1000,
+ "printed": [
+  {
+   "field": "SLD_NAME",
+   "match": "^I[- ]0*(\\d+)\\b",
+   "out": "I-$1"
+  },
+  {
+   "field": "SLD_NAME",
+   "match": "^US 0*(\\d+) BUSINESS\\b",
+   "out": "US-$1BR"
+  },
+  {
+   "field": "SLD_NAME",
+   "match": "^US 0*(\\d+[A-Z]?)\\b",
+   "out": "US-$1"
+  },
+  {
+   "field": "SLD_NAME",
+   "match": "^NJ 0*(\\d+)\\b",
+   "out": "NJ-$1"
+  }
+ ],
+ "skip": [
+  {
+   "field": "SLD_NAME",
+   "match": "CONNECTOR|TRUCK|BYPASS|\\bZ\\b|\\dZ\\b|^NJ \\d+ BUSINESS"
+  }
+ ],
+ "notes": "NJDOT Roadway Network (SRI-based LRS, SLD network, last edited 2026-07-28); licence: none, NJDOT liability disclaimer only. ROUTE_SUBTYPE 1 Interstate, 2 US, 3 NJ state route (route-level rows, 519 in all; every row is ACTIVE = 'Y'). Left out by subtype: 4 toll authority roads (New Jersey Turnpike south of the I-95 section, Garden State Parkway, Atlantic City Expressway, Palisades Parkway: no signed number), 5/6 county routes, 7 local streets, 8 ramps and connectors (named 'FR ... TO ...': FR = from). Separate roadbeds of one route print as the route: SECONDARY (second roadbed of a divided highway), EXPRESS lanes, UPPER/LOWER (NJ 139), WESTBOUND/SOUTHBOUND (NJ 173, NJ 26), 'I-95, N.J. TURNPIKE' -> I-95. US 9W keeps its W. US 1 / US 322 BUSINESS printed US-1BR / US-322BR (the router reads BR as business). Skipped: Z routes (SRI suffix Z: NJ 27 Z, NJ 35 Z, NJ 47Z, NJ 88 Z, NJ 166 Z, NJ 181 Z, US 206 Z; old or unsigned alignments, not printed with the Z), I-76 CONNECTOR, US 1 TRUCK, US 206 BYPASS, NJ 33 BUSINESS (the runner strips spaces and the router reads neither 'US-1TRUCK' nor a state route's business suffix), and one subtype-3 row named 'POSSUMTOWN RD'. maxRecordCount 1000.",
+ "tested": {
+  "rows": 519,
+  "sample": [
+   [
+    "I-76",
+    "I-76"
+   ],
+   [
+    "I-95, N.J. TURNPIKE",
+    "I-95"
+   ],
+   [
+    "US 9W",
+    "US-9W"
+   ],
+   [
+    "US 1 BUSINESS",
+    "US-1BR"
+   ],
+   [
+    "NJ 109 SECONDARY",
+    "NJ-109"
+   ]
+  ]
+ }
+}

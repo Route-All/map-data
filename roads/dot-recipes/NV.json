@@ -1,0 +1,55 @@
+{
+ "state": "NV",
+ "url": "https://services1.arcgis.com/9Y4hSlLf13E9S0Eo/arcgis/rest/services/StatewideRoutes/FeatureServer/0",
+ "where": "ToDate IS NULL AND SystemType IN ('01','02','03')",
+ "fields": "OBJECTID,RouteNameFull,SystemType,RouteID",
+ "page": 1000,
+ "printed": [
+  {
+   "field": "RouteNameFull",
+   "match": "^IR0*(\\d+)[NSEW]?$",
+   "out": "I-$1"
+  },
+  {
+   "field": "RouteNameFull",
+   "match": "^US0*(\\d+)[NSEW]? BUSINESS$",
+   "out": "US-$1BR"
+  },
+  {
+   "field": "RouteNameFull",
+   "match": "^US0*(\\d+A?)[NSEW]?$",
+   "out": "US-$1"
+  },
+  {
+   "field": "RouteNameFull",
+   "match": "^SR0*(\\d+)[NSEW]?$",
+   "out": "NV-$1"
+  }
+ ],
+ "notes": "NDOT Statewide Routes (LRS snapshot, OpenData_NDOT); licence: none stated, NDOT liability disclaimer only, credit 'NDOT'. Current rows (ToDate IS NULL) of SystemType 01 Interstate, 02 US Highway, 03 State Highway. Left out by SystemType: 04 collector-distributors, 05 frontage roads (FRCL58), 06 access roads, 07 ramps, 08 roadside parks, 09 truck inspection, 10 state-owned, 11 state park, 12 functionally classified local roads, and 17 rows with no SystemType. NDOT writes the direction of a divided carriageway after the number (IR15N / IR15S, US95AN): dropped. US alternates (US-50A, US-93A, US-95A, US-395A) keep the A, as NDOT signs them (the router reads US-95A as US 95 Alternate). 'US93N BUSINESS' (Las Vegas / Boulder City) printed US-93BR, which the router reads as the business route. maxRecordCount 1000, so page 1000.",
+ "tested": {
+  "rows": 285,
+  "sample": [
+   [
+    "IR15N",
+    "I-15"
+   ],
+   [
+    "US95N",
+    "US-95"
+   ],
+   [
+    "US95AN",
+    "US-95A"
+   ],
+   [
+    "US93N BUSINESS",
+    "US-93BR"
+   ],
+   [
+    "SR443",
+    "NV-443"
+   ]
+  ]
+ }
+}

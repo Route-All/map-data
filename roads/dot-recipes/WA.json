@@ -1,0 +1,6 @@
+{"state": "WA", "url": "https://data.wsdot.wa.gov/arcgis/rest/services/Shared/LRSData/FeatureServer/9",
+ "where": "SymbolCode IN ('IS','US','SR') AND (RelatedRouteType IS NULL OR RelatedRouteType = '')", "fields": "OBJECTID,SymbolCode,Label", "page": 1000,
+ "printed": [{"field": "SymbolCode+Label", "match": "^IS (\\d+)$", "out": "I-$1"},
+             {"field": "SymbolCode+Label", "match": "^US (\\d+)$", "out": "US-$1"},
+             {"field": "SymbolCode+Label", "match": "^SR (\\d+)$", "out": "SR-$1"}],
+ "notes": "WSDOT State Route LRS, mainlines only (ramps, couplets and frontage are RelatedRouteType rows). Licence: WSDOT copyright, planning use (restricted class in CATALOG.md); owner approved every state's DOT data, 2026-11-30."}

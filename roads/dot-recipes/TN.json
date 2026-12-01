@@ -1,0 +1,49 @@
+{
+ "state": "TN",
+ "url": "https://services2.arcgis.com/nf3p7v7Zy4fTOh6M/arcgis/rest/services/Road_Segment/FeatureServer/0",
+ "where": "NBR_RTE LIKE 'SR%' OR NBR_RTE LIKE 'I0%'",
+ "fields": "OBJECTID,NBR_RTE,NBR_US_RTE,NBR_US_RTE_2,SPCL_CSE,RTE_NME,ADM_SYS",
+ "printed": [
+  {
+   "field": "NBR_RTE",
+   "match": "^I0*(\\d+)$",
+   "out": "I-$1"
+  },
+  {
+   "field": "NBR_US_RTE",
+   "match": "^0*(\\d+)([A-Z]*)$",
+   "out": "US-$1$2"
+  },
+  {
+   "field": "NBR_RTE",
+   "match": "^SR0*(\\d+[A-Z]?)$",
+   "out": "TN-$1"
+  }
+ ],
+ "notes": "TDOT TRIMS Road Segment. Licence: 'Classified for Public use, Open Data' plus a no-warranty disclaimer; no CC licence named. Rows are Interstates (NBR_RTE 'I0024') and state routes (NBR_RTE 'SR145'); county roads ('0H799') and city streets are left out by the where clause. US routes ride on state route numbers (SR001 = US 11 / US 70), so a state-route row that carries a US number prints as that US route (NBR_US_RTE, first listed); a second concurrent US number (NBR_US_RTE_2..6) and the underlying SR number on those rows are not printed. Interstate rows print as the Interstate even where TDOT lists a concurrent US route (I-26 / US 23). US suffixes kept as TDOT writes them: directional splits and alternates (US-11E, US-70N, US-41A) and the variant codes BR (business), BP (bypass), TR (truck), e.g. US-70BR, US-45BP, US-41ABP. No ramps in this layer (they are in TDOT Roadway Network). Both primary and secondary state routes (SR_DESIGNATION 1 / 2) are kept; both are signed TN-<n>.",
+ "tested": {
+  "rows": 8813,
+  "sample": [
+   [
+    "I0024",
+    "I-24"
+   ],
+   [
+    "SR001 | 11",
+    "US-11"
+   ],
+   [
+    "SR024 | 70N",
+    "US-70N"
+   ],
+   [
+    "SR145",
+    "TN-145"
+   ],
+   [
+    "SR311 | 64BP",
+    "US-64BP"
+   ]
+  ]
+ }
+}

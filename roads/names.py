@@ -22,14 +22,7 @@ tie the two, only next to pavement that carries both (GRID squares).
 import sys, json, math, re, datetime, gzip, os
 from collections import defaultdict
 
-ABBR = {'alabama': 'AL', 'alaska': 'AK', 'arizona': 'AZ', 'arkansas': 'AR', 'california': 'CA', 'colorado': 'CO', 'connecticut': 'CT',
-  'delaware': 'DE', 'district-of-columbia': 'DC', 'florida': 'FL', 'georgia': 'GA', 'hawaii': 'HI', 'idaho': 'ID', 'illinois': 'IL',
-  'indiana': 'IN', 'iowa': 'IA', 'kansas': 'KS', 'kentucky': 'KY', 'louisiana': 'LA', 'maine': 'ME', 'maryland': 'MD', 'massachusetts': 'MA',
-  'michigan': 'MI', 'minnesota': 'MN', 'mississippi': 'MS', 'missouri': 'MO', 'montana': 'MT', 'nebraska': 'NE', 'nevada': 'NV',
-  'new-hampshire': 'NH', 'new-jersey': 'NJ', 'new-mexico': 'NM', 'new-york': 'NY', 'north-carolina': 'NC', 'north-dakota': 'ND', 'ohio': 'OH',
-  'oklahoma': 'OK', 'oregon': 'OR', 'pennsylvania': 'PA', 'rhode-island': 'RI', 'south-carolina': 'SC', 'south-dakota': 'SD',
-  'tennessee': 'TN', 'texas': 'TX', 'utah': 'UT', 'vermont': 'VT', 'virginia': 'VA', 'washington': 'WA', 'west-virginia': 'WV',
-  'wisconsin': 'WI', 'wyoming': 'WY'}
+from designation import ABBR, _ST, _DIR, _DESIG, _LETTERED, _WHERE, is_designation  # noqa: E402,F401  (shared with ingest.py)
 STATE = ABBR.get(sys.argv[1], sys.argv[1].upper()) if len(sys.argv) > 1 else '??'
 OUT = sys.argv[2] if len(sys.argv) > 2 else None
 FAST = re.compile(r'^(motorway|trunk)(_link)?$')
@@ -43,21 +36,7 @@ CELL = 0.0015  # ~150 m
 # relation's own names are v2, and from those a name that only restates a designation ("STATE ROUTE 103", "NH RT 140", "I 95 (MA)") is left
 # out: the app parses those itself, and TIGER's name_1 often names ANOTHER route on the same pavement.
 V1_KEYS = ('name', 'alt_name', 'official_name', 'old_name', 'loc_name')
-NAME_KEYS = V1_KEYS + ('reg_name', 'nat_name', 'short_name', 'int_name', 'name:en', 'name_1', 'name_2')
-_ST = '|'.join(sorted({k.replace('-', ' ').upper() for k in ABBR} | set(ABBR.values()), key=len, reverse=True))
-_DIR = r'NORTH|SOUTH|EAST|WEST|NORTHBOUND|SOUTHBOUND|EASTBOUND|WESTBOUND|[NSEW]B?'
-# A designation starts with a network's word (the app's national audit uses the same words) and has a number in it ...
-# (Fable review, PR #23: a single-digit route ("I-5 (BUS)", "AR-5") and "U.S. ROUTE 9" passed; the number is a lookahead and U.S. sits outside \b.)
-_DESIG = re.compile(rf'(?=.*\d)(?:(?:{_DIR}|OLD) )?(?:(?:{_ST}) )?(?:(?:{_ST})[ -]?\d|I[ -]?\d|U\.\s?S\.|S\.\s?R\.|(?:INTERSTATE|IH|US|UNITED STATES|STATE|COUNTY|CNTY|PARISH'
-                    rf'|HIGHWAY|HWY|ROUTE|RTE|RT|FM|RM|FARM|RANCH|URBAN|LOOP|SPUR|BUSINESS|FOREST|NATIONAL FOREST|TOWNSHIP|TWP|BIA|BUREAU|INDIAN'
-                    rf'|PARK ROAD|TRUNK|CR|SR|SH|STH|CTH|FR|FSR|NF|CO RD|ST RT|M|K)\b)')
-# A lettered route is a designation too ("COUNTY ROAD HH", "COUNTY TRUNK HIGHWAY K", "CTH F", "ROUTE AA"): TIGER's name_1 naming ANOTHER lettered route
-# on the same pavement was tied to the way's ref (WI "COUNTY ROAD F" -> WI 21, ~636 such pairs). Fable review, PR #23.
-_LETTERED = re.compile(r'(?:(?:COUNTY|CNTY|CO|STATE|TOWNSHIP) (?:TRUNK )?(?:ROAD|RD|HIGHWAY|HWY|ROUTE|RTE)|CTH|STH|ROUTE|RTE|HIGHWAY|HWY) [A-Z]{1,3}$')
-# ... and any parenthetical only says where / which one ("(MA)", "(B - PECOS, TX)", "(CLOCKWISE)"). "LOOP 1 (MOPAC)" names the road: kept.
-_WHERE = re.compile(rf'(?:{_DIR})|[A-Z] - .*|(?:.*, )?(?:{_ST})|.*\b(?:CLOCKWISE|COUNTERCLOCKWISE|FORMER|OLD|BUS|BUSINESS|TRUCK|ALT|SCENIC)\b.*')
-def is_designation(n):
-    return bool(_LETTERED.fullmatch(n.strip())) or (bool(_DESIG.match(n)) and all(_WHERE.fullmatch(p.strip()) for p in re.findall(r'\(([^)]*)\)?', n)))
+NAME_KEYS = V1_KEYS + ('reg_name', 'nat_name', 'short_name', 'int_name', 'name:en', 'name_1', 'name_2', 'ingest:name')
 
 def tags_of(field):
     out = {}
@@ -178,6 +157,39 @@ for line in sys.stdin:
     elif t.get('route') == 'road':
         members = [int(m[1:].split('@')[0]) for m in (fields.get('M') or '').split(',') if m.startswith('w')]
         relations.append((t, members))
+
+# Ingest (ingest.py, read from INGEST_DIR/<ST>.json.gz as tile.mjs reads it): the names and numbers TIGER/Line and the state DOT give a way
+# join its own (refs into `ref`, names as `ingest:name`, read like name_1: a bare designation such as "State Rte 363" is left to the app's
+# parser), only while the way lies inside the entry's box, so the index ties the same names and numbers the tiles carry. "Cabot Rd" is LA 3247
+# at Ville Platte (OSM: Whiteville Road, LA 29).
+INGEST = os.path.join(os.environ['INGEST_DIR'], f'{STATE}.json.gz') if os.environ.get('INGEST_DIR') else None
+if INGEST and os.path.exists(INGEST):
+    # gzip JSON lines (ingest.py): a header, then OSM way entries ({way, ...}) and new ways ({id, ...}), read one at a time.
+    ingest_parts = []
+    with gzip.open(INGEST, 'rt', encoding='utf-8') as f:
+        next(f, None)
+        for line in f:
+            e = json.loads(line)
+            if 'way' in e:
+                if e['way'] not in ways:
+                    continue
+                t, coords = ways[e['way']]
+                s, w, n, ea = e['box']
+                if not coords or any(not (s <= y <= n and w <= x <= ea) for x, y in coords):
+                    continue
+                t = dict(t)
+                at = e.get('at') or {}
+                if e['refs']:
+                    t['ref'] = ';'.join(refs_of(t) + [r for r in e['refs'] if r not in at])
+                whole = [n for n in e['names'] if n not in at]
+                if whole:
+                    t['ingest:name'] = ';'.join(whole)
+                ways[e['way']] = (t, coords)
+                # A name or number along part of the way only: tied on that part (ingest_parts, below), as the tiles list it.
+                for v, span in at.items():
+                    ingest_parts.append((v, v in e['refs'], refs_of(t), span, coords, t, e.get('len'), e.get('first')))
+            # New ways ({id, ...}) are left out, as the tiles leave them out (tile.mjs ROUTE_NEW_WAYS): the index never names a road the
+            # router cannot find.
 
 # name -> ref -> set of half-degree cells where that name carries that ref. A name alone is not enough: "MAIN STREET" carries dozens of
 # routes across a state, so the app only reads a label as a route inside the cells where the two go together.
@@ -467,6 +479,29 @@ for e in EXTRA:
                 # As given, even a name shaped like a number ("OLD 119" is PennDOT's SR 3093), which add_name leaves out.
                 names[nm][e['ref']] |= cells
                 unsigned[e['ref']].add(nm)
+
+def seg_m(a, b):
+    return math.hypot((b[0] - a[0]) * math.cos(math.radians((a[1] + b[1]) / 2)), b[1] - a[1]) * 6371008.8 * math.pi / 180
+def clip(coords, span):
+    """The way's own nodes over span[0]..span[1] metres along it (ingest.mjs clip), [] when that holds no segment."""
+    out, at, (lo, hi) = [], 0.0, span
+    for a, b in zip(coords, coords[1:]):
+        L = seg_m(a, b)
+        if L and min(at + L, hi) - max(at, lo) >= L / 2:  # each segment the part covers at least half of
+            if not out or out[-1] != a:
+                out.append(a)
+            out.append(b)
+        at += L
+    return out if len(out) > 1 else []
+for v, is_ref, rs, spans, coords, way_tags, length, first in (ingest_parts if INGEST and os.path.exists(INGEST) else ()):
+    if (length and abs(sum(seg_m(a, b) for a, b in zip(coords, coords[1:])) - length) > 0.05 * length) or \
+            (first and (abs(coords[0][0] - first[0]) > 2e-5 or abs(coords[0][1] - first[1]) > 2e-5)):
+        continue  # OSM split, redrew or reversed the way since the ingest ran: the parts are no longer known (as tile.mjs drops them)
+    cells = set().union(*(cells_of(p) for p in (clip(coords, sp) for sp in spans) if p))
+    if not cells:
+        continue
+    for n, r in ([(n, v) for n in names_of(way_tags)] if is_ref else [(v, r) for r in rs]):
+        add_name(n, r, cells)
 
 # Frontage: non-freeway ways beside a ref's main lanes.
 grid = defaultdict(list)  # cell -> [(ref, bearing)]

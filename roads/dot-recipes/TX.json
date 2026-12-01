@@ -1,0 +1,19 @@
+{
+ "state": "TX",
+ "url": "https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/TxDOT_Roadways/FeatureServer/0",
+ "where": "RTE_PRFX IN ('IH','US','SH','FM','RM','SL','SS','BI','BU','BS','PR') AND RDBD_TYPE NOT IN ('Ramp','Turnaround','Connector','Left Frontage','Right Frontage')",
+ "fields": "OBJECTID,RTE_PRFX,RTE_NBR,RTE_SFX",
+ "printed": [
+  {
+   "field": "RTE_PRFX+RTE_NBR+RTE_SFX",
+   "match": "^(IH|US|SH|FM|RM|SL|SS|PR)\\s+0*(\\d+)[\\s_]*([A-Z]?)[\\s_]*$",
+   "out": "$1-$2$3"
+  },
+  {
+   "field": "RTE_PRFX+RTE_NBR+RTE_SFX",
+   "match": "^(BI|BU|BS)\\s+0*(\\d+)[\\s_]*([A-Z]?)[\\s_]*$",
+   "out": "$1-$2$3"
+  }
+ ],
+ "notes": "TxDOT Roadways, on-system roadbeds (no ramps/turnarounds/connectors); printed as TxDOT permits print them (IH-35, SH-71, FM-1472, BI-20F). Licence restricted; owner approved use 2026-11-30. RTE_SFX '_' means no suffix; frontage roadbeds left to the frontage audit."
+}

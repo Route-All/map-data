@@ -1,0 +1,59 @@
+{
+ "state": "NE",
+ "url": "https://gis.ne.gov/enterprise/rest/services/Highways_DOT_NE/FeatureServer/5",
+ "where": "RouteID IS NOT NULL AND RouteID <> ''",
+ "fields": "OBJECTID,RouteID,HwyType,HwyLabel",
+ "printed": [
+  {
+   "field": "RouteID",
+   "match": "^0*(76|80|129|180|480|680)R?$",
+   "out": "I-$1"
+  },
+  {
+   "field": "RouteID",
+   "match": "^0*(6|20|26|30|34|73|75|77|81|83|136|138|159|183|275|281|283|385)R?$",
+   "out": "US-$1"
+  },
+  {
+   "field": "RouteID",
+   "match": "^0*(\\d+A?)R?$",
+   "out": "NE-$1"
+  },
+  {
+   "field": "RouteID",
+   "match": "^S0*(\\d+[A-Z])$",
+   "out": "S-$1"
+  },
+  {
+   "field": "RouteID",
+   "match": "^L0*(\\d+[A-Z])$",
+   "out": "L-$1"
+  }
+ ],
+ "notes": "NDOT Highways (state highway routes, layer 5 of Highways_DOT_NE), 453 route-level rows, state system only (no ramps, county roads or streets on the layer, so the where clause keeps every row). Licence: none stated; copyright text 'NDOT'. The catalog's best layer (NG911 street centerlines) has route numbers only inside street names, so this NDOT layer is used. RouteID is the bare zero-padded number and the system is in HwyType (I / US / N / S spur / L link), and the runner reads one field per rule: the Interstate and US numbers are listed explicitly (read from this layer 2026-11-29; no number is shared between I, US and N in Nebraska), every other plain number is NE-<n>. If NDOT adds an Interstate or US route, add its number to those lists. A trailing R (006R, 030R, 034R, 283R) is the second roadbed of a one-way pair in town (034R = downtown Lincoln, 283R = Lexington), printed as its parent (US-34). NE-25A is a signed route of its own. Spurs (S26E) printed S-26E and links (L85F) L-85F, as NDOT writes them (zero padding dropped: S01D -> S-1D); not NE- routes. One spur row (S30B) has a null HwyType; kept by RouteID.",
+ "tested": {
+  "rows": 453,
+  "sample": [
+   [
+    "080",
+    "I-80"
+   ],
+   [
+    "281",
+    "US-281"
+   ],
+   [
+    "034R",
+    "US-34"
+   ],
+   [
+    "091",
+    "NE-91"
+   ],
+   [
+    "S26E",
+    "S-26E"
+   ]
+  ]
+ }
+}

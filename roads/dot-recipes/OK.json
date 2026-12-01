@@ -1,0 +1,6 @@
+{"state": "OK", "url": "https://services6.arcgis.com/RBtoEUQ2lmN0K3GY/ArcGIS/rest/services/NetworkEvents_2025/FeatureServer/3",
+ "where": "ODOTROUTECLASS IN ('I','U','S') AND SUFFIX = 'H' AND ODOTROUTE IS NOT NULL", "fields": "OBJECTID,ODOTROUTE,ODOTROUTECLASS,STREETNAME",
+ "printed": [{"field": "ODOTROUTE", "match": "^I0*(\\d+[A-Z]?)$", "out": "I-$1"},
+             {"field": "ODOTROUTE", "match": "^U0*(\\d+[A-Z]?)$", "out": "US-$1"},
+             {"field": "ODOTROUTE", "match": "^S0*(\\d+[A-Z]?)$", "out": "OK-$1"}],
+ "notes": "ODOT NetworkEvents 2025, highway roadbeds only (SUFFIX H: no ramps, frontage, locals); turnpikes (class T) left to their names. Licence restricted ('for authorized reference purposes only'); owner approved use 2026-11-30."}

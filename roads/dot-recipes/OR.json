@@ -1,0 +1,54 @@
+{
+ "state": "OR",
+ "url": "https://gis.odot.state.or.us/arcgis1006/rest/services/transgis/catalog/MapServer/166",
+ "where": "ST_HWY_SFX IN ('00',' ') AND ALL_RTE IS NOT NULL AND ALL_RTE <> ' '",
+ "fields": "OBJECTID,ALL_RTE,HWYNAME,HWYNUMB,ST_HWY_SFX",
+ "printed": [
+  {
+   "field": "ALL_RTE",
+   "match": "^I-0*(\\d+)(\\s|$)",
+   "out": "I-$1"
+  },
+  {
+   "field": "ALL_RTE",
+   "match": "^US-0*(\\d+)B(\\s|$)",
+   "out": "US-$1BR"
+  },
+  {
+   "field": "ALL_RTE",
+   "match": "^US-0*(\\d+)(\\s|$)",
+   "out": "US-$1"
+  },
+  {
+   "field": "ALL_RTE",
+   "match": "^OR-0*(\\d+[EWS]?)(\\s|$)",
+   "out": "OR-$1"
+  }
+ ],
+ "notes": "ODOT TransGIS Signed Routes (catalog layer 166), 2835 rows; licence: none named, TransGIS informational-use disclaimer, copyright 'Oregon Department of Transportation, Geographic Information Services Unit'. The catalog's best layer (165 All Public Road Names) was passed over for this one: 166 converts ODOT's internal highway numbers (Hwy 001 Pacific Hwy = I-5) to signed routes in ALL_RTE ('I-84 US-30'), and covers the state highway mainline (ST_HWY_SFX '00', RDWY_ID 1 / 2 = both roadbeds of divided highways) plus the city- and county-owned streets that carry a signed route (ST_HWY_SFX blank, e.g. MLK Blvd Portland OR-99E). Concurrent routes: the first in ALL_RTE is taken. Left out: ODOT connections and frontage roads (ST_HWY_SFX two-letter codes, 99 rows: 'CONN. NO. 2' ramps, 'FRONT. RD.'). Kept as ODOT writes them: OR-99E, OR-99W, and the signed spurs OR-42S, OR-86S, OR-104S, OR-422S. US business routes US-20B, US-30B, US-97B, US-101B printed US-<n>BR (the router reads BR as business). Skipped: US-30BY (Portland bypass), US-95S (spur), state business routes OR-18B, OR-126B, OR-99EB (the runner strips spaces and the router does not read these as business / bypass / spur routes).",
+ "tested": {
+  "rows": 2736,
+  "sample": [
+   [
+    "I-84 US-30",
+    "I-84"
+   ],
+   [
+    "US-26 US-97",
+    "US-26"
+   ],
+   [
+    "OR-99E",
+    "OR-99E"
+   ],
+   [
+    "US-97B",
+    "US-97BR"
+   ],
+   [
+    "OR-42S",
+    "OR-42S"
+   ]
+  ]
+ }
+}

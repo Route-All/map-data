@@ -73,8 +73,14 @@ jobs:
         if: steps.source.outputs.newer == 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
 
+      # build.sh reads each state's ingest file (TIGER/Line and DOT names and numbers, roads only they have) from
+      # https://tiles.routeall.app/ingest/current.json (ingest.mjs fetch). A missing pointer or a mismatched file fails the build; a state
+      # the pointer does not list builds from OSM alone with a warning. Off until the repository variable INGEST is "on" (set it just before
+      # the first Ingest publish, whose job then starts this build).
       - name: Build tiles
         if: steps.source.outputs.newer == 'true'
+        env:
+          INGEST: ${{ vars.INGEST == 'on' && 'on' || 'off' }}
         run: ./build.sh
 
       # v1 roads and places go live first: a v2 or boundary failure below must never hold back the

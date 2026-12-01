@@ -1,0 +1,50 @@
+{
+ "state": "ME",
+ "url": "https://gis.maine.gov/mapservices/rest/services/dot/MaineDOT_OpenData/MapServer/52",
+ "where": "prirtename LIKE 'INT %' OR prirtename LIKE 'US %' OR prirtename LIKE 'ST RTE %'",
+ "fields": "OBJECTID,prirtename,prirtecode,jurisdictn,strtname",
+ "printed": [
+  {
+   "field": "prirtename",
+   "match": "^INT\\s+0*(\\d+)(?:\\s*[NSEW]B?)?$",
+   "out": "I-$1"
+  },
+  {
+   "field": "prirtename",
+   "match": "^US\\s+0*(\\d+)([AB]?)(?:\\s*[NSEW]B?)?$",
+   "out": "US-$1$2"
+  },
+  {
+   "field": "prirtename",
+   "match": "^ST RTE\\s+0*(\\d+)([AB]?)(?:\\s*[NSEW]B?)?$",
+   "out": "ME-$1$2"
+  }
+ ],
+ "page": 1000,
+ "notes": "MaineDOT Public Roads (MaineDOT_OpenData/MapServer/52). Licence: no open licence named; item licence text is an accuracy/no-warranty disclaimer; copyright 'MaineDOT'. Where: prirtename starting 'INT ', 'US ' or 'ST RTE ' (any jurisdiction, since numbered routes also run on state-aid and town ways; ramps and local roads are 'RD INV ...' and drop out). Printed: 'INT 95 NB' -> I-95, 'US 1A' -> US-1A, 'ST RTE 9' -> ME-9. MaineDOT appends a direction letter to one-way or divided roadbeds ('ST RTE 9W', 'ST RTE 196S' = Canal St one-way in Lewiston, 'US 1 SB', 'ST RTE 25BE'); it is stripped. Kept suffixes: A (alternate, US-1A, US-2A, US-201A, ME-11A) and B (business as MaineDOT marks it: US-1B Damariscotta, ME-24B Brunswick, ME-25B). Skipped by the regex: 'ST RTE 228T' (Washburn, T meaning unknown), 'ST RTE 164SN' (1 row), 'US CANADA BORDER CROSSING', ferries. The Maine Turnpike is I-95 (jurisdictn 'Toll hwy'). maxRecordCount 1000, so page 1000.",
+ "tested": {
+  "rows": 34363,
+  "sample": [
+   [
+    "ST RTE 124",
+    "ME-124"
+   ],
+   [
+    "US 202 SB",
+    "US-202"
+   ],
+   [
+    "INT 295 SB",
+    "I-295"
+   ],
+   [
+    "ST RTE 219",
+    "ME-219"
+   ],
+   [
+    "ST RTE 108",
+    "ME-108"
+   ]
+  ]
+ }
+}

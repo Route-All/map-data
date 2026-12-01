@@ -1,0 +1,64 @@
+{
+ "state": "ND",
+ "url": "https://services1.arcgis.com/GOcSXpzwBHyk2nog/ArcGIS/rest/services/NDGISHUB_State_and_Federal_Roads/FeatureServer/0",
+ "where": "RTE_SIN IN ('I','U','S') AND RTE_SUFFIX IN ('M','A','B') AND TODATE IS NULL",
+ "fields": "OBJECTID,ROUTEID,RTE_SIN,HWY_SUFFIX,RTE_SUFFIX",
+ "printed": [
+  {
+   "field": "ROUTEID",
+   "match": "^I0*(\\d+)[NSEW]\\d{3}M$",
+   "out": "I-$1"
+  },
+  {
+   "field": "ROUTEID",
+   "match": "^U0*(\\d+)[NSEW]\\d{3}M$",
+   "out": "US-$1"
+  },
+  {
+   "field": "ROUTEID",
+   "match": "^U0*(\\d+)[NSEW]\\d{3}B",
+   "out": "US-$1BR"
+  },
+  {
+   "field": "ROUTEID",
+   "match": "^S0*(94)[NSEW]\\d{3}B",
+   "out": "I-$1BR"
+  },
+  {
+   "field": "ROUTEID",
+   "match": "^S0*(\\d+)[NSEW]\\d{3}M$",
+   "out": "ND-$1"
+  },
+  {
+   "field": "ROUTEID",
+   "match": "^S0*(\\d+)[NSEW]\\d{3}A",
+   "out": "ND-$1A"
+  }
+ ],
+ "notes": "NDDOT State and Federal Roads (LRS, ND GIS Hub), 921 route-level rows; licence: none named, NG911/ND GIS Hub disclaimer only ('not for navigation'), free, no token. The catalog's best layer (NG911 centerlines) keeps the system in SHIELD and the number in SHIELD_LBL, which the runner cannot join (one field per rule), so the DOT's route system is used: ROUTEID = RTE_SIN (I / U / S) + number + direction (N/S/E/W, one route per direction of travel) + '000' + RTE_SUFFIX (M mainline, A alternate, B business, R ramp) [+ milepost]. Kept M, A and B; left out R ramps (726 rows) and RTE_SIN L / T / P (no rows on the layer). Business routes printed with BR, which the router reads as business: US-2B, US-10B, US-52B, US-81B, US-83B, US-85B, US-281B -> US-<n>BR; S 94B is the I-94 business loops (North Dakota has no ND-94) -> I-94BR. Alternates ND-200A, ND-23A keep the A as NDDOT writes them. Skipped: state business routes ND-13B, ND-22B, ND-23B, ND-91B (the runner strips spaces and the router reads 'ND-23B' as a lettered route, not a business route). No retired rows (TODATE is null on every row).",
+ "tested": {
+  "rows": 231,
+  "sample": [
+   [
+    "I29N000M",
+    "I-29"
+   ],
+   [
+    "U12E000M",
+    "US-12"
+   ],
+   [
+    "U281N000B249.961_01",
+    "US-281BR"
+   ],
+   [
+    "S11E000M",
+    "ND-11"
+   ],
+   [
+    "S200E000A106.883_01",
+    "ND-200A"
+   ]
+  ]
+ }
+}

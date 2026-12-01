@@ -1,0 +1,55 @@
+{
+ "state": "RI",
+ "url": "https://risegis.ri.gov/hosting/rest/services/RIDOT/Road_Centerlines/MapServer/0",
+ "where": "ROADTYPE IN ('INTERSTATE','US','STATE') AND RTNO IS NOT NULL AND RTNO <> ' ' AND RTNO <> ''",
+ "fields": "OBJECTID,ROADTYPE,RTNO,NAME",
+ "printed": [
+  {
+   "field": "RTNO",
+   "match": "^(95|195|295)$",
+   "out": "I-$1"
+  },
+  {
+   "field": "RTNO",
+   "match": "^(1|6|6A|44)$",
+   "out": "US-$1"
+  },
+  {
+   "field": "RTNO",
+   "match": "^0*(\\d+[A-Z]?)$",
+   "out": "RI-$1"
+  }
+ ],
+ "skip": [
+  {
+   "field": "NAME",
+   "match": "RAMP"
+  }
+ ],
+ "notes": "RIDOT Road Centerlines. Licence: item licenseInfo 'OPEN'; copyright RI E911 / National Grid / RIDOT; RIGIS asks for credit to RIGIS and the producer. RUNNER GAP: the system is in ROADTYPE and the number in RTNO, and a printed rule reads one field, so the system is recovered from the number: RI's Interstates are 95/195/295 and its US routes 1/6/6A/44, none of which RI reuses for a state route. Consequences, all small: 21 ROADTYPE STATE rows numbered 1/6/44 (Broadway Pawtucket, Danielson Pike Scituate, Waterman/Taunton Ave East Providence) print as US-1/US-6/US-44, which is what they are signed; 3 rows RIDOT types as 'US 1A' (Point St / Wickenden St, Providence) and 38 'US 103' (Warren Ave, East Providence) print as RI-1A / RI-103, since there is no US 1A or US 103 in RI today. Left out: ROADTYPE RAMP / EXIT / TOWN / PRIVATE / PROPOSED / blank (local streets), rows with a blank RTNO (3,336 STATE rows, mostly unnumbered state roads), and ramp-named rows inside the numbered types ('ON RAMP RI-10 N'). Divided interstates come as two carriageways ('I 95 N' / 'I 95 S'); both kept. Geometry last maintained ~2018-2021.",
+ "tested": {
+  "rows": 9813,
+  "sample": [
+   [
+    "INTERSTATE | 95",
+    "I-95"
+   ],
+   [
+    "US | 6A",
+    "US-6A"
+   ],
+   [
+    "STATE | 1A",
+    "RI-1A"
+   ],
+   [
+    "STATE | 114",
+    "RI-114"
+   ],
+   [
+    "STATE | 44",
+    "US-44"
+   ]
+  ]
+ }
+}

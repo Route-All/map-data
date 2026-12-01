@@ -1,0 +1,300 @@
+# Ingest everything (roads/ingest.py): per state, the names and numbers the Census Bureau's TIGER/Line roads and the state DOT's route
+# network give each OpenStreetMap way, and the roads only they have. Run by hand once a year when TIGER/Line publishes (and after a DOT recipe
+# changes); the daily Roads build reads the published files (roads/ingest.mjs fetch) and never downloads TIGER itself.
+#
+# The extracts are fetched three at a time (Geofabrik refuses many at once), then one job per state, 20 at a time (wall clock is about the
+# fetch, ~15 min, plus Texas's ~80 min); each uploads its file and its coverage (<ST>.coverage.json: the
+# road-names audit's road-missing / name-missing measure, from ingest.py). A summary job prints one table of every state. With `publish`
+# (by hand only), one publish job: ingest/<year>/<ST>-<sha>.json.gz, then ingest/current.json LAST (publish.mjs KIND=ingest, inside the
+# dataset's lock), then the Roads build is started with force, so the tiles carry it the same hour. A failed state keeps its live file;
+# the others still publish.
+# `from_run` (a run id): publish that run's per-state files without fetching or ingesting again (minutes, not hours), only when that run
+# was built from the very commit being dispatched.
+#
+# Secrets (only on the publish job): R2_S3_ENDPOINT, R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (Object Read & Write, public tiles bucket only),
+# CLOUDFLARE_PURGE_TOKEN.
+
+name: Ingest
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to R2 and start the Roads build (off = dry run)
+        type: boolean
+        default: false
+      states:
+        description: USPS codes, space-separated, or "all"
+        type: string
+        default: all
+      year:
+        description: TIGER/Line year
+        type: string
+        default: '2025'
+      from_run:
+        description: Publish this run's per-state files instead of ingesting (same commit only)
+        type: string
+        default: ''
+      fetch_from:
+        description: Ingest from this run's fetched extracts and county zips instead of downloading them again
+        type: string
+        default: ''
+
+permissions: {}
+
+# Dry runs side by side; one publish at a time.
+concurrency:
+  group: ingest-${{ inputs.publish && 'publish' || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      states: ${{ steps.list.outputs.states }}
+    steps:
+      - id: list
+        env:
+          STATES: ${{ inputs.states || 'all' }}
+        run: |
+          all="AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY"
+          want=$([ "$STATES" = all ] && echo "$all" || echo "$STATES" | tr '[:lower:],' '[:upper:] ')
+          for s in $want; do case " $all " in *" $s "*) ;; *) echo "::error::unknown state $s"; exit 1;; esac; done
+          echo "states=$(printf '%s\n' $want | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+          echo "list=$want" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ inputs.from_run != '' }}
+        with:
+          persist-credentials: false
+
+      # from_run: only a finished, successful run built from this very commit, with a file for every state asked for (runcheck.mjs).
+      - name: The run to publish from
+        if: ${{ inputs.from_run != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ inputs.from_run }}
+          STATES: ${{ steps.list.outputs.list }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FROM" > run.json
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$FROM/artifacts?per_page=100" --jq '.artifacts[].name' > artifacts.txt
+          node roads/runcheck.mjs run.json artifacts.txt "$GITHUB_SHA" $STATES
+
+  # The extracts (and the Census's county zips) first, three at a time: Geofabrik refuses runners that download many at once (dry run 2026-11-30: AL, MA, ME, AR and MI
+  # "Could not connect" for 30 min with 20 jobs downloading). Each is cut to highways, waterways and railways and handed on as an artifact.
+  fetch:
+    needs: plan
+    if: ${{ inputs.from_run == '' && inputs.fetch_from == '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        st: ${{ fromJson(needs.plan.outputs.states) }}
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install osmium
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+
+      # Geofabrik refuses some runners' addresses for half an hour or more (dry run 2026-11-30: TX, after 30 min): give up after 10 and let
+      # fetch-again try from another runner.
+      - name: Fetch ${{ matrix.st }}
+        env:
+          TIGER_YEAR: ${{ inputs.year || '2025' }}
+        run: ./fetch-state.sh "${{ matrix.st }}" 10
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pbf-${{ matrix.st }}
+          path: |
+            roads/.build/hw.pbf
+            roads/.build/tiger/
+          retention-days: 1
+          compression-level: 0
+
+  # The states fetch could not get, again, each on a new runner (another address), trying Geofabrik for up to 30 min.
+  fetch-again:
+    needs: [plan, fetch]
+    if: ${{ !cancelled() && inputs.from_run == '' && inputs.fetch_from == '' && needs.fetch.result == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        st: ${{ fromJson(needs.plan.outputs.states) }}
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - name: Fetched already?
+        id: had
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: .
+        run: echo "n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=pbf-${{ matrix.st }}" --jq .total_count)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.had.outputs.n == '0'
+        with:
+          persist-credentials: false
+
+      - name: Install osmium
+        if: steps.had.outputs.n == '0'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+
+      - name: Fetch ${{ matrix.st }}
+        if: steps.had.outputs.n == '0'
+        env:
+          TIGER_YEAR: ${{ inputs.year || '2025' }}
+        run: ./fetch-state.sh "${{ matrix.st }}" 30
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.had.outputs.n == '0'
+        with:
+          name: pbf-${{ matrix.st }}
+          path: |
+            roads/.build/hw.pbf
+            roads/.build/tiger/
+          retention-days: 1
+          compression-level: 0
+
+  state:
+    needs: [plan, fetch, fetch-again]
+    if: ${{ !cancelled() && inputs.from_run == '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read  # fetch_from: another run's artifacts
+    # Texas and California are the longest (pure-Python matching); GitHub's limit is 6 h.
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        st: ${{ fromJson(needs.plan.outputs.states) }}
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install osmium
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+
+      # Fetch artifacts hold only downloads, not code: fetch_from takes another run's with no commit check.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pbf-${{ matrix.st }}
+          path: roads/.build
+          run-id: ${{ inputs.fetch_from || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Ingest ${{ matrix.st }}
+        env:
+          ST: ${{ matrix.st }}
+          TIGER_YEAR: ${{ inputs.year || '2025' }}
+        run: |
+          osmium add-locations-to-ways .build/hw.pbf -f opl -o - | python3 ingest.py "$ST" - .build/ingest-out --tiger .build/tiger
+          rm -rf .build/hw.pbf .build/tiger
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ingest-${{ matrix.st }}
+          path: |
+            roads/.build/ingest-out/${{ matrix.st }}.json.gz
+            roads/.build/ingest-out/${{ matrix.st }}.coverage.json
+          retention-days: 7
+
+  summary:
+    needs: state
+    if: ${{ !cancelled() && inputs.from_run == '' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: ingest-*
+          merge-multiple: true
+          path: out
+
+      - name: Every state
+        shell: python3 {0}
+        run: |
+          import glob, json, os
+          rows = [json.load(open(f)) for f in sorted(glob.glob('out/*.coverage.json'))]
+          head = '| State | Ways named | New routed | New unverified | Road-missing pts | Routed now % | Name-missing pts | Found now % |\n|---|---|---|---|---|---|---|---|'
+          lines = [f"| {r['state']} | {r['ways_named']} | {r['new_routed']} | {r['new_unverified']} | {r['road_missing']} | {r['road_covered_pct']} | {r['name_missing']} | {r['name_found_pct']} |" for r in rows]
+          tot = lambda k: sum(r[k] for r in rows)
+          lines.append(f"| **all {len(rows)}** | {tot('ways_named')} | {tot('new_routed')} | {tot('new_unverified')} | {tot('road_missing')} | | {tot('name_missing')} | |")
+          table = '\n'.join([head] + lines)
+          print(table)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              f.write(table + '\n')
+
+  publish:
+    needs: [plan, state]
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.publish && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write  # to start the Roads build, and read another run's artifacts
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm ci --omit=dev
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: ingest-*
+          merge-multiple: true
+          path: roads/.build/ingest-out
+          run-id: ${{ inputs.from_run || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Publish
+        env:
+          R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+        run: KIND=ingest node publish.mjs
+
+      # The tiles carry the new ingest the same hour, not at the next 07:23 UTC run.
+      - name: Start the Roads build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run roads.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.event.repository.default_branch }}" -f force=true

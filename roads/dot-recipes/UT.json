@@ -1,0 +1,49 @@
+{
+ "state": "UT",
+ "url": "https://services1.arcgis.com/99lidPhWCzftIe9K/ArcGIS/rest/services/UtahRoads/FeatureServer/0",
+ "where": "DOT_HWYNAM IS NOT NULL AND DOT_HWYNAM <> '' AND STATUS = 'Active' AND CARTOCODE NOT IN ('7','13','14','15','99')",
+ "fields": "OBJECTID,DOT_HWYNAM,DOT_RTNAME,CARTOCODE,FULLNAME",
+ "printed": [
+  {
+   "field": "DOT_HWYNAM",
+   "match": "^I-? ?0*(\\d+)$",
+   "out": "I-$1"
+  },
+  {
+   "field": "DOT_HWYNAM",
+   "match": "^US ?0*(\\d+[A-Z]?)$",
+   "out": "US-$1"
+  },
+  {
+   "field": "DOT_HWYNAM",
+   "match": "^SR ?0*(\\d+[A-Z]?)$",
+   "out": "UT-$1"
+  }
+ ],
+ "notes": "UGRC Utah Roads (SGID statewide roads, UDOT route attributes in DOT_*). Licence: CC BY 4.0 with UGRC as-is disclaimer. DOT_HWYNAM is UDOT's route ('I-15', 'US 89', 'US 89A', 'SR 201') and is set only on state-system roads, so local streets drop out with it. Only one route per row: on a concurrency DOT_HWYNAM names the route UDOT inventories (the others are not printed). Left out: CARTOCODE 7 ramps / collectors (2,084 ramp rows carry no DOT_HWYNAM; the 2 that do are named 'HWY 68 NB/SB'), 13 non-road, 14 driveway, 15 proposed, 99 calibration features, and STATUS other than Active (1 'Construction' row). 4 CARTOCODE 11 / 8 rows on local-coded streets (600 S, 500 E) that UDOT still lists as SR 269 / SR 180 / SR 68 are kept. US 89A is the only suffixed route and is kept as US-89A.",
+ "tested": {
+  "rows": 15473,
+  "sample": [
+   [
+    "I-15",
+    "I-15"
+   ],
+   [
+    "US 89",
+    "US-89"
+   ],
+   [
+    "US 89A",
+    "US-89A"
+   ],
+   [
+    "SR 201",
+    "UT-201"
+   ],
+   [
+    "SR 44",
+    "UT-44"
+   ]
+  ]
+ }
+}

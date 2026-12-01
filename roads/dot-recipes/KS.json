@@ -1,0 +1,50 @@
+{
+ "state": "KS",
+ "url": "https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Transportation/State_System/FeatureServer/0",
+ "where": "interstate_routes IS NOT NULL OR us_routes IS NOT NULL OR state_routes IS NOT NULL",
+ "fields": "OBJECTID,RouteId,interstate_routes,us_routes,state_routes,KTA",
+ "printed": [
+  {
+   "field": "interstate_routes",
+   "match": "(?:^|\\s)0*(\\d+[ABS]?)(?=\\s|$)",
+   "out": "I-$1"
+  },
+  {
+   "field": "us_routes",
+   "match": "(?:^|\\s)0*(\\d+[ABS]?)(?=\\s|$)",
+   "out": "US-$1"
+  },
+  {
+   "field": "state_routes",
+   "match": "(?:^|\\s)0*(\\d+[ABS]?)(?=\\s|$)",
+   "out": "KS-$1"
+  }
+ ],
+ "page": 1000,
+ "notes": "KDOT State System (Transportation/State_System/0), used instead of the catalog's Crash Data roads layer: one centerline row per state-system segment with concurrency fields interstate_routes / us_routes / state_routes (space separated, e.g. '75 400') and KTA (turnpike) flag; no ramps, no local roads. Licence: none stated; service copyright text 'Kansas Department of Transportation (KDOT)'. Printed: Interstate field first, then US, then K route, first number in the field (so a '75 400' segment prints US-75 only; the runner prints one route per row). K routes print as KS-<n>. Letter suffixes: B (business, e.g. US-40B), A and S are kept as KDOT writes them; C (unsigned connectors, e.g. '14C', '69C') and Y ('183Y', meaning unknown) are skipped, and a C token is passed over in favour of the next number ('14C 96' -> KS-96). Suffix meanings are inferred from KDOT usage, not from a published code table. Turnpike segments (I-35, I-335, I-70, I-470 on the KTA) are included. maxRecordCount 1000, so page 1000.",
+ "tested": {
+  "rows": 1409,
+  "sample": [
+   [
+    "44",
+    "KS-44"
+   ],
+   [
+    "75 400",
+    "US-75"
+   ],
+   [
+    "70",
+    "I-70"
+   ],
+   [
+    "7",
+    "KS-7"
+   ],
+   [
+    "75",
+    "US-75"
+   ]
+  ]
+ }
+}

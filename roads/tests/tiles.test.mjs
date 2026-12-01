@@ -59,11 +59,19 @@ test('tile math: keys, the app box covers 16 tiles, and a way crossing tiles is 
   assert.deepEqual([...toLine(feature(1, { ref: 'I 95' }, [[-75.9, 39.1], [-75.6, 39.1]])).keys], ['156_-304', '156_-303']);
 });
 
-test('build lines keep 5 decimals and drop roads a truck cannot use or the app cannot match', () => {
+test('build lines keep 5 decimals, drop roads no car can use, and list OSM\'s other names and numbers', () => {
   assert.equal(toLine(feature(5, { ref: 'I 95' }, [[-75.1234567, 39.7654321]])).v1, '5\tI 95\t\t39.76543,-75.12346\n');
   assert.equal(toLine({ ...feature(6, { name: 'Main St' }, [[0, 0]]), properties: { '@id': 6, highway: 'footway', name: 'Main St' } }), null);
   assert.equal(toLine(feature(7, {}, [[0, 0]])).v1, null); // no ref, no name: v2 only
-  assert.equal(toLine({ ...feature(9, {}, [[0, 0]]), properties: { '@id': 9, highway: 'service', service: 'driveway' } }), null); // a driveway: neither
+  // Every road a car can drive is in v2 (owner, 2026-11-30): an unnamed driveway too, with its class; a busway is not one.
+  const driveway = toLine({ ...feature(9, {}, [[0, 0]]), properties: { '@id': 9, highway: 'service', service: 'driveway' } });
+  assert.equal(driveway.v1, null);
+  assert.match(driveway.v2, /"service":"driveway"/);
+  assert.equal(toLine({ ...feature(10, {}, [[0, 0]]), properties: { '@id': 10, highway: 'busway' } }), null);
+  // OSM's other names and numbers are extra v2 rows of the same way (not old_ref: see tile.mjs OTHER_REFS).
+  const alt = toLine({ ...feature(11, {}, [[0, 0]]), properties: { '@id': 11, highway: 'secondary', name: 'Main St', ref: 'LA 29', alt_name: 'Old Hwy 29;Main St', unsigned_ref: 'LA 3247', old_ref: 'US 90' } });
+  assert.deepEqual(alt.v2.trim().split('\n').map((l) => l.split('\t').slice(0, 3)), [['11', 'LA 29', 'Main St'], ['11', 'LA 29', 'Old Hwy 29'], ['11', 'LA 3247', 'Main St']]);
+  assert.equal(alt.v1, '11\tLA 29\tMain St\t0,0\n');
   assert.equal(toLine(feature(8, { name: 'Tab\tName' }, [[0, 0]])).v1, '8\t\tTab Name\t0,0\n');
 });
 

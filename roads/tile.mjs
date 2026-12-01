@@ -1,5 +1,5 @@
 // Cuts road lines into the tiles worker.mjs reads. build.sh runs it in two steps:
-//   node tile.mjs add <work>  < roads.geojsonseq   one state at a time; appends to <work>/raw
+//   node tile.mjs add <work> [state]  < roads.geojsonseq   one state at a time; appends to <work>/raw (and the state's ingest, ingest.mjs)
 //   node tile.mjs finish <work>                     dedupes, packs into <work>/tiles, writes build.json
 // Appending state by state keeps memory and disk flat, and a tile on a state border simply
 // collects ways from both states; `finish` drops the copies (Geofabrik extracts overlap).
@@ -11,24 +11,43 @@ import crypto from 'node:crypto';
 import { MAX_TILE_BYTES, PER_DEGREE } from './query.mjs';
 import { encodeTile3, headLength, blockOf, SCHEMA, TAGS } from '../format/roadTile.mjs';
 import { withWayExtras } from './waysExtra.mjs';
+import { loadIngest, extraRows, freshFeature, osmCoverage, clip } from './ingest.mjs';
 
 // Ways Overpass would also return but a truck can never drive. The app's name match would
 // otherwise happily snap a route onto a footpath that shares a street's name.
 export const NOT_FOR_VEHICLES = new Set(['footway', 'path', 'cycleway', 'steps', 'pedestrian', 'bridleway', 'corridor',
   'proposed', 'construction', 'platform', 'elevator']);
-// v2 also keeps roads with no name or number in the classes a truck uses, so pickup and delivery legs have real
-// geometry; tracks, driveways and parking aisles stay out (plan 1.1).
-const NOT_FOR_TRUCKS_UNNAMED = new Set(['track', 'bus_guideway', 'raceway', 'escape', 'busway']);
-const UNNAMED_SERVICE_OUT = new Set(['parking_aisle', 'driveway', 'drive-through']);
-export const keepUnnamed = (p) => !NOT_FOR_TRUCKS_UNNAMED.has(p.highway) && !(p.highway === 'service' && UNNAMED_SERVICE_OUT.has(p.service));
+// v2 keeps every road a car can drive, named or not (owner, 2026-11-30: "every road, street, alley ... no more misses"): tracks,
+// driveways, parking aisles and private roads too, each with its class (`highway`, `service`, `access` tags), so a reader that picks a road
+// for a truck still prefers the bigger ones. The app's readers (app services/mapData.ts): readRoadElements and localRoadsMatching read by
+// ref or name, so an unnamed way never reaches them; localRampsIn reads ramps only; localRoadsIn reads motorway to residential, so a track,
+// driveway or parking aisle (service) never reaches it, while an unnamed residential or unclassified way does, as before. localRoadsNear
+// (nearest roads) has no class filter: routing.ts tilequerySnap keeps motorway to tertiary only (selectRoadFeature DRIVABLE_CLASSES),
+// permitRoute.ts tilequery matches by name or number (isRoad), the road labels draw names. Left out unnamed: roads no car may use
+// (busways, bus guideways, race tracks).
+const NOT_FOR_CARS_UNNAMED = new Set(['bus_guideway', 'busway', 'raceway']);
+export const keepUnnamed = (p) => !NOT_FOR_CARS_UNNAMED.has(p.highway);
+// OSM's own other names and numbers, indexed in v2 as extra groups of the way (as the ingest's): a permit prints the one the sign or the
+// DOT uses. Not old_ref: a retired number on the pavement it left is read only where no way carries it today (TAGS, the app's guard).
+export const OTHER_NAMES = ['alt_name', 'old_name', 'official_name', 'loc_name', 'short_name', 'name_1', 'name_2'];
+export const OTHER_REFS = ['reg_ref', 'nat_ref', 'unsigned_ref'];
+const values = (v) => String(v ?? '').split(';').map((x) => x.trim()).filter(Boolean);
+function otherRows(p) {
+  const own = new Set(values(p.name)), ownRef = new Set(values(p.ref));
+  return [...new Set(OTHER_NAMES.flatMap((k) => values(p[k])))].filter((n) => !own.has(n)).map((name) => ({ ref: p.ref ?? '', name }))
+    .concat([...new Set(OTHER_REFS.flatMap((k) => values(p[k])))].filter((r) => !ownRef.has(r)).map((ref) => ({ ref, name: p.name ?? '' })));
+}
 // v2 is read straight from R2 (no Worker), so its cap is only a sanity bound: dense tiles are never pruned to fit
 // (spec section 4). Boston's is 3.8 MB; New York's will be larger.
 const V2_MAX_TILE_BYTES = 16 * 1024 * 1024;
 const clean = (s) => (s ?? '').replace(/[\t\r\n]/g, ' ');
 const r5 = (x) => Math.round(x * 1e5) / 1e5; // ~1 m, far finer than a route needs
 
-// One GeoJSON feature from `osmium export` → { v1, v2, keys } (v1 null for an unnamed road), or null to skip it.
-export function toLine(feature) {
+// One GeoJSON feature from `osmium export` → { v1, v2, keys } (v1 null for an unnamed road), or null to skip it. `ingest`: the state's
+// ingest (ingest.mjs loadIngest): a way it lists gets v2 rows under each extra ref and name too (same id, geometry and tags; v1 is OSM's only).
+// `extra`: such rows given directly (a new way's further names).
+export const ROUTE_NEW_WAYS = false; // see add(): every ingest new way is held back for now
+export function toLine(feature, ingest = null, extra = []) {
   // A DOT's name or number for a way OSM leaves without one (ways-extra.json, NC's SR-1544 at I-95 exit 145).
   const p = withWayExtras(feature.properties?.['@id'] ?? '', feature.properties ?? {}, feature.geometry?.coordinates);
   if (NOT_FOR_VEHICLES.has(p.highway) || feature.geometry?.type !== 'LineString') return null;
@@ -43,17 +62,25 @@ export function toLine(feature) {
     for (let r = Math.floor(Math.min(a[0], b[0]) * PER_DEGREE); r <= Math.floor(Math.max(a[0], b[0]) * PER_DEGREE); r++)
       for (let c = Math.floor(Math.min(a[1], b[1]) * PER_DEGREE); c <= Math.floor(Math.max(a[1], b[1]) * PER_DEGREE); c++) keys.add(`${r}_${c}`);
   }
-  const head = `${p['@id']}\t${clean(p.ref)}\t${clean(p.name)}\t${pts.flat().join(',')}`;
-  const tags = Object.fromEntries(TAGS.filter((t) => p[t] != null).map((t) => [t, String(p[t])]));
-  return { v1: named ? `${head}\n` : null, v2: `${head}\t${JSON.stringify(tags)}\n`, keys };
+  const flat = pts.flat().join(',');
+  const head = `${p['@id']}\t${clean(p.ref)}\t${clean(p.name)}\t${flat}`;
+  const tags = JSON.stringify(Object.fromEntries(TAGS.filter((t) => p[t] != null).map((t) => [t, String(p[t])])));
+  const entry = ingest?.byWay.get(String(p['@id']));
+  const rows = [...otherRows(p), ...(entry ? extraRows(entry, feature.geometry.coordinates, p.ref, p.name) : []), ...extra];
+  // A row the ingest gives only part of the way carries that part's geometry (same id): a name lies only where its source ran.
+  const flatOf = (r) => (r.span ? clip(feature.geometry.coordinates, r.span).map(([lon, lat]) => `${r5(lat)},${r5(lon)}`).join(',') : flat);
+  const v2 = `${head}\t${tags}\n${rows.map((r) => [r, flatOf(r)]).filter(([, f]) => f).map(([r, f]) => `${p['@id']}\t${clean(r.ref)}\t${clean(r.name)}\t${f}\t${tags}\n`).join('')}`;
+  return { v1: named ? `${head}\n` : null, v2, keys, extra: rows.length };
 }
 
-async function add(work) {
+async function add(work, state) {
   const raw = path.join(work, 'raw'), raw2 = path.join(work, 'raw2');
   fs.mkdirSync(raw, { recursive: true });
   fs.mkdirSync(raw2, { recursive: true });
   const buffered = new Map(), buffered2 = new Map();
-  let bytes = 0, ways = 0, named = 0;
+  let bytes = 0, ways = 0, named = 0, extra = 0, fresh = 0, mapped = 0, unverified = 0, held = 0;
+  // TIGER/Line's and the state DOT's names and numbers for this state's ways, and the roads only they have (ingest.mjs; none: OSM only).
+  const ingest = state ? await loadIngest(work, state) : null;
   const flush = () => {
     for (const [key, lines] of buffered) fs.appendFileSync(path.join(raw, key), lines.join(''));
     for (const [key, lines] of buffered2) fs.appendFileSync(path.join(raw2, key), lines.join(''));
@@ -72,8 +99,9 @@ async function add(work) {
     const feature = JSON.parse(text.replace(/^\x1e/, ''));
     const carried = routes.get(String(feature.properties?.['@id']));
     if (carried) feature.properties.routes = carried;
-    const out = toLine(feature);
+    const out = toLine(feature, ingest);
     if (!out) continue;
+    extra += out.extra;
     // crossings.mjs finds where these cross state lines: only ways the tiles keep.
     if (carried && feature.geometry?.type === 'LineString') {
       const p = feature.properties;
@@ -88,11 +116,29 @@ async function add(work) {
     }
     if (bytes > 256e6) flush();
   }
+  // Roads only TIGER or the DOT has: v2 only, through the same rules as OSM's. One OSM has mapped since the ingest ran (today's OSM, just
+  // written to raw2, runs along half of it, ingest.py's rules) is OSM's now and dropped, so it is never there twice.
+  flush();
+  const covered = ingest ? osmCoverage(work) : null;
+  for await (const w of ingest?.fresh() ?? []) {
+    // Owner, 2026-11-30: no new way reaches the tiles for now, DOT-backed ones included: of five checked on Google, all five were a DOT
+    // line drawn 40-100 m off a road OSM already has (LA 3235 along Adam Blvd's shoulder, LA 1267 in a median). Only names and numbers
+    // on OSM's own ways are routed. ROUTE_NEW_WAYS comes back once a "same ref within 100 m" duplicate check exists.
+    if (!ROUTE_NEW_WAYS) { held++; continue; }
+    if (w.unverified) { unverified++; continue; } // TIGER alone, no name, no DOT line: kept in the ingest file, not routed (ingest.py)
+    if (covered(w)) { mapped++; continue; }
+    const { feature, extra: more } = freshFeature(w);
+    const out = toLine(feature, null, more);
+    if (!out) continue;
+    fresh++;
+    for (const key of out.keys) push(buffered2, key, out.v2);
+    if (bytes > 256e6) flush();
+  }
   flush();
   if (routed.length) fs.appendFileSync(path.join(work, 'routed.jsonl'), routed.join(''));
   // A state with no roads means the download or the export went wrong, not an empty state.
   if (!named) throw new Error('no roads in this extract');
-  console.log(`  ${named} named ways, ${ways} for v2`);
+  console.log(`  ${named} named ways, ${ways} for v2${ingest ? `; ingest: ${extra} extra name/number rows, ${fresh} new ways (${held} held back, ${mapped} OSM has mapped since, ${unverified} unverified left out)` : ''}`);
 }
 
 // Dedupes a tile's lines by way id (border tiles get the same way from two states) and packs
@@ -214,6 +260,6 @@ function finish(work) {
 }
 
 const [cmd, work] = process.argv.slice(2);
-if (cmd === 'add') await add(work);
+if (cmd === 'add') await add(work, process.argv[4]);
 else if (cmd === 'finish') finish(work);
 else if (cmd) throw new Error(`usage: node tile.mjs add|finish <work dir>`);

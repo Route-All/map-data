@@ -1,0 +1,59 @@
+{
+ "state": "NH",
+ "url": "https://maps.dot.nh.gov/arcgis_server/rest/services/Highways/NHDOT_HIGHWAYS_Routes/FeatureServer/4",
+ "where": "ROUTE_TYPE IN ('Interstate','US','State','Turnpike')",
+ "fields": "OBJECTID,ROUTE_TYPE,HIORDER_ROUTE_NAME,STREET,ROUTE_ID",
+ "printed": [
+  {
+   "field": "HIORDER_ROUTE_NAME",
+   "match": "^I-0*(\\d+)\\b",
+   "out": "I-$1"
+  },
+  {
+   "field": "HIORDER_ROUTE_NAME",
+   "match": "^US 0*(\\d+[A-Z]?)\\s*(North|South|East|West)?$",
+   "out": "US-$1"
+  },
+  {
+   "field": "HIORDER_ROUTE_NAME",
+   "match": "^NH 0*(\\d+[A-Z]?)\\s*(North|South|East|West)?$",
+   "out": "NH-$1"
+  },
+  {
+   "field": "STREET",
+   "match": "^Interstate 0*(\\d+)\\b",
+   "out": "I-$1"
+  },
+  {
+   "field": "STREET",
+   "match": "^Spaulding Tpke?\\b()",
+   "out": "NH-16"
+  }
+ ],
+ "notes": "NHDOT Roads (NHDOT_HIGHWAYS_Routes layer 4); licence: none stated, copyright 'NHDOT', informational-use disclaimer. ROUTE_TYPE Interstate, US, State and Turnpike; left out Local, Private, Non-numbered state (state roads known only by street name), Ramp, Slip ramp, Circle, Federal, Maintenance, Out of state. HIORDER_ROUTE_NAME is the highest-order route on the segment ('I-89 North', 'US 3', 'NH 16 South'); the direction word is dropped and letter suffixes kept (NH-3A, NH-101E, US-3B as NHDOT writes them). Turnpike rows name the turnpike, not the route, in HIORDER_ROUTE_NAME, so STREET is read: 'Interstate 93/293/95 ...' -> I-<n>; Spaulding Turnpike -> NH-16 (signed NH-16 its whole length, US-4 concurrent Dover-Portsmouth). Left out: F.E. Everett Turnpike rows whose STREET is the turnpike name (Nashua-Bedford; part signed US-3 only, not decidable per row), and the bypasses 'US 1 Bypass' (Portsmouth) and 'NH 28 Bypass' (the runner strips spaces and the router does not read 'US-1BYPASS'; ~130 rows).",
+ "tested": {
+  "rows": 15408,
+  "sample": [
+   [
+    "I-89 North",
+    "I-89"
+   ],
+   [
+    "US 302",
+    "US-302"
+   ],
+   [
+    "NH 16 South",
+    "NH-16"
+   ],
+   [
+    "NH 101E",
+    "NH-101E"
+   ],
+   [
+    "Interstate 293 North",
+    "I-293"
+   ]
+  ]
+ }
+}

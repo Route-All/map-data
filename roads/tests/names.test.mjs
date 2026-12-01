@@ -383,6 +383,7 @@ test('names: hand-kept DOT numbers on named streets with no ref, only in their b
 // names.py with names-extra.json's entries for `ref` taken out, to show an entry is a no-op once OSM carries what it adds.
 const runWithout = (ref, state, opl) => { const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'names-bare-'));
   fs.copyFileSync(path.join(DIR, 'names.py'), path.join(bare, 'names.py'));
+  fs.copyFileSync(path.join(DIR, 'designation.py'), path.join(bare, 'designation.py'));
   fs.copyFileSync(path.join(DIR, 'ways-extra.json'), path.join(bare, 'ways-extra.json'));
   const extra = JSON.parse(fs.readFileSync(path.join(DIR, 'names-extra.json')));
   fs.writeFileSync(path.join(bare, 'names-extra.json'), JSON.stringify({ ...extra, entries: extra.entries.filter((e) => e.ref !== ref) }));

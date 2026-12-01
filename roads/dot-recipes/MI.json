@@ -1,0 +1,49 @@
+{
+ "state": "MI",
+ "url": "https://services2.arcgis.com/67lKNkQ2TO1I3lhR/arcgis/rest/services/MDOT_RH_2026/FeatureServer/0",
+ "where": "LegalSystem = 1 AND FCC = 'RD' AND (RT1 LIKE '0___00' OR RT1 LIKE '1___00' OR RT1 LIKE '2___00') AND FT IN (1,2,5,6) AND RAMPID IS NULL AND (FETYPE IS NULL OR FETYPE <> 'RAMP')",
+ "fields": "OBJECTID,RT1,RT2,RT3,FENAME,FETYPE,FT,LegalSystem",
+ "printed": [
+  {
+   "field": "RT1",
+   "match": "^0(\\d{3})00$",
+   "out": "I-$1"
+  },
+  {
+   "field": "RT1",
+   "match": "^1(\\d{3})00$",
+   "out": "US-$1"
+  },
+  {
+   "field": "RT1",
+   "match": "^2(\\d{3})00$",
+   "out": "M-$1"
+  }
+ ],
+ "notes": "MDOT RH 2026 (MDOT_RH_2026/FeatureServer/0). Licence: State of Michigan open-data terms, public record with no restrictions on use, reproduction or distribution (AS IS, release/indemnify clause). Printed decoded from RT1, the 6-digit MDOT route code: class digit + 3-digit number + 2-digit variant; class 0 = Interstate ('007500' I-75), 1 = US ('113100' US-131), 2 = M route ('209600' M-96). Decoding checked against FENAME on 40 route/name pairs (all agreed). Where: LegalSystem 1 (state trunkline), FCC 'RD' (drops rail/trail), RT1 class 0/1/2 with variant '00', FT 1/2/5/6 (one-way, two-way, boulevard/one-way pair, divided), RAMPID null and FETYPE not RAMP. Left out: ramps (FT 4, RT1 classes 3/4/5/7 with ramp ids), crossovers and weigh stations (FT 0), FT 7 ramp links, and business/connector routes (RT1 class 9, e.g. '909400' I-94 BL, '913100' US-131 BR, and class 8): the class-9 code does not say whether the parent is I, US or M ('902700' could be I/US/M 27 BL), so they are skipped rather than guessed. Concurrent routes are in RT2/RT3; only RT1 is printed.",
+ "tested": {
+  "rows": 50689,
+  "sample": [
+   [
+    "209600",
+    "M-96"
+   ],
+   [
+    "009600",
+    "I-96"
+   ],
+   [
+    "101200",
+    "US-12"
+   ],
+   [
+    "205000",
+    "M-50"
+   ],
+   [
+    "103100",
+    "US-31"
+   ]
+  ]
+ }
+}

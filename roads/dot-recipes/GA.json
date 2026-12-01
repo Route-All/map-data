@@ -1,0 +1,75 @@
+{
+ "state": "GA",
+ "url": "https://maps.itos.uga.edu/arcgis/rest/services/GDOT/GDOT_FunctionalClass/MapServer/12",
+ "where": "SYSTEM_CODE = '1' AND (Interstate_Number IS NOT NULL OR (route_id NOT LIKE '_____00041000%' AND route_id NOT LIKE '_____00041900%' AND route_id NOT LIKE '_____00042200%'))",
+ "fields": "OBJECTID,route_id,Interstate_Number",
+ "page": 1000,
+ "printed": [
+  {
+   "field": "Interstate_Number",
+   "match": "^(\\d+)$",
+   "out": "I-$1"
+  },
+  {
+   "field": "route_id",
+   "match": "^1\\d{3}1(\\d{6})00(?:INC|DEC)$",
+   "out": "GA-$1"
+  },
+  {
+   "field": "route_id",
+   "match": "^1\\d{3}1(\\d{6})AL(?:INC|DEC)$",
+   "out": "GA-$1A"
+  },
+  {
+   "field": "route_id",
+   "match": "^1\\d{3}1(\\d{6})BU(?:INC|DEC)$",
+   "out": "GA-$1B"
+  }
+ ],
+ "notes": "GDOT Functional Class & Routes, layer 12 'State Routes' (GDOT data hosted by UGA ITOS for GDOT, copyright 'Georgia Department of Transportation, ITOS-CVIOG-UGA'; licence: none stated, GDOT data page says data is provided 'as is'). 2,520 state-highway mainline rows (FUNCTION_TYPE 1, INC direction only). Used instead of the catalog's GDOT_ROUTE_NETWORK because this layer adds Interstate_Number, so the hidden Interstate SR numbers (I-75 = SR 401, I-20 = SR 402 ...) print as I-<n> instead of GA-401. route_id = function type + 3-digit county ('000' statewide) + system code + 6-digit SR number + 2-letter suffix + direction. Suffixes: 00 mainline -> GA-<n>; AL alternate -> GA-<n>A; BU business -> GA-<n>B. Left out (the regex does not match): CO connector, SP spur (incl. SR 404 Spur, Savannah), BY bypass, LO loop, SO/WE/EA/SE/EC/CW/AS/SB (GDOT direction/variant codes whose printed form is not unambiguous), about 360 rows. Also left out: hidden SR numbers in the Interstate block without an Interstate_Number (SR 410 under US-78 Stone Mountain Fwy, SR 419 rows, SR 422). CAVEAT / RUNNER LIMIT: US route numbers are not in this layer; Georgia carries every US route on an SR number (US-41 = SR 3, US-78 = SR 10 ...), usually co-signed, so those roads are checked as GA-<n> only. US numbers live in layer 8 'US Routes' (US_ROUTE_NUM '002300' = US-23), which would need a second recipe. UPDATE 2026-11-30: a part adds layer 8 US Routes (US_ROUTE_NUM nnnn00 = mainline; other suffixes are business/alternate, left out).",
+ "tested": {
+  "rows": 2511,
+  "sample": [
+   [
+    "1000100000300INC",
+    "GA-3"
+   ],
+   [
+    "1000100007000INC",
+    "GA-70"
+   ],
+   [
+    "1000100040200INC / Interstate_Number 20",
+    "I-20"
+   ],
+   [
+    "1000100000700INC",
+    "GA-7"
+   ],
+   [
+    "1000100040000INC",
+    "GA-400"
+   ],
+   [
+    "10001000017BUINC",
+    "GA-17B"
+   ]
+  ]
+ },
+ "parts": [
+  {},
+  {
+   "url": "https://maps.itos.uga.edu/arcgis/rest/services/GDOT/GDOT_FunctionalClass/MapServer/8",
+   "where": "US_ROUTE_NUM LIKE '%00'",
+   "fields": "OBJECTID,US_ROUTE_NUM,route_id",
+   "page": 1000,
+   "printed": [
+    {
+     "field": "US_ROUTE_NUM",
+     "match": "^(\\d{4})00$",
+     "out": "US-$1"
+    }
+   ]
+  }
+ ]
+}

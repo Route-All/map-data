@@ -1,0 +1,6 @@
+{"state": "IL", "url": "https://gis1.dot.illinois.gov/arcgis/rest/services/AdministrativeData/AADT_Historical/MapServer/2025",
+ "where": "MARKED_NAM IS NOT NULL AND MARKED_NAM <> ''", "fields": "OBJECTID,MARKED_NAM,ROAD_NAME", "page": 1000,
+ "printed": [{"field": "MARKED_NAM", "match": "^I0*(\\d+[A-Z]?)$", "out": "I-$1"},
+             {"field": "MARKED_NAM", "match": "^U0*(\\d+[A-Z]?)$", "out": "US-$1"},
+             {"field": "MARKED_NAM", "match": "^S0*(\\d+[A-Z]?)$", "out": "IL-$1"}],
+ "notes": "IDOT AADT 2025 (IRIS road segments, MARKED_NAM = I/U/S + 3 digits). Licence: none on the service (restricted class in CATALOG.md); owner approved every state's DOT data, 2026-11-30."}
