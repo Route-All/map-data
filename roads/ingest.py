@@ -529,16 +529,17 @@ def pass_osm(blocks, keys, n_osm, parts):
             for e in (o2['g'][0], o2['g'][-1]):
                 ends[(round(e[0], 6), round(e[1], 6))].append(k_)
         # The names and numbers of OSM ways by coarse cell (CARRIER_M square): what ways near a point carry, without measuring every segment.
-        carried = defaultdict(set)
+        carried = defaultdict(lambda: defaultdict(set))  # cell -> name / number key -> the ways (lids) carrying it there
         for k_, o2 in enumerate(osm):
-            ks = {(k_, key) for key in ({'n' + k for k in o2['ak']} | {'r' + k for k in o2['rk']})}
+            ks = {'n' + k for k in o2['ak']} | {'r' + k for k in o2['rk']}
             if ks:
                 cells = set()
                 for (ax, ay), (bx, by) in zip(o2['g'], o2['g'][1:]):
                     m = max(1, math.ceil(max(abs(bx - ax), abs(by - ay)) / (CARRIER_DEG / 2)))
                     cells |= {(math.floor((ay + (by - ay) * t / m) / CARRIER_DEG), math.floor((ax + (bx - ax) * t / m) / CARRIER_DEG)) for t in range(m + 1)}
                 for c in cells:
-                    carried[c] |= ks
+                    for key in ks:
+                        carried[c][key].add(o2['l'])
         keys_of = [[(name_key(v), v) for v in s['nm']] for s in src]  # name keys once per block, not per sample
         seg = lambda sid: (six.segs[sid][:2], six.segs[sid][2:4]) if six.segs[sid][:2] <= six.segs[sid][2:4] else (six.segs[sid][2:4], six.segs[sid][:2])
         for o in osm:
@@ -614,8 +615,12 @@ def pass_osm(blocks, keys, n_osm, parts):
             for k_, (x, y, br, _, _, _) in enumerate(ss):
                 if k_ % 10 == 0 or k_ == len(ss) - 1:
                     cy, cx = math.floor(y / CARRIER_DEG), math.floor(x / CARRIER_DEG)
-                    near |= {key for dy in (-1, 0, 1) for dx in (-1, 0, 1) for o2, key in carried.get((cy + dy, cx + dx), ()) if osm[o2]['l'] != o['l']}
-                twin |= {'r' + k for q in oix.near(x, y, NEAR_SAME_M, br) if osm[q[0]]['l'] != o['l'] for k in osm[q[0]]['rk']}
+                    for dy in (-1, 0, 1):
+                        for dx in (-1, 0, 1):
+                            for key, lids in carried.get((cy + dy, cx + dx), {}).items():
+                                if key not in near and (len(lids) > 1 or o['l'] not in lids):
+                                    near.add(key)
+                    twin |= {'r' + k for q in oix.near(x, y, NEAR_SAME_M, br) if osm[q[0]]['l'] != o['l'] for k in osm[q[0]]['rk']}
             xs, ys = [p[0] for p in o['g']], [p[1] for p in o['g']]
             parts.put(str(o['l'] % PARTS), {'l': o['l'], 'c': o['c'], 'w': o['w'], 'h': o['h'], 'nk': o['nk'], 'rk': o['rk'], 't': tot, 'ti': ti, 'conf': conf,
                                             'nb': sorted(nb), 'near': sorted(near - cont), 'twin': sorted(twin), 'a': [[k, v, w] for (k, v), w in along.items()],
