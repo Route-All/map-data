@@ -315,7 +315,8 @@ test('ingest: the build drops a new way OSM has mapped since the ingest ran', as
   fs.writeFileSync(path.join(work, 'ingest', 'LA.json.gz'), zlib.gzipSync([head, fresh(-1, coords), fresh(-2, [[-92.2, 30.6], [-92.19, 30.6]])].join('\n') + '\n'));
   const osm = JSON.stringify({ type: 'Feature', properties: { '@id': 77, highway: 'residential', name: 'New Street' }, geometry: { type: 'LineString', coordinates: [[-92.2, 30.50005], [-92.19, 30.50005]] } });
   const out = execFileSync('node', [path.join(DIR, 'tile.mjs'), 'add', work, 'louisiana'], { input: osm }).toString();
-  assert.match(out, /1 new ways \(1 OSM has mapped since, 0 unverified left out\)/);
+  // New ways are held back for now (tile.mjs ROUTE_NEW_WAYS): neither reaches the tiles.
+  assert.match(out, /0 new ways \(2 held back, 0 OSM has mapped since, 0 unverified left out\)/);
 });
 
 test('ingest: the 22 name additions checked on Google (rounds 4-5): spills at junctions and onto parallel ways drop, the rest stay', () => {
@@ -349,7 +350,7 @@ test('ingest: the 22 name additions checked on Google (rounds 4-5): spills at ju
 
 });
 
-test('ingest: an unverified road (TIGER only) is stored and left out of the tiles; one with a DOT line is routed', async () => {
+test('ingest: every new way is stored in the ingest file and held out of the tiles for now, a DOT-backed one too', async () => {
   const work = tmp('ingest-unverified-');
   fs.mkdirSync(path.join(work, 'ingest'));
   const head = JSON.stringify({ state: 'LA', year: '2025', format: 'ingest-jsonl-1', sources: {} });
@@ -358,10 +359,11 @@ test('ingest: an unverified road (TIGER only) is stored and left out of the tile
     way(-2, ['Named Ln'], [], 'tiger'), way(-3, [], ['LA 99'], 'dot')].join('\n') + '\n'));
   const osm = JSON.stringify({ type: 'Feature', properties: { '@id': 77, highway: 'residential', name: 'Far Away Rd' }, geometry: { type: 'LineString', coordinates: [[-91, 31], [-90.99, 31]] } });
   const out = execFileSync('node', [path.join(DIR, 'tile.mjs'), 'add', work, 'louisiana'], { input: osm }).toString();
-  assert.match(out, /2 new ways \(0 OSM has mapped since, 1 unverified left out\)/);
+  // Owner, 2026-11-30: no new way reaches the tiles for now, the DOT-backed one (-3) included; the OSM way does.
+  assert.match(out, /0 new ways \(3 held back, 0 OSM has mapped since, 0 unverified left out\)/);
   const rows = fs.readdirSync(path.join(work, 'raw2')).flatMap((k) => fs.readFileSync(path.join(work, 'raw2', k), 'utf8').split('\n')).filter(Boolean);
   const ids = new Set(rows.map((l) => l.split('\t')[0]));
-  assert.ok(!ids.has('-1') && ids.has('-2') && ids.has('-3'));
+  assert.ok(!ids.has('-1') && !ids.has('-2') && !ids.has('-3') && ids.has('77'));
   // ingest.py marks every TIGER-only new way, with its reason; one with a DOT line along it is routed.
   const fresh = readIngest(ingest()).new;
   assert.ok(fresh.some((w) => w.unverified === 'TIGER only, unnamed' && !w.names.length));

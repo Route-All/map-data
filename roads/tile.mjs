@@ -46,6 +46,7 @@ const r5 = (x) => Math.round(x * 1e5) / 1e5; // ~1 m, far finer than a route nee
 // One GeoJSON feature from `osmium export` → { v1, v2, keys } (v1 null for an unnamed road), or null to skip it. `ingest`: the state's
 // ingest (ingest.mjs loadIngest): a way it lists gets v2 rows under each extra ref and name too (same id, geometry and tags; v1 is OSM's only).
 // `extra`: such rows given directly (a new way's further names).
+export const ROUTE_NEW_WAYS = false; // see add(): every ingest new way is held back for now
 export function toLine(feature, ingest = null, extra = []) {
   // A DOT's name or number for a way OSM leaves without one (ways-extra.json, NC's SR-1544 at I-95 exit 145).
   const p = withWayExtras(feature.properties?.['@id'] ?? '', feature.properties ?? {}, feature.geometry?.coordinates);
@@ -77,7 +78,7 @@ async function add(work, state) {
   fs.mkdirSync(raw, { recursive: true });
   fs.mkdirSync(raw2, { recursive: true });
   const buffered = new Map(), buffered2 = new Map();
-  let bytes = 0, ways = 0, named = 0, extra = 0, fresh = 0, mapped = 0, unverified = 0;
+  let bytes = 0, ways = 0, named = 0, extra = 0, fresh = 0, mapped = 0, unverified = 0, held = 0;
   // TIGER/Line's and the state DOT's names and numbers for this state's ways, and the roads only they have (ingest.mjs; none: OSM only).
   const ingest = state ? await loadIngest(work, state) : null;
   const flush = () => {
@@ -120,6 +121,10 @@ async function add(work, state) {
   flush();
   const covered = ingest ? osmCoverage(work) : null;
   for await (const w of ingest?.fresh() ?? []) {
+    // Owner, 2026-11-30: no new way reaches the tiles for now, DOT-backed ones included: of five checked on Google, all five were a DOT
+    // line drawn 40-100 m off a road OSM already has (LA 3235 along Adam Blvd's shoulder, LA 1267 in a median). Only names and numbers
+    // on OSM's own ways are routed. ROUTE_NEW_WAYS comes back once a "same ref within 100 m" duplicate check exists.
+    if (!ROUTE_NEW_WAYS) { held++; continue; }
     if (w.unverified) { unverified++; continue; } // TIGER alone, no name, no DOT line: kept in the ingest file, not routed (ingest.py)
     if (covered(w)) { mapped++; continue; }
     const { feature, extra: more } = freshFeature(w);
@@ -133,7 +138,7 @@ async function add(work, state) {
   if (routed.length) fs.appendFileSync(path.join(work, 'routed.jsonl'), routed.join(''));
   // A state with no roads means the download or the export went wrong, not an empty state.
   if (!named) throw new Error('no roads in this extract');
-  console.log(`  ${named} named ways, ${ways} for v2${ingest ? `; ingest: ${extra} extra name/number rows, ${fresh} new ways (${mapped} OSM has mapped since, ${unverified} unverified left out)` : ''}`);
+  console.log(`  ${named} named ways, ${ways} for v2${ingest ? `; ingest: ${extra} extra name/number rows, ${fresh} new ways (${held} held back, ${mapped} OSM has mapped since, ${unverified} unverified left out)` : ''}`);
 }
 
 // Dedupes a tile's lines by way id (border tiles get the same way from two states) and packs

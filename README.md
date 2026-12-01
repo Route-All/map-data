@@ -98,8 +98,10 @@ could not be built.
   `KIND=ingest node publish.mjs`: `ingest/<year>/<ST>-<sha256>.json.gz` (named by content, never overwritten), then
   `ingest/current.json` (each state's path, size, SHA-256 and counts) last. A state whose counts fall more than a fifth below the live
   file's is refused (`INGEST_SHRINK_OK=1` overrides). Then it starts the Roads build with `force`, so the tiles carry it the same hour.
-- New ways only TIGER has, with no name and no DOT line along them, are stored `"unverified": true` and left out of the tiles until
-  something confirms them (owner, 2026-11-30): a DOT match, OSM mapping them, or a reviewed list.
+- New ways are stored in the ingest file (TIGER-only ones `"unverified"`, with the reason) but none reaches the tiles for now (owner,
+  2026-11-30: the DOT-backed ones checked were DOT lines drawn 40-100 m off roads OSM has). `tile.mjs` ROUTE_NEW_WAYS turns them back on
+  once a "same ref within 100 m" duplicate check exists. Only names and numbers on OSM's own ways are routed.
+- The daily build reads the ingest only while the repository variable `INGEST` is `on`.
   TIGER is ~6 GB of county zips a year, so the daily build never downloads it.
 - The daily build (`build.sh`) fetches each state's file (`node ingest.mjs fetch`, checked against the pointer, three tries; from
   `STORE_DIR` when set). A missing pointer, an unlisted state or a mismatched file FAILS the build; `INGEST=off` builds from OSM alone
