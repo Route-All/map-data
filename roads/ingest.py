@@ -840,7 +840,7 @@ def pass_osm(blocks, keys, n_osm, parts):
             # The county numbers on every source line and OSM way within NEAR_SAME_M (every 30 m), any bearing, where a county number runs
             # along this chunk: one off beside it (TIGER's Lee Road 897 5 m from County Road 896) makes it ambiguous.
             if any(k == 'r' and v.split()[0] in COUNTY_NET for k, v in spans) or any(
-                    county_numbers([ref_key(r)]) for x, y, _, _, _, _ in (ss[0], ss[len(ss) // 2], ss[-1]) for q in six.near(x, y, FAR_M)
+                    county_numbers([ref_key(r)]) for x, y, _, _, _, _ in ((ss[0], ss[len(ss) // 2], ss[-1]) if ss else ()) for q in six.near(x, y, FAR_M)
                     for r in src[q[0]]['rf']):  # ... or a copy's, drawn 25-150 m off
                 for x, y, _, _, _, _ in ss[::3] + ss[-1:]:
                     cnear |= {ref_key(r) for q in six.near(x, y, NEAR_SAME_M) for r in src[q[0]]['rf'] if county_numbers([ref_key(r)])}
