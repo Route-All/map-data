@@ -23,18 +23,13 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dot import query
-from ingest import name_key
+from ingest import name_key, ORDINAL  # one ordinal table for both
 
 ADDR_URL = 'https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/Address_Points_from_National_Address_Database_view/FeatureServer/0'
 RADIUS_M = 150.0
 NEED = 2
 CELL = 0.002  # grid cell, degrees (~220 m north-south)
 M_PER_DEG = 111195.0
-
-
-ORDINAL = {w: f'{i}{"TH" if 10 <= i % 100 <= 20 else {1: "ST", 2: "ND", 3: "RD"}.get(i % 10, "TH")}' for i, w in enumerate(
-    'FIRST SECOND THIRD FOURTH FIFTH SIXTH SEVENTH EIGHTH NINTH TENTH ELEVENTH TWELFTH THIRTEENTH FOURTEENTH FIFTEENTH SIXTEENTH SEVENTEENTH '
-    'EIGHTEENTH NINETEENTH TWENTIETH'.split(), 1)}
 
 
 MORE = {'WY': 'WAY', 'CI': 'CIR', 'PY': 'PKWY', 'TR': 'TRL', 'TRACE': 'TRCE', 'RIDGE': 'RDG'}  # CDOT's codes, USPS forms ingest.ABBREV lacks
@@ -66,9 +61,10 @@ def extract(out_dir, src=sys.stdin):
     for a in r:
         rows += 1
         if rows % 5_000_000 == 0: print(rows, 'rows', file=sys.stderr)
-        try: st, lat, lon = a[ist], float(a[ila]), float(a[ilo])
+        try:
+            st, lat, lon = a[ist], float(a[ila]), float(a[ilo])
+            s = a[ifull].strip() or ' '.join(a[i].strip() for i in iparts).strip()
         except (IndexError, ValueError): continue
-        s = a[ifull].strip() or ' '.join(a[i].strip() for i in iparts).strip()
         if not s or not st: continue
         if st not in files:
             fh = gzip.open(os.path.join(out_dir, f'{st}.csv.gz'), 'wt', newline='')

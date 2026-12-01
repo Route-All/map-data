@@ -54,8 +54,9 @@ of the above (finish_ways new_why; coverage.json `refused_by_rule` counts what e
   6 no number from a TIGER name with a fraction, decimal, slash or lone letter ("County Road 43 1/10" gave "CR 12", "Parish Rd 217 C" PR 217);
     a county or parish number only when two sources say it (TIGER and the DOT, or OSM's own name or ref) and no number one off lies within
     NEAR_SAME_M, nor the same with a letter within CARRIER_M (round 2: Lee Road 897 beside County Road 896);
-  7 every TIGER name needs ADDR_NEED National Address Database addresses on it (suffix and direction ignored) whose nearest street is the
-    way (nad.py extract: NAD_DIR/<ST>.csv.gz; a state without one gets no TIGER names).
+  7 every TIGER name needs ADDR_NEED distinct National Address Database addresses on it (the same base, and the same suffix and direction
+    where both have one) whose nearest street is the way (nad.py extract: NAD_DIR/<ST>.csv.gz; a state without one fails unless
+    NAD_OPTIONAL lists it, and then gets no TIGER names). New ways (not routed) get rules 6 and 7 too, by the addresses nearest them.
 Memory: lines are cut into chunks of at most CHUNK_M and spooled to BLOCK-degree block files; each block is matched on its own, so a state
 of any size fits a 7 GB runner (pass_osm, pass_sources, finish_ways).
 No filtering: every source road and value is kept, and tile.mjs puts every class in the tiles.
@@ -116,7 +117,7 @@ def map_ref(st, printed):
 
 
 FRACTION = re.compile(r'\d\s*[./]\s*\d')
-LONE_LETTER = re.compile(r'\d\s+[A-DF-MO-RT-VX-Z]$', re.I)  # "Parish Rd 217 C" is not Parish Rd 217 (Google: its neighbour is); N/S/E/W are directions
+LONE_LETTER = re.compile(r'[0-9]\s+[A-Z]$', re.I)  # "Parish Rd 217 C" (or 217 E) is not Parish Rd 217 (Google: its neighbour is)
 _TIGER_NUM = re.compile(r'(?<![\d-])(\d+)([A-Z]?)\b(?![-/.]\d)(?:\s+(Bus|Business|Byp|Bypass|Alt|Truck|Spur|Conn|Loop)\b)?', re.I)  # not "2-25", "12 1/2"
 
 
@@ -184,21 +185,28 @@ STREET_TYPES = {'RD', 'ST', 'AVE', 'DR', 'LN', 'BLVD', 'HWY', 'CT', 'CIR', 'PL',
                 'BRG', 'BR', 'EXD', 'WAY', 'LOOP', 'RUN', 'PASS', 'PIKE', 'ROW', 'PATH', 'ALY', 'BND', 'BYP', 'CSWY', 'CRES', 'TPKE', 'TRCE', 'SPUR',
                 'CON', 'WALK', 'PLZ', 'GRV', 'HOLW', 'RDG', 'VW', 'CALLE', 'CAMINO', 'VIA', 'PASEO'}
 _SAME_TYPE = {'BR': 'BRG', 'SPR': 'SPUR', 'ALLEY': 'ALY', 'THROUGHWAY': 'THRUWAY', 'ACCESS': 'ACC', 'BL': 'BLVD', 'CONNECTOR': 'CON', 'CONN': 'CON', 'JUNIOR': 'JR', 'BRIDGE': 'BRG'}
-_DIRS = {'N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW', 'CO'}  # and "County": Polk Road 418 is Polk County Road 418
-_ORD = {'FIRST': '1ST', 'SECOND': '2ND', 'THIRD': '3RD', 'FOURTH': '4TH', 'FIFTH': '5TH', 'SIXTH': '6TH', 'SEVENTH': '7TH', 'EIGHTH': '8TH',
-        'NINTH': '9TH', 'TENTH': '10TH', 'ELEVENTH': '11TH', 'TWELFTH': '12TH'}
+DIRECTIONS = {'N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW'}
+_DIRS = DIRECTIONS | {'CO'}  # and "County": Polk Road 418 is Polk County Road 418
+# Ordinal words as numbers (nad.py uses the same table): Third = 3RD, Thirteenth = 13TH.
+ORDINAL = {w: f'{i}{"TH" if 10 <= i % 100 <= 20 else {1: "ST", 2: "ND", 3: "RD"}.get(i % 10, "TH")}' for i, w in enumerate(
+    'FIRST SECOND THIRD FOURTH FIFTH SIXTH SEVENTH EIGHTH NINTH TENTH ELEVENTH TWELFTH THIRTEENTH FOURTEENTH FIFTEENTH SIXTEENTH SEVENTEENTH '
+    'EIGHTEENTH NINETEENTH TWENTIETH'.split(), 1)}
 
 
 def name_parts(key):
     """A name key's base (no street type, direction or "County"; ordinals as numbers; spaces dropped: White Tail = Whitetail) and its types."""
-    toks = [_SAME_TYPE.get(t, _ORD.get(t, t)) for t in key.split()]
+    toks = [_SAME_TYPE.get(t, ORDINAL.get(t, t)) for t in key.split()]
     return ''.join(t for t in toks if t not in STREET_TYPES and t not in _DIRS), {t for t in toks if t in STREET_TYPES}
 
 
 def same_name(a, b):
-    """Two name keys for one name: South Bragaw Street / Bragaw St, Woodsedge / Woodsedge Road, 3rd Street / Third St."""
+    """Two name keys for one name: South Bragaw Street / Bragaw St, Woodsedge / Woodsedge Road, 3rd Street / Third St. A suffix and a
+    direction must agree where both names have one (S Main St is not N Main St, Oak Dr not Oak St)."""
+    if a.replace(' ', '') == b.replace(' ', ''):
+        return True  # River Walk Drive
     (ba, ta), (bb, tb) = name_parts(a), name_parts(b)
-    return (bool(ba) and ba == bb and (not ta or not tb or ta == tb)) or a.replace(' ', '') == b.replace(' ', '')  # River Walk Drive
+    da, db = DIRECTIONS.intersection(a.split()), DIRECTIONS.intersection(b.split())
+    return bool(ba) and ba == bb and (not ta or not tb or ta == tb) and (not da or not db or da == db)
 
 
 def near_miss(a, b):
@@ -243,22 +251,42 @@ COUNTY_NET = ('CR', 'PR')
 
 def numbers(key):
     """The (number, letter) pairs a name or ref key says: "LEE RD 897" -> (897, ''), "PARISH RD 217 C" -> (217, 'C'), "CR217C" -> (217, 'C')."""
-    m = re.fullmatch(r'[A-Z]+(\d+)([A-Z]?)', key)
+    m = re.fullmatch(r'[A-Z]+([0-9]+)([A-Z]?)', key)
     if m:
         return {(int(m.group(1)), m.group(2))}
     toks = key.split()
-    return {(int(t), toks[i + 1] if i + 1 < len(toks) and len(toks[i + 1]) == 1 and toks[i + 1] not in 'NSEW' else '')
-            for i, t in enumerate(toks) if t.isdigit()}
+    return {(int(t), toks[i + 1] if i + 1 < len(toks) and re.fullmatch('[A-Z]', toks[i + 1]) else '')
+            for i, t in enumerate(toks) if re.fullmatch('[0-9]+', t)}
+
+
+COUNTY_NAME = re.compile(r'\b(?:CO|PARISH|CR|PR)\b.*\b[0-9]+\b|\bRD [0-9]+\b')  # "CO RD 896", "PARISH RD 217 C", "LEE RD 897"
+
+
+def county_numbers(keys):
+    """The (number, letter) pairs of the county or parish numbers among name and ref keys (CR / PR refs, county-road names only)."""
+    out = set()
+    for k in keys:
+        if re.fullmatch(r'(?:CR|PR)[0-9]+[A-Z]?', k) or COUNTY_NAME.search(k):
+            out |= numbers(k)
+    return out
 
 
 ADDR_M = 150.0  # an address takes the nearest street within this (nad.py RADIUS_M)
+ADDR_CELL = 0.002  # address grid cell, degrees
 ADDR_NEED = 2   # a TIGER name needs this many NAD addresses on it whose nearest OSM way is the way (owner, 2026-12-01)
 _NAD_MORE = {'WY': 'WAY', 'CI': 'CIR', 'PY': 'PKWY', 'TR': 'TRL', 'TRACE': 'TRCE', 'RIDGE': 'RDG'}  # nad.py MORE
 
 
-def addr_base(key):
-    """A street name's base for matching NAD addresses: suffix, direction and "Jr" ignored (nad.py key() on the NAD side)."""
-    return name_parts(' '.join(_NAD_MORE.get(w, w) for w in key.split() if w != 'JR'))[0]
+def addr_key(key):
+    """A street name key as nad.py key() writes the NAD's: CDOT's suffix codes spelt out, no "Jr"."""
+    return ' '.join(_NAD_MORE.get(w, w) for w in key.split() if w != 'JR')
+
+
+def addresses_on(counts, key):
+    """How many distinct NAD addresses in counts ({street key: n}) are on this name: the same base, and the same suffix and direction
+    where both have one ("Oak Dr" addresses never confirm "Oak St", nor S Main N Main)."""
+    k = addr_key(key)
+    return sum(n for street, n in counts.items() if same_name(k, street))
 
 
 def ref_conflict(add, own):
@@ -267,10 +295,12 @@ def ref_conflict(add, own):
     a = ref_parts(add)
     if not a:
         return False
-    for o in filter(None, map(ref_parts, own)):
-        if o[0] != a[0]:
-            continue
-        if (o[1] == a[1] and o[2] != a[2]) or (o[2] and not a[2]) or (a[0] in ('CR', 'PR') and o[1] != a[1]):
+    mine = [o for o in filter(None, map(ref_parts, own)) if o[0] == a[0]]
+    if a in mine:
+        return False  # the same number, spelt otherwise (US 71B / US 71 Business)
+    plain = any(not o[2] for o in mine)  # OSM carries a plain number of the network too: the way is no business route only
+    for o in mine:
+        if (o[1] == a[1] and o[2] != a[2]) or (o[2] and not a[2] and not plain) or (a[0] in ('CR', 'PR') and o[1] != a[1]):
             return True
     return False
 
@@ -613,18 +643,48 @@ def spool_inputs(st, osm_lines, sources, work, nad=()):
         m += 1
     na = 0
     for lat, lon, street in nad or ():
-        blocks.put(block_of(lon, lat), {'k': 'a', 'g': [lon, lat], 'b': addr_base(street)})
+        blocks.put(block_of(lon, lat), {'k': 'a', 'g': [round(lon, 6), round(lat, 6)], 'b': addr_key(street)})
         na += 1
     log(f'{st}: {n} OSM ways, {m} source lines, {na} NAD addresses spooled')
     return blocks, n, m
 
 
-def load(blocks, key):
+ADDR_LINE = '{"k":"a",'
+
+
+def street_way(o):
+    """Whether an address can be on OSM way o: never a freeway, ramp, track or unnamed service way."""
+    return not (o['h'] in ('motorway', 'track') or o['h'].endswith('_link') or (o['h'] == 'service' and not o['ak']))
+
+
+def nearest_street(oix, osm, x, y):
+    """(metres, lid) of the street nearest (x, y) within ADDR_M, or None."""
+    best = None
+    for k_, m, _ in oix.near(x, y, ADDR_M):
+        if street_way(osm[k_]) and (best is None or m < best[0]):
+            best = (m, osm[k_]['l'])
+    return best
+
+
+def load(blocks, key, addresses=True):
+    """A block's OSM chunks, source chunks, barriers and NAD addresses ([(x, y, street key)]; with addresses=False their raw lines, unparsed)."""
     osm, src, bar, adr = [], [], [], []
-    for r in blocks.lines(key):
-        r['g'] = unflat(r['g'])
-        r['home'] = block_of(*r['g'][len(r['g']) // 2]) == key
-        {'o': osm, 's': src, 'a': adr}.get(r['k'], bar).append(r)
+    p = os.path.join(blocks.d, f'{key}.jsonl')
+    blocks.flush()
+    if os.path.exists(p):
+        with open(p, encoding='utf-8') as f:
+            for line in f:
+                if line.startswith(ADDR_LINE):
+                    if addresses:
+                        r = json.loads(line)
+                        adr.append((r['g'][0], r['g'][1], r['b']))
+                    else:
+                        adr.append(line)
+                    continue
+                r = json.loads(line)
+                r['g'] = unflat(r['g'])
+                r['home'] = block_of(*r['g'][len(r['g']) // 2]) == key
+                {'o': osm, 's': src}.get(r['k'], bar).append(r)
     return osm, src, bar, adr
 
 
@@ -684,21 +744,14 @@ def pass_osm(blocks, keys, n_osm, parts):
                     for key in ks:
                         carried[c][key].add(o2['l'])
         # Each NAD address goes to its nearest street within ADDR_M (never a freeway, ramp, track or unnamed service way): per way, how many
-        # addresses carry each street base.
-        on_way = defaultdict(lambda: defaultdict(int))
-        for ad in adr:
-            x, y = ad['g'][0]
-            best = None
-            for k_, m, _ in oix.near(x, y, ADDR_M):
-                o2 = osm[k_]
-                if o2['h'] in ('motorway', 'track') or o2['h'].endswith('_link') or (o2['h'] == 'service' and not o2['ak']):
-                    continue
-                if best is None or m < best[0]:
-                    best = (m, o2['l'])
-            if best and ad['b']:
-                on_way[best[1]][ad['b']] += 1
+        # DISTINCT addresses (point and street) carry each street key; a building's units are one address.
+        on_way = defaultdict(lambda: defaultdict(set))
+        for x, y, street in set(adr):
+            best = nearest_street(oix, osm, x, y) if street else None
+            if best:
+                on_way[best[1]][street].add((x, y))
         for lid, c in on_way.items():
-            parts.put(str(lid % PARTS), {'l': lid, 'nad': c})
+            parts.put(str(lid % PARTS), {'l': lid, 'nad': {k: len(v) for k, v in c.items()}})
         keys_of = [[(name_key(v), v) for v in s['nm']] for s in src]  # name keys once per block, not per sample
         seg = lambda sid: (six.segs[sid][:2], six.segs[sid][2:4]) if six.segs[sid][:2] <= six.segs[sid][2:4] else (six.segs[sid][2:4], six.segs[sid][:2])
         for o in osm:
@@ -777,11 +830,13 @@ def pass_osm(blocks, keys, n_osm, parts):
             # A NAME may also be its other carriageway's: a way of the same class, both one-way, within NEAR_SAME_M on the same bearing. Never
             # a number: a frontage or other road beside the mainline is not the mainline.
             near, twin, cnear = set(), set(), set()
-            # The numbers on every source line and OSM way within NEAR_SAME_M (every 30 m), any bearing: a county number one off beside
-            # this way (TIGER's Lee Road 897 5 m from County Road 896) makes it ambiguous.
-            for x, y, _, _, _, _ in ss[::3] + ss[-1:]:
-                cnear |= {ref_key(r) for q in six.near(x, y, NEAR_SAME_M) for r in src[q[0]]['rf']}
-                cnear |= {k for q in oix.near(x, y, NEAR_SAME_M) if osm[q[0]]['l'] != o['l'] for k in osm[q[0]]['ak'] + osm[q[0]]['rk']}
+            # The county numbers on every source line and OSM way within NEAR_SAME_M (every 30 m), any bearing, where a county number runs
+            # along this chunk: one off beside it (TIGER's Lee Road 897 5 m from County Road 896) makes it ambiguous.
+            if any(k == 'r' and v.split()[0] in COUNTY_NET for k, v in spans):
+                for x, y, _, _, _, _ in ss[::3] + ss[-1:]:
+                    cnear |= {ref_key(r) for q in six.near(x, y, NEAR_SAME_M) for r in src[q[0]]['rf'] if r.split()[0] in COUNTY_NET}
+                    cnear |= {k for q in oix.near(x, y, NEAR_SAME_M) if osm[q[0]]['l'] != o['l'] for k in osm[q[0]]['ak'] + osm[q[0]]['rk']
+                              if county_numbers([k])}
             for k_, (x, y, br, _, _, _) in enumerate(ss):
                 if k_ % 10 == 0 or k_ == len(ss) - 1:
                     cy, cx = math.floor(y / CARRIER_DEG), math.floor(x / CARRIER_DEG)
@@ -905,10 +960,32 @@ def pass_sources(st, blocks, keys, matched, parts, new_out, stats, cover):
     lines share."""
     used = set()
     for key in keys:
-        osm, src, bar, _ = load(blocks, key)
+        osm, src, bar, adr_lines = load(blocks, key, addresses=False)
         if not any(s['home'] for s in src):
             continue
         oix, six, bix = index(osm), index(src), index(bar)
+        grid = []  # the block's NAD addresses by cell, parsed the first time a named new way needs them
+
+        def piece_addresses(geom):
+            """{street key: distinct NAD addresses within ADDR_M of a new way, and nearer it than any OSM street}."""
+            if not grid:
+                g = defaultdict(list)
+                for line in adr_lines:
+                    r = json.loads(line)
+                    g[(math.floor(r['g'][1] / ADDR_CELL), math.floor(r['g'][0] / ADDR_CELL))].append((r['g'][0], r['g'][1], r['b']))
+                grid.append(g)
+            pad = ADDR_M / M_PER_DEG
+            xs, ys = [p[0] for p in geom], [p[1] for p in geom]
+            dx = pad / max(0.05, math.cos(ys[0] * RAD))
+            on = defaultdict(set)
+            for cy in range(math.floor((min(ys) - pad) / ADDR_CELL), math.floor((max(ys) + pad) / ADDR_CELL) + 1):
+                for cx in range(math.floor((min(xs) - dx) / ADDR_CELL), math.floor((max(xs) + dx) / ADDR_CELL) + 1):
+                    for x, y, street in grid[0].get((cy, cx), ()):
+                        d = min(point_seg(x, y, *geom[k], *geom[k + 1])[0] for k in range(len(geom) - 1))
+                        osm_d = nearest_street(oix, osm, x, y)
+                        if d <= ADDR_M and (osm_d is None or d < osm_d[0]):
+                            on[street].add((x, y))
+            return {k: len(v) for k, v in on.items()}
         tig = [s for s in src if s['s'] == 'tiger']
         tix = index(tig)
         length, hw = defaultdict(float), {o['l']: o for o in osm}
@@ -1064,6 +1141,16 @@ def pass_sources(st, blocks, keys, matched, parts, new_out, stats, cover):
                                     names.append(v)
                                 if kind == 'r' and ref_key(v) not in {ref_key(q) for q in refs}:
                                     refs.append(v)
+                        # The rules OSM's ways get (round 2), though new ways are not routed: a county number from two sources (TIGER and a
+                        # DOT line along it); a name only from a TIGER road line, that looks like a street, with ADDR_NEED NAD addresses on it
+                        # nearest this piece.
+                        rsrc = {v: ({s['s']} if v in s['rf'] else set()) | by[('r', v)] for v in refs}
+                        keep_r = [v for v in refs if v.split()[0] not in COUNTY_NET or {'tiger', 'dot'} <= rsrc[v]]
+                        keep_n = [v for v in names if s['s'] == 'tiger' and s['m'] in ROAD_MTFCC
+                                  and (set(name_key(v).split()) & STREET_TYPES or s['m'] in ('S1100', 'S1200'))
+                                  and addresses_on(piece_addresses(geom), name_key(v)) >= ADDR_NEED]
+                        stats['new values refused'] += len(names) - len(keep_n) + len(refs) - len(keep_r)
+                        names, refs = keep_n, keep_r
                         hw_, service = CLASS.get(s['m'], (None, None))
                         if hw_ is None:  # a DOT route: its network's class
                             r0 = (refs or [''])[0]
@@ -1088,7 +1175,7 @@ def pass_sources(st, blocks, keys, matched, parts, new_out, stats, cover):
                 i = j + 1
 
 
-def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=False):
+def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=True):
     """Phase 4: per OSM way, the source values its samples went to (pass_sources), kept where the line runs along the way (pass_osm `along`)
     for ALONG_SHARE of its inner length or ALONG_M; a number also for SHARE of the whole way; a name a street touching the way's end already
     carries (that street spilling on past the junction) only for ALONG_M; a name a copy gives (a line drawn off the way) for as much of the
@@ -1110,7 +1197,7 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=F
             if 'v' in r:
                 for k, x, g, w, tag in r['v']:
                     a['v'][(k, x, g)] += w
-                    a['tags'][(k[-1], x)].add(tag)
+                    a['tags'][(k, x, g)].add(tag)  # per entry: only an entry the rules keep counts as a source
                 continue
             a['w'], a['nk'], a['ak'], a['rk'], a['h'] = r['w'], r['nk'], r['ak'], r['rk'], r['h']
             a['cn'] |= set(r['cn'])
@@ -1158,7 +1245,7 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=F
                 return None if k == 'n' or w >= SHARE * t else 'number along under half the way'
             own_names = {'n' + k for k in a['ak']}
             nearby = {k[1:] for k in (a['near'] | a['cn'] | own_names) if k[0] == 'n'}  # every OSM name within CARRIER_M, its own too
-            def new_why(k, x, w, dot_ok):
+            def new_why(k, x, w, dot_ok, srcs):
                 """The accuracy rules (owner, 2026-12-01), on a value the rules above keep: None, or the rule that refuses it."""
                 # The line runs along (nearly) the whole way, same bearing: measured on the way (pass_osm), and by the samples that went to it
                 # (a copy, 25-150 m off, by those alone). Never a way it crosses or only touches.
@@ -1176,11 +1263,11 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=F
                     if x.split()[0] in COUNTY_NET:
                         # A county or parish number: two sources (TIGER and the DOT, or OSM's own name or ref), and no number near it that
                         # it could be confused with (Lee Road 897 beside County Road 896; Parish Rd 217 C beside 217).
-                        if not (said or {'tiger', 'dot'} <= a['tags'][('r', x)]):
+                        if not (said or {'tiger', 'dot'} <= srcs):
                             return '6 county number from one source only'
+                        far = county_numbers(nearby | {k[1:] for k in a['near'] if k[0] == 'r'})
+                        close = county_numbers(a['cnear'])
                         for n0, l0 in numbers(rk):
-                            far = set().union(set(), *(numbers(k_) for k_ in nearby | {k[1:] for k in a['near'] if k[0] == 'r'}))
-                            close = set().union(set(), *(numbers(k_) for k_ in a['cnear']))
                             if any(n == n0 and l != l0 for n, l in far | close) or any(abs(n - n0) == 1 for n, _ in close):
                                 return '6 county number beside one a letter or one off'
                     return None
@@ -1193,25 +1280,34 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=F
                     return nad_gate(key) if dot_ok else '4 another name than OSM\'s, and no DOT number agrees'
                 if a['h'] not in NAME_CLASSES or a['mc'] or (a['h'].endswith('_link') and t < MIN_UNNAMED_M):
                     return '5a unnamed way of a class a name never goes on (service, track, short link, median crossing)'
-                if not (a['tags'][('n', x)] & ROAD_MTFCC):
+                if not (srcs & ROAD_MTFCC):
                     return '5b unnamed way, and no TIGER road line (S1100-S1400) gives the name'
                 if not runs:
                     return '5c unnamed way, line along under 80% of it'
-                if not (set(key.split()) & STREET_TYPES or a['tags'][('n', x)] & {'S1100', 'S1200'}):
+                if not (set(key.split()) & STREET_TYPES or srcs & {'S1100', 'S1200'}):
                     return '5d unnamed way, and the name is no street name'
                 return nad_gate(key)
             def nad_gate(key):
-                # The National Address Database: ADDR_NEED addresses on that street (suffix and direction ignored) whose nearest OSM way is this one.
-                if nad_on and a['nad'].get(addr_base(key), 0) < ADDR_NEED:
+                # The National Address Database: ADDR_NEED distinct addresses on that street (its suffix and direction where both have one)
+                # whose nearest OSM way is this one.
+                if nad_on and addresses_on(a['nad'], key) < ADDR_NEED:
                     return '7 under 2 NAD addresses on the name nearest the way'
                 return None
-            vals, only_new = defaultdict(float), {}
-            for (k, x, g), w in sorted(a['v'].items(), key=lambda kv: kv[0][0][-1] == 'n'):  # numbers first: a DOT number lets a name through
-                r = why(k, x, g, w)
+            vals, only_new, kept_srcs = defaultdict(float), {}, defaultdict(set)
+            entries = sorted(a['v'].items(), key=lambda kv: kv[0][0][-1] == 'n')  # numbers first: a DOT number lets a name through
+            old = {e: why(*e, w) for e, w in entries}
+            # The sources of a value: only its entries the rules above keep (a copy refused there is no second source).
+            srcs_of = defaultdict(set)
+            for e, w in entries:
+                if old[e] is None:
+                    srcs_of[(e[0][-1], e[1])] |= a['tags'][e]
+            for (k, x, g), w in entries:
+                r = old[(k, x, g)]
                 if r is None:
-                    r = new_why(k, x, w, any(kk == 'r' and 'dot' in a['tags'][('r', xx)] for kk, xx in vals))
+                    r = new_why(k, x, w, any(kk == 'r' and 'dot' in kept_srcs[(kk, xx)] for kk, xx in vals), srcs_of[(k[-1], x)])
                     if r is None:
                         vals[(k[-1], x)] += w
+                        kept_srcs[(k[-1], x)] |= a['tags'][(k, x, g)]
                     else:
                         only_new.setdefault((k[-1], x), r)
                 if r is not None and rejected is not None and k[-1] == 'n':
@@ -1258,9 +1354,9 @@ def log(msg):
     print(f'  {time.time() - T0:7.0f} s  {msg}', file=sys.stderr, flush=True)
 
 
-def conflate(st, osm_lines, sources, work, out, coverage=None, nad=None):
-    """osm_lines: OPL lines; sources: iterable of {src, srcId, names, refs, coords, mtfcc?}; out(entry) gets each way entry, then each new
-    way, in bounded memory (spooled through `work`). Returns (ways, new); `coverage` (a dict) gets the audit's numbers (summarise())."""
+def conflate(st, osm_lines, sources, work, out, coverage=None, nad=()):
+    """osm_lines: OPL lines; sources: iterable of {src, srcId, names, refs, coords, mtfcc?}; nad: NAD addresses (lat, lon, street key; none:
+    no TIGER name passes); out(entry) gets each way entry, then each new way, in bounded memory (spooled through `work`). Returns (ways, new); `coverage` (a dict) gets the audit's numbers (summarise())."""
     blocks, n_osm, n_src = spool_inputs(st, osm_lines, sources, work, nad)
     if not n_src:
         raise SystemExit(f'{st}: no source lines')
@@ -1271,7 +1367,7 @@ def conflate(st, osm_lines, sources, work, out, coverage=None, nad=None):
     new_out, stats, cover, accepted = Spool(os.path.join(work, 'new')), defaultdict(float), [], set()
     pass_sources(st, blocks, keys, matched, parts, new_out, stats, cover)
     rejected, refused = {}, {}
-    ways = finish_ways(parts, out, accepted, rejected, refused, nad is not None)
+    ways = finish_ways(parts, out, accepted, rejected, refused)
     log(f'{st}: {ways} OSM ways named or numbered')
     new = unverified = 0
     if new_out.keys():
@@ -1280,11 +1376,12 @@ def conflate(st, osm_lines, sources, work, out, coverage=None, nad=None):
             new += 1
             unverified += bool(w.get('unverified'))
     log(f'{st}: {new} new ways ({unverified} unverified); {stats["dup_m"] / 1000:.0f} km of source lines read as offset copies of OSM ways')
+    log(f"{st}: values refused on new ways (round-2 rules): {int(stats['new values refused'])}")
     for k in sorted(k for k in stats if k.startswith('new_m ')):
         log(f'{st}: new ways, {k[6:]}: {stats[k] / 1000:.0f} km')
     if coverage is not None:
         coverage.update(summarise(cover, accepted, rejected), state=st, ways_named=ways, new_ways=new, new_unverified=unverified, new_routed=new - unverified,
-                        refused_by_rule=dict(sorted(refused.items())))
+                        refused_by_rule=dict(sorted({**refused, '8 values on new ways (rules 6-7)': int(stats['new values refused'])}.items())))
     return ways, new
 
 
@@ -1320,8 +1417,11 @@ def nad_rows(path):
     if os.path.exists(path):
         import csv
         with gzip.open(path, 'rt') as f:
-            for r in csv.DictReader(f):
-                yield float(r['lat']), float(r['lon']), r['street']
+            rows = csv.reader(f)
+            if next(rows, None) != ['lat', 'lon', 'street']:
+                raise SystemExit(f'{path}: not a nad.py state file (header lat,lon,street)')
+            for r in rows:
+                yield float(r[0]), float(r[1]), r[2]
 
 
 def main():
@@ -1369,10 +1469,14 @@ def main():
         f.write((json.dumps({'state': st, 'year': tiger.YEAR, 'format': 'ingest-jsonl-2', 'sources': note}, separators=(',', ':')) + '\n').encode())
         write = lambda e: f.write((json.dumps(e, separators=(',', ':'), ensure_ascii=False) + '\n').encode())
         coverage = {}
-        # NAD_DIR/<ST>.csv.gz (nad.py extract: lat,lon,street): no file, no TIGER names (every name needs NAD's addresses).
+        # NAD_DIR/<ST>.csv.gz (nad.py extract: lat,lon,street): every TIGER name needs NAD's addresses, so a state without its file adds no
+        # TIGER names, and that is refused unless NAD_OPTIONAL is 1 or lists the state (a publish must never ship one by mistake).
         nad_path = os.path.join(os.environ.get('NAD_DIR') or '.', f'{st}.csv.gz')
+        optional = os.environ.get('NAD_OPTIONAL', '')
         if not os.path.exists(nad_path):
-            log(f'{st}: no NAD file ({nad_path}): no TIGER names')
+            if not (optional == '1' or st in re.split(r'[\s,]+', optional.upper())):
+                raise SystemExit(f'{st}: no NAD file {nad_path}: set NAD_DIR, or NAD_OPTIONAL={st} for a state the NAD lacks (no TIGER names then)')
+            log(f'{st}: no NAD file ({nad_path}), NAD_OPTIONAL: no TIGER names')
         ways, new = conflate(st, sys.stdin if a.osm == '-' else open(a.osm), sources(), work, write, coverage, nad_rows(nad_path))
     os.replace(tmp, path)
     with open(os.path.join(a.out, f'{st}.coverage.json'), 'w') as f:

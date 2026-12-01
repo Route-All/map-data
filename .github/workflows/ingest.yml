@@ -210,13 +210,25 @@ jobs:
           run-id: ${{ inputs.fetch_from || github.run_id }}
           github-token: ${{ github.token }}
 
+      # National Address Database addresses (nad.py extract, uploaded by nad-upload.mjs): every TIGER name needs two on it. A state with no
+      # file fails the ingest below, unless the repository variable NAD_OPTIONAL (space-separated codes) lists it: then it adds no TIGER names.
+      - name: NAD ${{ matrix.st }}
+        env:
+          ST: ${{ matrix.st }}
+        run: |
+          mkdir -p .build/nad
+          code=$(curl -sS -A 'RouteAll roads build' --retry 3 -o ".build/nad/$ST.csv.gz" -w '%{http_code}' "https://tiles.routeall.app/nad/r24/$ST.csv.gz" || true)
+          if [ "$code" != 200 ]; then rm -f ".build/nad/$ST.csv.gz"; echo "::warning::no NAD file for $ST (HTTP $code)"; fi
+
       - name: Ingest ${{ matrix.st }}
         env:
           ST: ${{ matrix.st }}
           TIGER_YEAR: ${{ inputs.year || '2025' }}
+          NAD_DIR: .build/nad
+          NAD_OPTIONAL: ${{ vars.NAD_OPTIONAL }}
         run: |
           osmium add-locations-to-ways .build/hw.pbf -f opl -o - | python3 ingest.py "$ST" - .build/ingest-out --tiger .build/tiger
-          rm -rf .build/hw.pbf .build/tiger
+          rm -rf .build/hw.pbf .build/tiger .build/nad
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
