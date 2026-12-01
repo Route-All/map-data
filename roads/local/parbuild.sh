@@ -23,6 +23,10 @@ command -v timeout >/dev/null || export PATH="$HERE/bin:$PATH"  # macOS has no t
 ROADS=${ROADS:-$(cd "$HERE/.." && pwd)}
 STATES=$(echo ${1:?states} | xargs) P=${2:-3}
 : "${WORK:?set WORK}"; mkdir -p "$WORK"; WORK=$(cd "$WORK" && pwd)
+# WORK is emptied (all but pbf/) before the merge: only an empty dir or an earlier build's output (sources.txt) may be used.
+if [ -n "$(ls -A "$WORK" | grep -vx pbf || true)" ] && [ ! -f "$WORK/sources.txt" ]; then
+  echo "parbuild: $WORK is not empty and holds no earlier build (sources.txt): refusing to wipe it" >&2; exit 1
+fi
 PAR=${PAR:-$WORK.par}; PBF_CACHE=${PBF_CACHE:-$PAR/pbf}
 mkdir -p "$PAR" "$PBF_CACHE"; PBF_CACHE=$(cd "$PBF_CACHE" && pwd)
 
@@ -35,13 +39,20 @@ awk -v cd="$CD" -v r="cd \"$ROADS\"" 'NR==1||/^set -euo pipefail$/{print} $0==cd
 
 if [ -n "${INGEST_LOCAL:-}" ]; then export STORE_DIR="$PAR/store"; node "$HERE/mkstore.mjs" "$INGEST_LOCAL" "$STORE_DIR"; fi
 
-order=$(order_states "$STATES")
+order_states "$STATES" > "$PAR/order"
 export PAR PBF_CACHE
 start=$SECONDS
-echo "$order" | xargs -P "$P" -n1 bash -c '
+# xargs runs as its own process group (set -m): a failing state kills that group, so its siblings stop at once instead of running on
+# for hours; Ctrl-C or parbuild exiting early kills it too.
+set -m
+xargs -P "$P" -n1 bash -c '
   s=$1; d="$PAR/$s"; rm -rf "$d"; mkdir -p "$d"; ln -s "$PBF_CACHE" "$d/pbf"
   t=$SECONDS; if STATES=$s WORK="$d" bash "$PAR/perstate.sh" > "$PAR/$s.log" 2>&1; then echo "  $s $((SECONDS - t)) s"
-  else echo "parbuild: $s FAILED (tail $PAR/$s.log):" >&2; tail -20 "$PAR/$s.log" >&2; exit 255; fi' _
+  else echo "parbuild: $s FAILED (tail $PAR/$s.log):" >&2; tail -20 "$PAR/$s.log" >&2; kill -TERM 0; exit 255; fi' _ < "$PAR/order" &
+xpid=$!
+trap 'kill -TERM -$xpid 2>/dev/null || true' INT TERM EXIT
+wait $xpid || { echo "parbuild: a state failed; the other state builds were stopped" >&2; exit 1; }
+trap - INT TERM EXIT; set +m
 echo "per-state: $((SECONDS - start)) s"
 
 # Empty WORK except a pbf cache, then merge (moves files out of $PAR) and finish once.
