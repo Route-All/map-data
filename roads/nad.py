@@ -8,16 +8,17 @@ RADIUS_M (150 m) of the way.
 Where it is (checked 2026-11-30, release 24, compiled 2026-09-30):
 - bulk: https://data.transportation.gov/api/views/fc2s-wawr/files/596a301b-d548-4589-8c63-6b6a8dc34f30?filename=TXT.zip
   (landing page data.transportation.gov/d/fc2s-wawr), 8,477,543,836 bytes, one national CSV inside (TXT/NAD_r24.txt, Deflate64 + Zip64:
-  Python's zipfile cannot read it, Info-ZIP `unzip` can). No per-state files. One state's rows:
-      unzip -p TXT.zip TXT/NAD_r24.txt | python3 nad.py extract GA GA-nad.csv.gz
+  Python's zipfile cannot read it, Info-ZIP `unzip` can). Its Zip64 end locator says 0 disks: unzip and bsdtar call the archive
+  corrupt until that 4-byte field (offset 8,477,543,810 in r24) is set to 1. No per-state files. Every state's rows, one streaming pass:
+      unzip -p TXT.zip TXT/NAD_r24.txt | python3 nad.py extract <out dir>      -> <out dir>/<ST>.csv.gz: lat,lon,key(street)
   The geodatabase (data.transportation.gov/d/yw36-suxr, NAD_r24.gdb.zip) is 10,949,783,397 bytes.
 - service: USDOT's own hosted layer (same fields, spatially indexed; envelope queries answer in about 1.5 s, a `State = 'GA'` count times
   out): ADDR_URL below. `around(bbox)` reads it, one page at a time.
 
-  python3 nad.py extract <ST> <out.csv.gz>          stdin: the national CSV
+  python3 nad.py extract <out dir>                  stdin: the national CSV
   python3 nad.py check <lat,lon;lat,lon;...> <name>   the NAD addresses on <name> within 150 m of that line (service)
 """
-import csv, gzip, io, json, math, os, sys, time
+import csv, functools, gzip, io, json, math, os, sys, time
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -39,6 +40,7 @@ ORDINAL = {w: f'{i}{"TH" if 10 <= i % 100 <= 20 else {1: "ST", 2: "ND", 3: "RD"}
 MORE = {'WY': 'WAY', 'CI': 'CIR', 'PY': 'PKWY', 'TR': 'TRL', 'TRACE': 'TRCE', 'RIDGE': 'RDG'}  # CDOT's codes, USPS forms ingest.ABBREV lacks
 
 
+@functools.lru_cache(maxsize=1 << 20)
 def key(n):
     """One spelling for comparing names: "Third Street" = "3rd St", "Martin Luther King Jr Boulevard" = "MARTIN LUTHER KING BLVD"."""
     return ' '.join(MORE.get(w, ORDINAL.get(w, w)) for w in name_key(n).split() if w != 'JR')
@@ -50,19 +52,30 @@ def street(a):
     return full or ' '.join(str(a.get(k) or '').strip() for k in ('St_PreMod', 'St_PreDir', 'St_PreTyp', 'St_Name', 'St_PosTyp', 'St_PosDir', 'St_PosMod')).strip()
 
 
-def extract(st, out, src=sys.stdin):
-    """One state's rows of the national CSV -> gzip CSV lat,lon,street."""
-    r = csv.DictReader(src)
-    n = 0
-    with gzip.open(out, 'wt', newline='') as fh:
-        w = csv.writer(fh); w.writerow(['lat', 'lon', 'street'])
-        for a in r:
-            if a.get('State') != st: continue
-            try: lat, lon = float(a['Latitude']), float(a['Longitude'])
-            except (TypeError, ValueError): continue
-            s = street(a)
-            if s: w.writerow([round(lat, 6), round(lon, 6), s]); n += 1
-    print(st, n, 'addresses', file=sys.stderr)
+PARTS = ('St_PreMod', 'St_PreDir', 'St_PreTyp', 'St_Name', 'St_PosTyp', 'St_PosDir', 'St_PosMod')
+
+
+def extract(out_dir, src=sys.stdin):
+    """The national CSV -> <out_dir>/<ST>.csv.gz per state: lat,lon,key(street) (6 decimals; rows without a point or street dropped)."""
+    os.makedirs(out_dir, exist_ok=True)
+    r = csv.reader(src)
+    h = {c.strip().lstrip('\ufeff'): i for i, c in enumerate(next(r))}
+    ist, ila, ilo, ifull = h['State'], h['Latitude'], h['Longitude'], h['StNam_Full']
+    iparts = [h[c] for c in PARTS if c in h]
+    files, n, rows = {}, Counter(), 0
+    for a in r:
+        rows += 1
+        if rows % 5_000_000 == 0: print(rows, 'rows', file=sys.stderr)
+        try: st, lat, lon = a[ist], float(a[ila]), float(a[ilo])
+        except (IndexError, ValueError): continue
+        s = a[ifull].strip() or ' '.join(a[i].strip() for i in iparts).strip()
+        if not s or not st: continue
+        if st not in files:
+            fh = gzip.open(os.path.join(out_dir, f'{st}.csv.gz'), 'wt', newline='')
+            files[st] = (fh, csv.writer(fh)); files[st][1].writerow(['lat', 'lon', 'street'])
+        files[st][1].writerow([f'{lat:.6f}', f'{lon:.6f}', key(s)]); n[st] += 1
+    for fh, _ in files.values(): fh.close()
+    print(json.dumps(dict(sorted(n.items()))), file=sys.stderr)
 
 
 def load(path):
@@ -142,15 +155,18 @@ def demo():
                 (38.8605, -76.9898, 'Good Hope Rd SE')])
     assert confirmed(ix, line, 'Marion Barry Ave SE') == (True, 2)
     assert confirmed(ix, line, 'Good Hope Road Southeast') == (False, 1)
-    rows = 'State,Latitude,Longitude,StNam_Full,St_Name\nGA,33.75,-84.39,Edgewood Avenue Northeast,Edgewood\nAL,33.5,-86.8,1st Ave N,1st\n'
-    tmp = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'nad-demo.csv.gz')
-    extract('GA', tmp, io.StringIO(rows)); assert load(tmp) == [(33.75, -84.39, 'Edgewood Avenue Northeast')]
+    rows = ('State,Latitude,Longitude,StNam_Full,St_PreDir,St_Name,St_PosTyp\nGA,33.75,-84.39,Edgewood Avenue Northeast,,Edgewood,\n'
+            'AL,33.5,-86.8,,North,1st,Avenue\nAL,x,-86.8,Bad Row,,,\n')
+    tmp = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'nad-demo')
+    extract(tmp, io.StringIO(rows))
+    assert load(os.path.join(tmp, 'GA.csv.gz')) == [(33.75, -84.39, 'EDGEWOOD AVE NE')]
+    assert load(os.path.join(tmp, 'AL.csv.gz')) == [(33.5, -86.8, 'N 1ST AVE')] and key('N 1ST AVE') == 'N 1ST AVE' 
     print('nad demo ok')
 
 
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'demo'
-    if cmd == 'extract': extract(sys.argv[2], sys.argv[3])
+    if cmd == 'extract': extract(sys.argv[2])
     elif cmd == 'check':
         pts = [[float(v) for v in p.split(',')] for p in sys.argv[2].split(';')]
         la, lo = [p[0] for p in pts], [p[1] for p in pts]; pad = 0.002
