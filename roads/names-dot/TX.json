@@ -1,0 +1,145 @@
+{
+ "about": "TX: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://geo.dot.gov/server/rest/services/Hosted/HPMS_FULL_TX_2025/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "entries": [
+  {
+   "state": "TX",
+   "ref": "FM 145",
+   "names": [
+    "FM 145"
+   ],
+   "box": [
+    34.377,
+    -102.3068,
+    34.3821,
+    -102.217
+   ],
+   "source": "FHWA HPMS 2025 full extent, TX (public domain; the state DOT's submission): the DOT's FM 145 line lies on FM 145 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "TX",
+   "ref": "FM 145",
+   "names": [
+    "FM 145"
+   ],
+   "box": [
+    34.3758,
+    -102.221,
+    34.381,
+    -102.1158
+   ],
+   "source": "FHWA HPMS 2025 full extent, TX (public domain; the state DOT's submission): the DOT's FM 145 line lies on FM 145 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "TX",
+   "ref": "FM 1489",
+   "names": [
+    "FARM-TO-MARKET ROAD 1489"
+   ],
+   "box": [
+    29.5696,
+    -95.9915,
+    29.6042,
+    -95.9781
+   ],
+   "source": "FHWA HPMS 2025 full extent, TX (public domain; the state DOT's submission): the DOT's FM 1489 line lies on FARM-TO-MARKET ROAD 1489 (no ref on the map) for 60%+ of 3 way(s) within 30 m"
+  },
+  {
+   "state": "TX",
+   "ref": "FM 1669",
+   "names": [
+    "FARM-TO-MARKET ROAD 1669"
+   ],
+   "box": [
+    31.253,
+    -94.5807,
+    31.2725,
+    -94.5761
+   ],
+   "source": "FHWA HPMS 2025 full extent, TX (public domain; the state DOT's submission): the DOT's FM 1669 line lies on FARM-TO-MARKET ROAD 1669 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "TX",
+   "ref": "FM 2025",
+   "names": [
+    "FM 2025"
+   ],
+   "box": [
+    30.379,
+    -95.131,
+    30.4638,
+    -95.0975
+   ],
+   "source": "FHWA HPMS 2025 full extent, TX (public domain; the state DOT's submission): the DOT's FM 2025 line lies on FM 2025 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "TX",
+   "ref": "FM 2025",
+   "names": [
+    "FM 2025"
+   ],
+   "box": [
+    30.4598,
+    -95.1454,
+    30.5155,
+    -95.127
+   ],
+   "source": "FHWA HPMS 2025 full extent, TX (public domain; the state DOT's submission): the DOT's FM 2025 line lies on FM 2025 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "TX",
+   "ref": "FM 768",
+   "names": [
+    "FM 768"
+   ],
+   "box": [
+    31.8012,
+    -95.1494,
+    31.811,
+    -95.1445
+   ],
+   "source": "FHWA HPMS 2025 full extent, TX (public domain; the state DOT's submission): the DOT's FM 768 line lies on FM 768 (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "TX",
+   "ref": "FM 768",
+   "names": [
+    "FM 768"
+   ],
+   "box": [
+    31.807,
+    -95.1515,
+    31.8919,
+    -95.1381
+   ],
+   "source": "FHWA HPMS 2025 full extent, TX (public domain; the state DOT's submission): the DOT's FM 768 line lies on FM 768 (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "TX",
+   "ref": "FM 768",
+   "names": [
+    "FM 768"
+   ],
+   "box": [
+    31.8918,
+    -95.2378,
+    31.943,
+    -95.1455
+   ],
+   "source": "FHWA HPMS 2025 full extent, TX (public domain; the state DOT's submission): the DOT's FM 768 line lies on FM 768 (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "TX",
+   "ref": "SL 403",
+   "names": [
+    "LOOP 403"
+   ],
+   "box": [
+    34.3225,
+    -102.9167,
+    34.3361,
+    -102.8997
+   ],
+   "source": "FHWA HPMS 2025 full extent, TX (public domain; the state DOT's submission): the DOT's SL 403 line lies on LOOP 403 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  }
+ ]
+}
