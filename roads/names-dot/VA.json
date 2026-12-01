@@ -3,132 +3,6 @@
  "entries": [
   {
    "state": "VA",
-   "ref": "US 17 BUS",
-   "names": [
-    "CAROLINE STREET"
-   ],
-   "box": [
-    38.2936,
-    -77.4579,
-    38.2999,
-    -77.4525
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's US 17 BUS line lies on CAROLINE STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "US 17 BUS",
-   "names": [
-    "DIXON STREET"
-   ],
-   "box": [
-    38.2932,
-    -77.4575,
-    38.2976,
-    -77.4525
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's US 17 BUS line lies on DIXON STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "US 50",
-   "names": [
-    "SOUTH BRADDOCK STREET"
-   ],
-   "box": [
-    39.1751,
-    -78.172,
-    39.1844,
-    -78.1659
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's US 50 line lies on SOUTH BRADDOCK STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "US 522",
-   "names": [
-    "FAIRMONT AVENUE"
-   ],
-   "box": [
-    39.1853,
-    -78.1705,
-    39.1968,
-    -78.1637
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's US 522 line lies on FAIRMONT AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "VA 100 ALT",
-   "names": [
-    "WYSOR ROAD"
-   ],
-   "box": [
-    36.9895,
-    -80.7946,
-    36.9953,
-    -80.7898
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 100 ALT line lies on WYSOR ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "VA 252",
-   "names": [
-    "SOUTH LEWIS STREET"
-   ],
-   "box": [
-    38.1453,
-    -79.0767,
-    38.1513,
-    -79.0724
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 252 line lies on SOUTH LEWIS STREET (no ref on the map) for 60%+ of 2 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "VA 321",
-   "names": [
-    "BROOKS STREET"
-   ],
-   "box": [
-    37.2705,
-    -76.7227,
-    37.2767,
-    -76.7169
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 321 line lies on BROOKS STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "VA 321",
-   "names": [
-    "UKROP WAY"
-   ],
-   "box": [
-    37.2733,
-    -76.7203,
-    37.278,
-    -76.7147
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 321 line lies on UKROP WAY (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "VA 48",
-   "names": [
-    "BLUE RIDGE PARKWAY"
-   ],
-   "box": [
-    36.5663,
-    -80.9061,
-    36.5843,
-    -80.8535
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
    "ref": "VA 48",
    "names": [
     "BLUE RIDGE PARKWAY"
@@ -139,21 +13,7 @@
     36.6196,
     -80.7749
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "VA 48",
-   "names": [
-    "BLUE RIDGE PARKWAY"
-   ],
-   "box": [
-    36.6148,
-    -80.7787,
-    36.6678,
-    -80.6905
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -167,7 +27,7 @@
     36.6746,
     -80.5926
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -181,7 +41,7 @@
     36.6642,
     -80.5004
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -195,7 +55,7 @@
     36.737,
     -80.4092
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -209,7 +69,7 @@
     36.8126,
     -80.3482
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -223,7 +83,7 @@
     36.8456,
     -80.3156
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -232,40 +92,12 @@
     "BLUE RIDGE PARKWAY"
    ],
    "box": [
-    36.8416,
-    -80.3095,
-    36.9226,
-    -80.2019
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "VA 48",
-   "names": [
-    "BLUE RIDGE PARKWAY"
-   ],
-   "box": [
-    36.9186,
-    -80.2059,
-    37.001,
-    -80.1331
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "VA 48",
-   "names": [
-    "BLUE RIDGE PARKWAY"
-   ],
-   "box": [
-    37.0926,
+    37.097,
     -80.1323,
     37.1251,
-    -80.1104
+    -80.1142
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -279,7 +111,7 @@
     37.0647,
     -80.1114
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -293,7 +125,7 @@
     37.1457,
     -80.1059
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -307,7 +139,7 @@
     37.0411,
     -80.1022
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -321,7 +153,7 @@
     37.1979,
     -80.0261
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -335,21 +167,7 @@
     37.228,
     -79.9308
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "VA 48",
-   "names": [
-    "BLUE RIDGE PARKWAY"
-   ],
-   "box": [
-    37.2209,
-    -79.9282,
-    37.2504,
-    -79.8714
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -363,7 +181,7 @@
     37.3554,
     -79.8339
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -377,7 +195,7 @@
     37.4261,
     -79.7563
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -391,21 +209,7 @@
     37.4815,
     -79.6809
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "VA 48",
-   "names": [
-    "BLUE RIDGE PARKWAY"
-   ],
-   "box": [
-    37.444,
-    -79.6098,
-    37.4966,
-    -79.538
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -416,10 +220,10 @@
    "box": [
     37.5324,
     -79.5032,
-    37.5403,
-    -79.491
+    37.5667,
+    -79.4184
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -428,26 +232,12 @@
     "BLUE RIDGE PARKWAY"
    ],
    "box": [
-    37.5363,
-    -79.495,
-    37.5703,
-    -79.387
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "VA 48",
-   "names": [
-    "BLUE RIDGE PARKWAY"
-   ],
-   "box": [
-    37.5504,
-    -79.3909,
+    37.5501,
+    -79.4223,
     37.587,
     -79.3262
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -461,7 +251,7 @@
     37.6897,
     -79.3221
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -475,7 +265,7 @@
     37.6679,
     -79.3162
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -489,7 +279,7 @@
     37.7427,
     -79.3011
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -501,9 +291,9 @@
     37.7392,
     -79.3047,
     37.8143,
-    -79.2154
+    -79.2096
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -513,11 +303,11 @@
    ],
    "box": [
     37.7918,
-    -79.22,
+    -79.2135,
     37.86,
     -79.1424
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -529,9 +319,9 @@
     37.8615,
     -79.1615,
     37.9169,
-    -79.0716
+    -79.0612
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -541,11 +331,11 @@
    ],
    "box": [
     37.8793,
-    -79.0757,
+    -79.0651,
     37.9162,
     -79.0078
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -559,21 +349,7 @@
     37.9662,
     -78.9021
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "VA 48",
-   "names": [
-    "BLUE RIDGE PARKWAY"
-   ],
-   "box": [
-    37.9622,
-    -78.9061,
-    38.033,
-    -78.8552
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 85 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on BLUE RIDGE PARKWAY (no ref on the map) for 60%+ of 82 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -582,12 +358,12 @@
     "SKYLINE DRIVE"
    ],
    "box": [
-    38.0302,
-    -78.861,
+    38.0389,
+    -78.8538,
     38.1067,
     -78.7778
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 55 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 50 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -601,7 +377,7 @@
     38.1793,
     -78.763
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 55 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 50 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -615,7 +391,7 @@
     38.2421,
     -78.7089
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 55 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 50 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -629,7 +405,7 @@
     38.3258,
     -78.5904
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 55 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 50 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -643,7 +419,7 @@
     38.407,
     -78.4939
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 55 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 50 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -657,7 +433,7 @@
     38.4603,
     -78.4606
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 55 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 50 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -671,7 +447,7 @@
     38.5472,
     -78.412
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 55 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 50 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -685,7 +461,7 @@
     38.6185,
     -78.3417
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 55 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 50 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -696,10 +472,10 @@
    "box": [
     38.6139,
     -78.3462,
-    38.6646,
+    38.6548,
     -78.3056
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 55 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 50 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -713,7 +489,7 @@
     38.7426,
     -78.3042
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 55 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 50 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -727,7 +503,7 @@
     38.7768,
     -78.2102
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 55 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 50 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -738,10 +514,10 @@
    "box": [
     38.7728,
     -78.2142,
-    38.8257,
+    38.8436,
     -78.1616
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 55 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 50 way(s) within 30 m"
   },
   {
    "state": "VA",
@@ -750,26 +526,12 @@
     "SKYLINE DRIVE"
    ],
    "box": [
-    38.8217,
+    38.8344,
     -78.2152,
-    38.9041,
-    -78.1687
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 55 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "VA 48",
-   "names": [
-    "SKYLINE DRIVE"
-   ],
-   "box": [
-    38.9001,
-    -78.2026,
     38.909,
-    -78.1903
+    -78.1877
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 55 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 48 line lies on SKYLINE DRIVE (no ref on the map) for 60%+ of 50 way(s) within 30 m"
   }
  ]
 }

@@ -3,20 +3,6 @@
  "entries": [
   {
    "state": "NM",
-   "ref": "NM 195",
-   "names": [
-    "LAKESHORE ROAD"
-   ],
-   "box": [
-    33.1546,
-    -107.2069,
-    33.1725,
-    -107.1922
-   ],
-   "source": "FHWA HPMS 2025 full extent, NM (public domain; the state DOT's submission): the DOT's NM 195 line lies on LAKESHORE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "NM",
    "ref": "NM 313",
    "names": [
     "EL CAMINO REAL"
@@ -28,20 +14,6 @@
     -106.4307
    ],
    "source": "FHWA HPMS 2025 full extent, NM (public domain; the state DOT's submission): the DOT's NM 313 line lies on EL CAMINO REAL (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "NM",
-   "ref": "NM 5001",
-   "on": [
-    "US 64"
-   ],
-   "box": [
-    36.7171,
-    -108.2236,
-    36.7243,
-    -108.2067
-   ],
-   "source": "FHWA HPMS 2025 full extent, NM (public domain; the state DOT's submission): the DOT's NM 5001 line lies on map ref US 64 for 60%+ of 2 way(s) within 30 m"
   }
  ]
 }

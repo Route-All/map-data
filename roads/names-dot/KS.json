@@ -3,34 +3,6 @@
  "entries": [
   {
    "state": "KS",
-   "ref": "KS 189",
-   "names": [
-    "NORTH 260TH ROAD"
-   ],
-   "box": [
-    39.3487,
-    -97.4466,
-    39.3665,
-    -97.4422
-   ],
-   "source": "FHWA HPMS 2025 full extent, KS (public domain; the state DOT's submission): the DOT's KS 189 line lies on NORTH 260TH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KS",
-   "ref": "KS 252",
-   "names": [
-    "STATE HIGHWAY 252"
-   ],
-   "box": [
-    39.0155,
-    -97.977,
-    39.0261,
-    -97.9729
-   ],
-   "source": "FHWA HPMS 2025 full extent, KS (public domain; the state DOT's submission): the DOT's KS 252 line lies on STATE HIGHWAY 252 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KS",
    "ref": "KS 89",
    "names": [
     "STATE HIGHWAY 89"

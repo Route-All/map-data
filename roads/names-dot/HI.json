@@ -10,10 +10,10 @@
    "box": [
     19.6693,
     -156.0165,
-    19.6739,
-    -156.009
+    19.6738,
+    -156.0099
    ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 197 line lies on KEALAKEHE PARKWAY (no ref on the map) for 60%+ of 3 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 197 line lies on KEALAKEHE PARKWAY (no ref on the map) for 60%+ of 2 way(s) within 30 m"
   },
   {
    "state": "HI",
@@ -87,34 +87,6 @@
   },
   {
    "state": "HI",
-   "ref": "HI 7239",
-   "names": [
-    "ULUNE STREET"
-   ],
-   "box": [
-    21.3709,
-    -157.9215,
-    21.3752,
-    -157.9156
-   ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 7239 line lies on ULUNE STREET (no ref on the map) for 60%+ of 3 way(s) within 30 m"
-  },
-  {
-   "state": "HI",
-   "ref": "HI 7310",
-   "names": [
-    "PUULOA ROAD"
-   ],
-   "box": [
-    21.3338,
-    -157.9034,
-    21.3509,
-    -157.8943
-   ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 7310 line lies on PUULOA ROAD (no ref on the map) for 60%+ of 4 way(s) within 30 m"
-  },
-  {
-   "state": "HI",
    "ref": "HI 7345",
    "names": [
     "JARRETT WHITE ROAD"
@@ -149,11 +121,11 @@
    ],
    "box": [
     21.3504,
-    -157.9375,
+    -157.9366,
     21.3549,
     -157.9311
    ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 7351 line lies on RADFORD DRIVE (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 7351 line lies on RADFORD DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
   },
   {
    "state": "HI",
@@ -162,12 +134,12 @@
     "WAIALAE AVENUE"
    ],
    "box": [
-    21.2876,
+    21.2886,
     -157.8186,
     21.2928,
-    -157.8118
+    -157.8131
    ],
-   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 7601 line lies on WAIALAE AVENUE (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 7601 line lies on WAIALAE AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
   },
   {
    "state": "HI",
@@ -204,8 +176,8 @@
     "CORAL SEA STREET"
    ],
    "box": [
-    21.2973,
-    -158.0756,
+    21.2983,
+    -158.0715,
     21.3311,
     -158.0529
    ],

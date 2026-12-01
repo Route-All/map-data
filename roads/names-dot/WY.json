@@ -14,20 +14,6 @@
     -106.3197
    ],
    "source": "FHWA HPMS 2025 full extent, WY (public domain; the state DOT's submission): the DOT's WY 251 line lies on CASPER MOUNTAIN ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "WY",
-   "ref": "WY 332",
-   "names": [
-    "BIG HORN AVENUE"
-   ],
-   "box": [
-    44.7717,
-    -106.9599,
-    44.7939,
-    -106.9557
-   ],
-   "source": "FHWA HPMS 2025 full extent, WY (public domain; the state DOT's submission): the DOT's WY 332 line lies on BIG HORN AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
   }
  ]
 }

@@ -3,48 +3,6 @@
  "entries": [
   {
    "state": "CO",
-   "ref": "CO 74",
-   "names": [
-    "RAINBOW HILL ROAD"
-   ],
-   "box": [
-    39.6978,
-    -105.3336,
-    39.7043,
-    -105.327
-   ],
-   "source": "FHWA HPMS 2025 full extent, CO (public domain; the state DOT's submission): the DOT's CO 74 line lies on RAINBOW HILL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "CO",
-   "ref": "US 24",
-   "names": [
-    "2ND STREET"
-   ],
-   "box": [
-    39.2875,
-    -102.9128,
-    39.3021,
-    -102.8718
-   ],
-   "source": "FHWA HPMS 2025 full extent, CO (public domain; the state DOT's submission): the DOT's US 24 line lies on 2ND STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "CO",
-   "ref": "US 40",
-   "names": [
-    "EAST COLFAX AVENUE"
-   ],
-   "box": [
-    39.7379,
-    -104.7413,
-    39.7423,
-    -104.7335
-   ],
-   "source": "FHWA HPMS 2025 full extent, CO (public domain; the state DOT's submission): the DOT's US 40 line lies on EAST COLFAX AVENUE (no ref on the map) for 60%+ of 3 way(s) within 30 m"
-  },
-  {
-   "state": "CO",
    "ref": "US 6",
    "names": [
     "US HIGHWAY 6"
