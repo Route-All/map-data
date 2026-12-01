@@ -3,20 +3,6 @@
  "entries": [
   {
    "state": "CA",
-   "ref": "CA 130",
-   "names": [
-    "ALUM ROCK AVENUE"
-   ],
-   "box": [
-    37.3574,
-    -121.8436,
-    37.3619,
-    -121.8386
-   ],
-   "source": "FHWA HPMS 2025 full extent, CA (public domain; the state DOT's submission): the DOT's CA 130 line lies on ALUM ROCK AVENUE (no ref on the map) for 60%+ of 2 way(s) within 30 m"
-  },
-  {
-   "state": "CA",
    "ref": "CA 132",
    "names": [
     "MAZE BOULEVARD"
@@ -42,20 +28,6 @@
     -118.0687
    ],
    "source": "FHWA HPMS 2025 full extent, CA (public domain; the state DOT's submission): the DOT's CA 164 line lies on map ref CA 19 for 60%+ of 4 way(s) within 30 m"
-  },
-  {
-   "state": "CA",
-   "ref": "CA 178",
-   "names": [
-    "24TH STREET"
-   ],
-   "box": [
-    35.379,
-    -119.0122,
-    35.383,
-    -119.0052
-   ],
-   "source": "FHWA HPMS 2025 full extent, CA (public domain; the state DOT's submission): the DOT's CA 178 line lies on 24TH STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
   },
   {
    "state": "CA",
@@ -101,20 +73,6 @@
   },
   {
    "state": "CA",
-   "ref": "CA 193",
-   "names": [
-    "OPHIR ROAD"
-   ],
-   "box": [
-    38.8753,
-    -121.1281,
-    38.881,
-    -121.1219
-   ],
-   "source": "FHWA HPMS 2025 full extent, CA (public domain; the state DOT's submission): the DOT's CA 193 line lies on OPHIR ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "CA",
    "ref": "CA 232",
    "on": [
     "CA 118"
@@ -154,20 +112,6 @@
     -120.2948
    ],
    "source": "FHWA HPMS 2025 full extent, CA (public domain; the state DOT's submission): the DOT's CA 46 line lies on map ref CA 41 for 60%+ of 2 way(s) within 30 m"
-  },
-  {
-   "state": "CA",
-   "ref": "CA 51",
-   "names": [
-    "AUBURN BOULEVARD"
-   ],
-   "box": [
-    38.6217,
-    -121.4197,
-    38.6282,
-    -121.4087
-   ],
-   "source": "FHWA HPMS 2025 full extent, CA (public domain; the state DOT's submission): the DOT's CA 51 line lies on AUBURN BOULEVARD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
   },
   {
    "state": "CA",

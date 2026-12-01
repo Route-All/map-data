@@ -1,0 +1,75 @@
+{
+ "about": "AR: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://geo.dot.gov/server/rest/services/Hosted/HPMS_FULL_AR_2025/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "entries": [
+  {
+   "state": "AR",
+   "ref": "AR 109",
+   "on": [
+    "AR 309"
+   ],
+   "box": [
+    35.2751,
+    -93.7327,
+    35.2941,
+    -93.7279
+   ],
+   "source": "FHWA HPMS 2025 full extent, AR (public domain; the state DOT's submission): the DOT's AR 109 line lies on map ref AR 309 for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "AR",
+   "ref": "AR 22",
+   "names": [
+    "GARRISON AVENUE"
+   ],
+   "box": [
+    35.3816,
+    -94.4227,
+    35.3862,
+    -94.4178
+   ],
+   "source": "FHWA HPMS 2025 full extent, AR (public domain; the state DOT's submission): the DOT's AR 22 line lies on GARRISON AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "AR",
+   "ref": "AR 36",
+   "names": [
+    "EAST RACE AVENUE"
+   ],
+   "box": [
+    35.2483,
+    -91.6895,
+    35.2523,
+    -91.681
+   ],
+   "source": "FHWA HPMS 2025 full extent, AR (public domain; the state DOT's submission): the DOT's AR 36 line lies on EAST RACE AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "AR",
+   "ref": "AR 38",
+   "names": [
+    "AR 38"
+   ],
+   "box": [
+    34.9872,
+    -92.0069,
+    34.9972,
+    -91.9968
+   ],
+   "source": "FHWA HPMS 2025 full extent, AR (public domain; the state DOT's submission): the DOT's AR 38 line lies on AR 38 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "AR",
+   "ref": "AR 5",
+   "names": [
+    "HOT SPRINGS BYPASS"
+   ],
+   "box": [
+    34.525,
+    -92.985,
+    34.5627,
+    -92.9751
+   ],
+   "source": "FHWA HPMS 2025 full extent, AR (public domain; the state DOT's submission): the DOT's AR 5 line lies on HOT SPRINGS BYPASS (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  }
+ ]
+}

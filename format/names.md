@@ -74,3 +74,5 @@ file whose size or SHA-256 differs from the pointer.
 
 Squares are one string per entry, sorted, as small steps: the first square `lat,lng`, then `dlat,dlng`, or `dlng` alone on
 the same row (`"3292,-9680 1 1 1,-2"` = 3292:-9680, 3292:-9679, 3292:-9678, 3293:-9680).
+
+- `hidden[printed ref][map ref]` (optional): the `aliases` squares from names-dot entries marked `"hidden": true`, a state number the DOT keeps unsigned under a US or Interstate ref (FDOT's SR 5 on US 1), confirmed on FHWA HPMS. The router reads these, and only these, on that US / Interstate pavement apart from the number's own signed pieces.

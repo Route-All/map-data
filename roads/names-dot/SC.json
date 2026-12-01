@@ -4,34 +4,6 @@
   {
    "state": "SC",
    "ref": "SC 18",
-   "names": [
-    "IMPERIAL LANE"
-   ],
-   "box": [
-    35.0998,
-    -81.6268,
-    35.1047,
-    -81.6199
-   ],
-   "source": "FHWA HPMS 2025 full extent, SC (public domain; the state DOT's submission): the DOT's SC 18 line lies on IMPERIAL LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "SC",
-   "ref": "SC 18",
-   "names": [
-    "PLEASANT SCHOOL ROAD"
-   ],
-   "box": [
-    35.098,
-    -81.6297,
-    35.1036,
-    -81.6245
-   ],
-   "source": "FHWA HPMS 2025 full extent, SC (public domain; the state DOT's submission): the DOT's SC 18 line lies on PLEASANT SCHOOL ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
-  },
-  {
-   "state": "SC",
-   "ref": "SC 18",
    "on": [
     "SC 150"
    ],

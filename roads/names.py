@@ -196,6 +196,7 @@ if INGEST and os.path.exists(INGEST):
 names = defaultdict(lambda: defaultdict(set))
 unsigned = defaultdict(set)
 aliases = defaultdict(lambda: defaultdict(set))  # printed ref -> map ref -> cells
+hidden = defaultdict(lambda: defaultdict(set))  # the names-dot aliases marked hidden: a state number the DOT keeps unsigned under a US / Interstate ref
 GRID = 100  # cells per degree (~1.1 km): a name means a route only next to pavement that carries both (two "Main Street"s a town apart differ)
 def cells_of(coords):
     out = set()
@@ -462,6 +463,10 @@ for e in EXTRA:
                     # Generated, so through the shape guard OSM's own aliases pass (Fable review). Not off_old: the DOT line was matched onto
                     # these very ways, and the printed number's own pavement is usually the next way along.
                     add_alias(e['ref'], r, cells)
+                    # FDOT's SR 5 on US 1, ALDOT's SR 2 on US 72 (road-names audit phase 2: HPMS-confirmed, `hidden`): the router reads
+                    # these apart from the number's own signed pieces, and only these (Fable review 2026-12-01).
+                    if e.get('hidden'):
+                        hidden[canon(e['ref'])][canon(r)] |= cells
                     for nm in names_of(t):
                         add_name(nm, e['ref'], cells)
                     continue
@@ -576,6 +581,7 @@ out = {
     'frontage': {k: {n: enc(c) for n, c in sorted(v.items())} for k, v in sorted(frontage.items())},
     'unsigned': {k: sorted(v) for k, v in sorted(unsigned.items())},
     'aliases': {k: {r: enc(c) for r, c in sorted(v.items())} for k, v in sorted(aliases.items())},
+    'hidden': {k: {r: enc(c) for r, c in sorted(v.items())} for k, v in sorted(hidden.items())},
 }
 body = json.dumps(out, separators=(',', ':'), ensure_ascii=False).encode()
 if OUT:

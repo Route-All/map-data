@@ -355,20 +355,6 @@
    "state": "MT",
    "ref": "MT 276",
    "names": [
-    "EAST BROWNS GULCH ROAD"
-   ],
-   "box": [
-    46.0053,
-    -112.6121,
-    46.0097,
-    -112.6059
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 276 line lies on EAST BROWNS GULCH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 276",
-   "names": [
     "NORTH BROWNS GULCH ROAD"
    ],
    "box": [
@@ -901,20 +887,6 @@
    "state": "MT",
    "ref": "MT 346",
    "names": [
-    "EAST RAILROAD AVENUE NORTH"
-   ],
-   "box": [
-    45.8546,
-    -111.3341,
-    45.8593,
-    -111.3289
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 346 line lies on EAST RAILROAD AVENUE NORTH (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 346",
-   "names": [
     "WEST DRY CREEK ROAD"
    ],
    "box": [
@@ -1078,20 +1050,6 @@
     -111.4071
    ],
    "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 379 line lies on 27TH LANE NORTHEAST (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 391",
-   "names": [
-    "MOOREHEAD ROAD"
-   ],
-   "box": [
-    45.389,
-    -105.4912,
-    45.4454,
-    -105.4165
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 391 line lies on MOOREHEAD ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
   },
   {
    "state": "MT",
@@ -1792,20 +1750,6 @@
     -104.2709
    ],
    "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 493 line lies on PENNEL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MT",
-   "ref": "MT 494",
-   "names": [
-    "EAST ROAD"
-   ],
-   "box": [
-    46.2211,
-    -104.4923,
-    46.3051,
-    -104.4719
-   ],
-   "source": "FHWA HPMS 2025 full extent, MT (public domain; the state DOT's submission): the DOT's MT 494 line lies on EAST ROAD (no ref on the map) for 60%+ of 3 way(s) within 30 m"
   },
   {
    "state": "MT",

@@ -1,0 +1,75 @@
+{
+ "about": "WV: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://geo.dot.gov/server/rest/services/Hosted/HPMS_FULL_WV_2025/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "entries": [
+  {
+   "state": "WV",
+   "ref": "US 340",
+   "names": [
+    "RIPPON VILLAGE DRIVE"
+   ],
+   "box": [
+    39.2083,
+    -77.9166,
+    39.2155,
+    -77.9095
+   ],
+   "source": "FHWA HPMS 2025 full extent, WV (public domain; the state DOT's submission): the DOT's US 340 line lies on RIPPON VILLAGE DRIVE (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "WV",
+   "ref": "WV 10",
+   "names": [
+    "16TH STREET ROAD"
+   ],
+   "box": [
+    38.3827,
+    -82.3851,
+    38.3888,
+    -82.3771
+   ],
+   "source": "FHWA HPMS 2025 full extent, WV (public domain; the state DOT's submission): the DOT's WV 10 line lies on 16TH STREET ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "WV",
+   "ref": "WV 252",
+   "names": [
+    "NORTH ERIE STREET"
+   ],
+   "box": [
+    40.0772,
+    -80.7368,
+    40.0814,
+    -80.731
+   ],
+   "source": "FHWA HPMS 2025 full extent, WV (public domain; the state DOT's submission): the DOT's WV 252 line lies on NORTH ERIE STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "WV",
+   "ref": "WV 27",
+   "names": [
+    "10TH STREET"
+   ],
+   "box": [
+    40.2701,
+    -80.6146,
+    40.2748,
+    -80.6077
+   ],
+   "source": "FHWA HPMS 2025 full extent, WV (public domain; the state DOT's submission): the DOT's WV 27 line lies on 10TH STREET (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "WV",
+   "ref": "WV 27",
+   "names": [
+    "MAIN STREET"
+   ],
+   "box": [
+    40.269,
+    -80.6153,
+    40.2748,
+    -80.6106
+   ],
+   "source": "FHWA HPMS 2025 full extent, WV (public domain; the state DOT's submission): the DOT's WV 27 line lies on MAIN STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  }
+ ]
+}

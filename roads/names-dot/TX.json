@@ -45,20 +45,6 @@
   },
   {
    "state": "TX",
-   "ref": "FM 1669",
-   "names": [
-    "FARM-TO-MARKET ROAD 1669"
-   ],
-   "box": [
-    31.253,
-    -94.5807,
-    31.2725,
-    -94.5761
-   ],
-   "source": "FHWA HPMS 2025 full extent, TX (public domain; the state DOT's submission): the DOT's FM 1669 line lies on FARM-TO-MARKET ROAD 1669 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "TX",
    "ref": "FM 2025",
    "names": [
     "FM 2025"

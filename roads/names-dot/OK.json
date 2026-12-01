@@ -1,0 +1,47 @@
+{
+ "about": "OK: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://geo.dot.gov/server/rest/services/Hosted/HPMS_FULL_OK_2025/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "entries": [
+  {
+   "state": "OK",
+   "ref": "OK 136",
+   "names": [
+    "SOUTH EAST STREET"
+   ],
+   "box": [
+    36.6643,
+    -101.4767,
+    36.6793,
+    -101.4714
+   ],
+   "source": "FHWA HPMS 2025 full extent, OK (public domain; the state DOT's submission): the DOT's OK 136 line lies on SOUTH EAST STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  },
+  {
+   "state": "OK",
+   "ref": "OK 165",
+   "on": [
+    "OK 351"
+   ],
+   "box": [
+    35.7783,
+    -95.3127,
+    35.7859,
+    -95.308
+   ],
+   "source": "FHWA HPMS 2025 full extent, OK (public domain; the state DOT's submission): the DOT's OK 165 line lies on map ref OK 351 for 60%+ of 2 way(s) within 30 m"
+  },
+  {
+   "state": "OK",
+   "ref": "OK 95",
+   "names": [
+    "N0620 ROAD"
+   ],
+   "box": [
+    36.9899,
+    -101.9042,
+    36.9957,
+    -101.9002
+   ],
+   "source": "FHWA HPMS 2025 full extent, OK (public domain; the state DOT's submission): the DOT's OK 95 line lies on N0620 ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+  }
+ ]
+}

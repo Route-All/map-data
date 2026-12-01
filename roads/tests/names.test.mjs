@@ -475,6 +475,7 @@ test('names: DOT-matched ties from names-dot/<ST>.json, read inside their boxes 
   fs.writeFileSync(path.join(dot, 'LA.json'), JSON.stringify({ entries: [
     { state: 'LA', ref: 'LA 427', names: ['PERKINS ROAD'], box: [30.38, -91.13, 30.42, -91.08], source: 'test' },
     { state: 'LA', ref: 'LA 957', on: ['LA 955'], box: [30.80, -91.30, 30.86, -91.20], source: 'test' },
+    { state: 'LA', ref: 'LA 30', on: ['US 61'], hidden: true, box: [30.70, -91.30, 30.76, -91.20], source: 'test' },
     { state: 'MS', ref: 'MS 1', names: ['PERKINS ROAD'], box: [30.38, -91.13, 30.42, -91.08], source: 'test' },
   ] }));
   const seg = (a, b, y) => [[a, y], [b, y]];
@@ -482,6 +483,7 @@ test('names: DOT-matched ties from names-dot/<ST>.json, read inside their boxes 
     way(1, { highway: 'secondary', name: 'Perkins Road' }, seg(-91.12, -91.10, 30.40)),
     way(2, { highway: 'secondary', name: 'Perkins Road' }, seg(-90.50, -90.48, 30.40)),
     way(3, { highway: 'secondary', ref: 'LA 955', name: 'Old Hwy' }, seg(-91.28, -91.25, 30.83)),
+    way(6, { highway: 'primary', ref: 'US 61', name: 'Airline Highway' }, seg(-91.28, -91.25, 30.73)),
     way(4, { highway: 'primary', ref: 'US 61', name: 'Perkins Road' }, seg(-91.09, -91.085, 30.385)), // in the box, but numbered: US 61's
     way(5, { highway: 'tertiary', name: 'Perkins Road', name_1: 'Frontage Road' }, seg(-91.09, -91.085, 30.415)), // a frontage road: never
   ].join('\n') + '\n' });
@@ -494,4 +496,7 @@ test('names: DOT-matched ties from names-dot/<ST>.json, read inside their boxes 
   assert.ok(!cells.some((c) => c.startsWith('3041:'))); // nor the one whose other name says Frontage Road
   assert.equal(idx.unsigned['MS 1'], undefined);
   assert.ok(decode(idx.aliases['LA 957']['LA 955']).includes('3083:-9127'));
+  assert.ok(decode(idx.hidden['LA 30']['US 61']).includes('3073:-9127')); // a hidden entry is an alias and a hidden one
+  assert.ok(decode(idx.aliases['LA 30']['US 61']).includes('3073:-9127'));
+  assert.equal(idx.hidden['LA 957'], undefined); // a plain alias is not hidden
 });
