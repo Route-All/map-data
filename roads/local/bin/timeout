@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# GNU `timeout` stand-in for macOS: build.sh runs frontage.py under `timeout 20m`, and without one frontage fails for every state.
+d=$1; shift
+case $d in *d) s=$(( ${d%d} * 86400 ));; *h) s=$(( ${d%h} * 3600 ));; *m) s=$(( ${d%m} * 60 ));; *s) s=${d%s};; *) s=$d;; esac
+exec perl -e 'alarm shift; exec @ARGV or die "timeout: $ARGV[0]: $!\n"' "$s" "$@"
