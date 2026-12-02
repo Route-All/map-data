@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { findGaps, dotShare, confirmed, routeOf, routesOf, dirOf } from '../continuity.mjs';
+
+// m(x, y): [lon, lat] for metres east and north of a point near Nacogdoches, TX.
+const m = (x, y) => [-94.68 + x / (111_320 * Math.cos((31.58 * Math.PI) / 180)), 31.58 + y / 111_320];
+const way = (id, hw, routes, pts, dir = 1) => ({ id, hw, dir, routes: new Set(routes), coords: pts.map(([x, y]) => m(x, y)) });
+
+test('continuity: route numbers from refs and relations; other states, FM and business routes are not the route', () => {
+  assert.equal(routeOf('IH 0069', 'TX'), 'I 69');
+  assert.equal(routeOf('SH 21', 'TX'), 'TX 21');
+  assert.equal(routeOf('FM 1960', 'TX'), null);
+  assert.equal(routeOf('LA 1', 'TX'), null);
+  assert.deepEqual([...routesOf(['US 59;TX 21'], 'US:US|59|||north;US:US|59|Business||', 'TX')].sort(), ['TX 21', 'US 59']);
+  assert.equal(dirOf({ highway: 'motorway' }), 1);
+  assert.equal(dirOf({ highway: 'trunk', oneway: '-1' }), -1);
+  assert.equal(dirOf({ highway: 'trunk' }), 0);
+});
+
+// Gaige (TX 4bf59dff, 2026-12-02): US 59 north leaves its numbered ways onto a ramp-and-trunk detour with no number and comes
+// back 700 m on. The southbound side stays numbered the whole way.
+const detour = () => [
+  way('nb1', 'trunk', ['US 59'], [[0, 0], [0, 500]]),
+  way('nb-ramp', 'trunk_link', ['US 59'], [[0, 500], [-50, 550]]), // the relation's last piece before the hole
+  way('d1', 'trunk_link', [], [[-50, 550], [-150, 650]]),
+  way('d2', 'trunk', [], [[-150, 650], [-150, 1100]]),
+  way('d3', 'trunk_link', [], [[-150, 1100], [0, 1200]]),
+  way('nb2', 'trunk', ['US 59'], [[0, 1200], [0, 2000]]),
+  way('sb', 'trunk', ['US 59'], [[40, 2000], [40, 0]]),
+  // A side ramp off the southbound side that also carries US 59 and ends on a local road: a branch, never a hole.
+  way('sb-exit', 'trunk_link', ['US 59'], [[40, 1500], [300, 1400]]),
+  way('local', 'secondary', [], [[300, 1400], [300, 900], [40, 600]], 0),
+];
+
+test('continuity: a one-way stretch with no number between two numbered pieces is a gap, listing the ways to fill', () => {
+  const gaps = findGaps(detour());
+  assert.equal(gaps.length, 1);
+  const [g] = gaps;
+  assert.equal(g.route, 'US 59');
+  assert.deepEqual(g.ways.map((w) => w.id), ['d1', 'd2', 'd3']);
+  assert.ok(g.unnumberedM > 600 && g.unnumberedM < 800, `unnumbered ${g.unnumberedM} m`);
+});
+
+test('continuity: numbered all the way (or bridged by under 100 m of junction) is no gap', () => {
+  const ways = detour();
+  for (const w of ways) if (/^d\d/.test(w.id)) w.routes.add('US 59');
+  assert.deepEqual(findGaps(ways), []);
+});
+
+test('continuity: the DOT line along the gap confirms it; a gap on a lesser road (a freeway frontage) does not', () => {
+  const gaps = findGaps(detour());
+  const line = { printed: 'US-59', pts: [[0, 0], [-50, 550], [-150, 650], [-150, 1100], [0, 1200], [0, 2000]].map(([x, y]) => m(x, y).reverse()) };
+  dotShare(gaps, [line], 'TX');
+  assert.ok(gaps[0].dot >= 0.8, `dot ${gaps[0].dot}`);
+  assert.ok(confirmed(gaps[0]));
+  dotShare(gaps, [{ ...line, printed: 'US-69' }], 'TX');
+  assert.equal(gaps[0].dot, 0);
+  assert.ok(!confirmed({ ...gaps[0], dot: 1, hw: 'motorway', ways: [{ hw: 'secondary' }, { hw: 'secondary' }] }));
+});
+
+// Fable review of #62: an ingest span (the way's number on part of it, same way id) must neither hide a mid-way hole nor
+// make the hole's ends look like the route goes on.
+test('continuity: a way numbered by spans at both ends but not in the middle has a gap in the middle', () => {
+  const full = (y0, y1, routes) => way('w', 'trunk', routes, [[0, y0], [0, 700], [0, 1200], [0, y1]].filter(([, y]) => y >= y0 && y <= y1), 0);
+  const gaps = findGaps([full(0, 2000, []), full(0, 700, ['US 59']), full(1200, 2000, ['US 59'])]);
+  assert.ok(gaps.some((g) => g.route === 'US 59' && g.unnumberedM === 500), JSON.stringify(gaps.map((g) => [g.route, g.unnumberedM])));
+});
