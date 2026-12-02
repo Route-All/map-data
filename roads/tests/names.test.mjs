@@ -514,3 +514,34 @@ test('names: an unsigned_ref number is a hidden alias, an old_ref number never (
   assert.ok(decode(idx.aliases['SR 5']['US 1']).includes('2610:-8020'));
   assert.equal(idx.hidden['SR 45'], undefined);
 });
+
+test('names: an ingest number on a way hides no alias and makes no frontage (regression triage 2026-12-01, AR e694af56 / TN k-61322d43)', () => {
+  // I-57 at Bradford, AR: one carriageway is "I 57", the other only "US 67"; the US 67 relation over both gave the alias US 67 = I 57. The
+  // ingest numbered the I 57 carriageway "US 67" too, and the alias went (240 -> 15 squares), so the walk lost I-57 for 4.3 mi.
+  // Kingston, TN: the ingest gave West Race Street (US 70) TN 1, and beside I-40's lanes it became TN 1's frontage.
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'names-')), ing = fs.mkdtempSync(path.join(os.tmpdir(), 'names-ingest-'));
+  const ws = [
+    [1, { highway: 'motorway', ref: 'I 57' }, line(-91.42, -91.38, 35.45)],
+    [2, { highway: 'motorway', ref: 'US 67' }, line(-91.42, -91.38, 35.4503)],
+    [3, { highway: 'motorway', ref: 'I 40' }, line(-84.56, -84.52, 35.89)],
+    [4, { highway: 'primary', ref: 'US 70', name: 'West Race Street' }, line(-84.56, -84.52, 35.8905)],
+    // Carbon Plant Road, Franklin County: TIGER's name_1 "County Road 93", the ingest's ARDOT number AR 179. The CR 93 tie stays.
+    [5, { highway: 'residential', name: 'Carbon Plant Road', name_1: 'County Road 93' }, line(-93.785, -93.782, 35.41)],
+  ];
+  const box = (pts) => [pts[0][1] - 0.001, pts[0][0] - 0.001, pts[0][1] + 0.001, pts.at(-1)[0] + 0.001];
+  fs.writeFileSync(path.join(ing, 'AR.json.gz'), zlib.gzipSync([
+    JSON.stringify({ state: 'AR', format: 'ingest-jsonl-2' }),
+    JSON.stringify({ way: 1, box: box(ws[0][2]), names: [], refs: ['US 67'] }),
+    JSON.stringify({ way: 4, box: box(ws[3][2]), names: [], refs: ['TN 1'] }),
+    JSON.stringify({ way: 5, box: box(ws[4][2]), names: [], refs: ['AR 179'] }),
+  ].join('\n') + '\n'));
+  const opl = [...ws.map((w) => way(...w)), rel(1, { type: 'route', route: 'road', network: 'US:US', ref: '67' }, [1, 2])].join('\n') + '\n';
+  execFileSync('python3', [path.join(DIR, 'names.py'), 'arkansas', path.join(work, 'names')], { input: opl, env: { ...process.env, INGEST_DIR: ing } });
+  const idx = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(work, 'names', 'AR.json.gz'))));
+  assert.ok(decode(idx.aliases['US 67']['I 57']).includes('3545:-9140'));
+  assert.equal(idx.frontage['TN 1'], undefined);
+  assert.ok(idx.frontage['US 70']['WEST RACE STREET']); // OSM's own ref beside main lanes, as before
+  assert.ok(decode(idx.names['WEST RACE STREET']['TN 1']).length); // the ingest number still names the street
+  assert.deepEqual(Object.keys(idx.names['CARBON PLANT ROAD']).sort(), ['AR 179', 'CR 93']); // the ingest adds, never takes away
+  assert.ok(idx.unsigned['CR 93'].includes('CARBON PLANT ROAD'));
+});

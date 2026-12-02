@@ -55,6 +55,11 @@ def unesc(s):
 
 def refs_of(t):
     return [r.strip() for r in (t.get('ref') or '').split(';') if r.strip()]
+# OSM's own refs, without the numbers the ingest joined to `ref` (below). Aliases and frontage read these: a way the ingest numbered "I 57;US 67"
+# is still the US 67 relation's concurrency with I 57, and Arkansas lost its US 67 = I 57 alias at Bradford (240 -> 15 squares) when the ingest
+# numbers hid it, and gained main streets as frontage (TN's West Race Street as TN 1's). Regression triage 2026-12-01: AR e694af56 / 37b694a8.
+def own_refs(t):
+    return refs_of({'ref': t['osm:ref']}) if 'osm:ref' in t else refs_of(t)
 
 # Other numbers the same pavement is printed as: renumbered (old_ref), being renumbered (fut_ref), the DOT's own (official_ref), unsigned.
 # Only a value shaped like one ref: OSM also keeps histories there ("FM 157 (old Loop 496 (old US 287))", "US-12, US-191"), which no permit prints.
@@ -180,6 +185,7 @@ if INGEST and os.path.exists(INGEST):
                 t = dict(t)
                 at = e.get('at') or {}
                 if e['refs']:
+                    t.setdefault('osm:ref', t.get('ref') or '')
                     t['ref'] = ';'.join(refs_of(t) + [r for r in e['refs'] if r not in at])
                 whole = [n for n in e['names'] if n not in at]
                 if whole:
@@ -245,7 +251,7 @@ def relation_ref(ref, net):
 # Where each ref is a current ref (a way's, or a route relation's over its member ways), by the app's identity for it.
 live = defaultdict(set)
 for t, coords in ways.values():
-    for r in refs_of(t):
+    for r in own_refs(t):
         live[road_class(r)] |= cells_of(coords)
 for t, members in relations:
     for r in (relation_ref(r, t.get('network') or '') for r in refs_of(t)):
@@ -307,10 +313,11 @@ for t, coords in ways.values():
     # Only beside a current ref: a way with an old_ref and no ref is the old alignment, no longer that route; one with only a fut_ref is not
     # built yet. unsigned_ref's names are read below, as before.
     olds = other_refs(t, ('old_ref',)); unsigned_here = set(other_refs(t, ('unsigned_ref',)))
-    for x in other_refs(t) if rs else ():
-        if any(same_ref(x, r) for r in rs):
+    osm = own_refs(t)
+    for x in other_refs(t) if osm else ():
+        if any(same_ref(x, r) for r in osm):
             continue
-        on, xc = (old_targets(x, rs), off_old(x, cells)) if x in olds else (rs, cells)
+        on, xc = (old_targets(x, osm), off_old(x, cells)) if x in olds else (osm, cells)
         if not on:
             continue
         if x not in other_refs(t, UNSIGNED_KEYS):
@@ -322,7 +329,7 @@ for t, coords in ways.values():
             # number (old_ref) never is: it could send a permit onto a retired route (coordinator, 2026-12-01).
             if x in unsigned_here:
                 hidden[canon(x)][canon(r)] |= xc
-    for u in (t.get('unsigned_ref') or '').split(';') + other_refs(t, tuple(STATE_DOT_REF)) + ([] if rs else retired(olds, cells)):
+    for u in (t.get('unsigned_ref') or '').split(';') + other_refs(t, tuple(STATE_DOT_REF)) + ([] if osm else retired(olds, cells)):
         u = u.strip()
         if re.fullmatch(r'\d+[A-Z]?', u):
             u = f'SR {u}'  # state-maintained numbers kept off the signs (PA quadrant routes, NC secondary roads) print as "SR 1002"
@@ -340,7 +347,7 @@ for t, coords in ways.values():
 COUNTY_NAME = re.compile(r'(?:COUNTY|CO\.?|CNTY) (?:ROAD|RD|HIGHWAY|HWY|ROUTE|RTE) (\d+[A-Z]?)')
 for t, coords in ways.values():
     nm = (t.get('name') or '').strip().upper()
-    if refs_of(t) or not nm or COUNTY_NAME.fullmatch(nm):
+    if own_refs(t) or not nm or COUNTY_NAME.fullmatch(nm):
         continue
     for k in ('alt_name', 'name_1', 'name_2'):
         for n in (t.get(k) or '').split(';'):
@@ -358,7 +365,7 @@ for t, coords in ways.values():
     if '(bypass)' not in tiger.lower():
         continue
     nums = {m.group(1).upper() for m in (TIGER_BYPASS.fullmatch(p.strip()) for p in tiger.split(':')) if m}
-    for r in refs_of(t):
+    for r in own_refs(t):
         if number(r) in nums and rank(r) >= 2:
             add_alias(f'{canon(r)} Bypass', r, cells_of(coords))
 
@@ -369,7 +376,7 @@ for t, members in relations:
     # Concurrency kept only on the relation: a member way whose own ref lacks the relation's is that route too, named or not (theme 19).
     for ref in rs:
         for wt, coords in member_ways:
-            wr = refs_of(wt)
+            wr = own_refs(wt)
             if not any(same_ref(ref, w) for w in wr):
                 for w in wr:
                     add_alias(ref, w, cells_of(coords))
@@ -460,7 +467,7 @@ for e in EXTRA:
             continue
         cells = cells_of(inside)
         for on in e.get('on', ()):
-            for r in refs_of(t):
+            for r in own_refs(t):
                 if norm(r) != norm(on) or t.get('highway') != e.get('highway', t.get('highway')):
                     continue
                 if 'name' in e:  # a printed NAME for that pavement, not a number
@@ -484,7 +491,7 @@ for e in EXTRA:
         # A DOT name tie is for the unnumbered ways of that name only: a way of that name carrying a number is that number's (Fable review:
         # LA 3275's "Sterlington Road" is also two US 165 ways)...
         # ...nor a way any of whose names says frontage or service road ("Big John Road", name_1 "Frontage Road", beside US 90's motorway).
-        if e.get('dot') and (refs_of(t) or any(FRONTAGE_WORDS.search(t.get(k) or '') for k in NAME_KEYS)):
+        if e.get('dot') and (own_refs(t) or any(FRONTAGE_WORDS.search(t.get(k) or '') for k in NAME_KEYS)):
             continue
         for nm in e.get('names', ()):
             if nm in mine:
@@ -523,7 +530,7 @@ def bearing(a, b):
 for t, coords in ways.values():
     if not MAIN.match(t.get('highway', '')):
         continue
-    rs = refs_of(t)
+    rs = own_refs(t)
     if not rs:
         continue
     for r in rs:
@@ -565,7 +572,7 @@ for t, coords in ways.values():
         beside += bool(seen)
     # A way that carries a ref itself and runs beside main lanes is that ref's frontage (TX 161's frontage roads sit beside the PGBT tollway).
     if beside >= max(2, len(samples) // 2):
-        for r in refs_of(t):
+        for r in own_refs(t):
             frontage[r][nm] |= cells_of(coords)
     for r, n in hits.items():
         if n >= max(2, len(samples) // 2) and (FRONTAGE_WORDS.search(nm) or nm in main_names[r] or any(m and m in nm for m in main_names[r])):
