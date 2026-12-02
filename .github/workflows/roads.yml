@@ -71,7 +71,8 @@ jobs:
       contents: read
     timeout-minutes: 120
     strategy:
-      fail-fast: true
+      # One shard's refused download must not cancel the other seven: re-run the failed shard (gh run rerun --failed) and the finish runs.
+      fail-fast: false
       matrix:
         include:
           - n: 1
