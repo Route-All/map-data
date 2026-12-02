@@ -12,10 +12,13 @@ A way gets the number only when
 Each entry pins `when` to the way's class and to OSM's own ref if it has one (then `set` appends to it), and its box is the
 ways' own extent plus ~50 m, as ways-extra.json requires. Way tags come from the OSM API (read only, batched, paced).
 """
-import json, math, os, re, sys, time, urllib.request
+import json, math, os, re, subprocess, sys, time, urllib.request
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# REST=1: the holes the first passes left (long or winding paths, service roads): no hole-level limits, every per-way rule, plus
+# continuity-beside.mjs (no number on a way running beside one that already carries the route).
+REST = os.environ.get('REST') == '1'
 DOT_M, SHARE = 25, 0.9  # Gaige's ways were within 23 m; 35 m let a neighbouring freeway through (I 5 / Colorado St Fwy Ext, Google check 12-02)
 RANKS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified']
 rank = lambda hw: RANKS.index(hw.replace('_link', '')) if hw.replace('_link', '') in RANKS else 9
@@ -106,7 +109,7 @@ def main():
         for gi, g in enumerate(gaps):
             # Only a hole in line with the route: short, nearly straight between the numbered ends (a frontage or a loop through an
             # interchange is neither; Google check 12-02: US 380 University Dr frontage, I 5 onto the Colorado St Fwy Ext).
-            if g['route'] in SKIP_ROUTES or len(g['ways']) > 10 or g['unnumberedM'] > 1500 or g['pathM'] > 1.25 * max(g['straightM'], 1):
+            if g['route'] in SKIP_ROUTES or (not REST and (len(g['ways']) > 10 or g['unnumberedM'] > 1500)) or (not REST and g['pathM'] > 1.25 * max(g['straightM'], 1)):
                 continue
             # A gap of ramps alone is an interchange (TX 183 / TX 360 at DFW, Google check 12-02): no fill.
             if all(w['hw'].endswith('_link') for w in g['ways']):
@@ -135,6 +138,18 @@ def main():
                     continue
                 e = want.setdefault(wid, {'st': st, 'hw': w['hw'], 'coords': w['coords'], 'add': {}, 'gap': f'{st}{gi}'})
                 e['add'][g['route']] = g.get('refAs') or g['route']
+    if REST:  # a way running beside one that already carries the route (a service road) gets nothing
+        summary = json.load(open(os.path.join(src, 'summary.json')))
+        by_st = defaultdict(list)
+        for wid, e in want.items():
+            for r in e['add']:
+                by_st[e['st']].append({'id': wid, 'route': r, 'coords': e['coords']})
+        for st, cands in by_st.items():
+            f = os.path.join(src, f'.beside-{st}.json'); json.dump(cands, open(f, 'w'))
+            out = subprocess.run(['node', '--max-old-space-size=10000', os.path.join(HERE, 'continuity-beside.mjs'), st, summary[st]['box'], f],
+                                 check=True, capture_output=True, text=True).stdout
+            for wid in json.loads(out.strip().splitlines()[-1]):
+                want.pop(int(wid), None)
     tags = osm_tags(want)
     groups = defaultdict(list)
     for wid, e in want.items():
