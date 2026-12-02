@@ -1,0 +1,1025 @@
+{
+ "about": "AL: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://geo.dot.gov/server/rest/services/Hosted/HPMS_FULL_AL_2025/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "entries": [
+  {
+   "state": "AL",
+   "ref": "AL 1",
+   "on": [
+    "US 431"
+   ],
+   "box": [
+    31.7662,
+    -85.1927,
+    31.8119,
+    -85.1608
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 1 line lies on map ref US 431 for 80%+ of 18 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 1): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 1",
+   "on": [
+    "US 431"
+   ],
+   "box": [
+    31.846,
+    -85.1694,
+    31.8934,
+    -85.1434
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 1 line lies on map ref US 431 for 80%+ of 18 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 1): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 1",
+   "on": [
+    "US 431"
+   ],
+   "box": [
+    31.925,
+    -85.1443,
+    31.9782,
+    -85.1128
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 1 line lies on map ref US 431 for 80%+ of 18 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 1): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 1",
+   "on": [
+    "US 431"
+   ],
+   "box": [
+    31.9995,
+    -85.152,
+    32.0831,
+    -85.1141
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 1 line lies on map ref US 431 for 80%+ of 18 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 1): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 1",
+   "on": [
+    "US 431"
+   ],
+   "box": [
+    32.099,
+    -85.1815,
+    32.1833,
+    -85.148
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 1 line lies on map ref US 431 for 80%+ of 18 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 1): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 1",
+   "on": [
+    "US 431"
+   ],
+   "box": [
+    32.2139,
+    -85.1731,
+    32.2682,
+    -85.1606
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 1 line lies on map ref US 431 for 80%+ of 18 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 1): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 12",
+   "on": [
+    "US 31"
+   ],
+   "box": [
+    31.4131,
+    -86.9952,
+    31.4392,
+    -86.9327
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 12 line lies on map ref US 31 for 80%+ of 3 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 12): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 12",
+   "on": [
+    "US 84"
+   ],
+   "box": [
+    31.4118,
+    -87.227,
+    31.4308,
+    -87.1175
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 12 line lies on map ref US 84 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 12): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 12",
+   "on": [
+    "US 84"
+   ],
+   "box": [
+    31.4196,
+    -87.1215,
+    31.4337,
+    -87.0463
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 12 line lies on map ref US 84 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 12): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 12",
+   "on": [
+    "US 84"
+   ],
+   "box": [
+    31.413,
+    -87.0503,
+    31.4239,
+    -86.9929
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 12 line lies on map ref US 84 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 12): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 12",
+   "on": [
+    "US 84"
+   ],
+   "box": [
+    31.3895,
+    -86.731,
+    31.4097,
+    -86.6698
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 12 line lies on map ref US 84 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 12): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 12",
+   "on": [
+    "US 84"
+   ],
+   "box": [
+    31.3466,
+    -86.6729,
+    31.3929,
+    -86.5636
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 12 line lies on map ref US 84 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 12): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 12",
+   "on": [
+    "US 84"
+   ],
+   "box": [
+    31.3458,
+    -86.5593,
+    31.3502,
+    -86.5473
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 12 line lies on map ref US 84 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 12): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 12",
+   "on": [
+    "US 84"
+   ],
+   "box": [
+    31.2716,
+    -86.429,
+    31.3218,
+    -86.3469
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 12 line lies on map ref US 84 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 12): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 12",
+   "on": [
+    "US 84"
+   ],
+   "box": [
+    31.2528,
+    -86.3391,
+    31.2771,
+    -86.2871
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 12 line lies on map ref US 84 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 12): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 13",
+   "on": [
+    "US 43"
+   ],
+   "box": [
+    30.7319,
+    -88.0745,
+    30.7585,
+    -88.0632
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 13 line lies on map ref US 43 for 80%+ of 9 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 13): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 13",
+   "on": [
+    "US 43"
+   ],
+   "box": [
+    30.8359,
+    -88.0668,
+    30.884,
+    -88.0398
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 13 line lies on map ref US 43 for 80%+ of 9 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 13): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 13",
+   "on": [
+    "US 43"
+   ],
+   "box": [
+    30.9917,
+    -88.028,
+    31.0685,
+    -88.0219
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 13 line lies on map ref US 43 for 80%+ of 9 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 13): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 13",
+   "on": [
+    "US 43"
+   ],
+   "box": [
+    31.186,
+    -88.0169,
+    31.2054,
+    -88.0085
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 13 line lies on map ref US 43 for 80%+ of 9 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 13): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 15",
+   "on": [
+    "US 29"
+   ],
+   "box": [
+    32.4031,
+    -85.6742,
+    32.4121,
+    -85.6687
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 15 line lies on map ref US 29 for 80%+ of 7 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 15): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 15",
+   "on": [
+    "US 29"
+   ],
+   "box": [
+    32.4673,
+    -85.5774,
+    32.5172,
+    -85.5316
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 15 line lies on map ref US 29 for 80%+ of 7 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 15): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 15",
+   "on": [
+    "US 29"
+   ],
+   "box": [
+    32.6701,
+    -85.3313,
+    32.731,
+    -85.2324
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 15 line lies on map ref US 29 for 80%+ of 7 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 15): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 15",
+   "on": [
+    "US 29"
+   ],
+   "box": [
+    32.7434,
+    -85.231,
+    32.8092,
+    -85.1724
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 15 line lies on map ref US 29 for 80%+ of 7 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 15): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 15",
+   "on": [
+    "US 29"
+   ],
+   "box": [
+    32.8379,
+    -85.1865,
+    32.849,
+    -85.176
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 15 line lies on map ref US 29 for 80%+ of 7 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 15): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 2",
+   "on": [
+    "US 43"
+   ],
+   "box": [
+    34.8254,
+    -87.6412,
+    34.848,
+    -87.578
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 2 line lies on map ref US 43 for 80%+ of 4 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 2): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 2",
+   "on": [
+    "US 72"
+   ],
+   "box": [
+    34.8566,
+    -87.5349,
+    34.8617,
+    -87.5224
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 2 line lies on map ref US 72 for 80%+ of 19 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 2): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 2",
+   "on": [
+    "US 72"
+   ],
+   "box": [
+    34.8408,
+    -87.442,
+    34.862,
+    -87.3667
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 2 line lies on map ref US 72 for 80%+ of 19 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 2): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 2",
+   "on": [
+    "US 72"
+   ],
+   "box": [
+    34.8262,
+    -87.3249,
+    34.835,
+    -87.3082
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 2 line lies on map ref US 72 for 80%+ of 19 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 2): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 2",
+   "on": [
+    "US 72"
+   ],
+   "box": [
+    34.6917,
+    -86.3711,
+    34.6967,
+    -86.3572
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 2 line lies on map ref US 72 for 80%+ of 19 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 2): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 2",
+   "on": [
+    "US 72"
+   ],
+   "box": [
+    34.6041,
+    -86.2706,
+    34.626,
+    -86.1745
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 2 line lies on map ref US 72 for 80%+ of 19 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 2): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 2",
+   "on": [
+    "US 72"
+   ],
+   "box": [
+    34.7272,
+    -85.9439,
+    34.7682,
+    -85.8984
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 2 line lies on map ref US 72 for 80%+ of 19 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 2): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 2",
+   "on": [
+    "US 72"
+   ],
+   "box": [
+    34.9678,
+    -85.7427,
+    34.9875,
+    -85.7201
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 2 line lies on map ref US 72 for 80%+ of 19 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 2): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 25",
+   "on": [
+    "US 411"
+   ],
+   "box": [
+    33.5702,
+    -86.5209,
+    33.5939,
+    -86.4922
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 25 line lies on map ref US 411 for 80%+ of 15 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 25): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 25",
+   "on": [
+    "US 411"
+   ],
+   "box": [
+    33.6326,
+    -86.4501,
+    33.6782,
+    -86.4054
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 25 line lies on map ref US 411 for 80%+ of 15 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 25): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 25",
+   "on": [
+    "US 411"
+   ],
+   "box": [
+    33.685,
+    -86.3948,
+    33.7697,
+    -86.3053
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 25 line lies on map ref US 411 for 80%+ of 15 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 25): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 25",
+   "on": [
+    "US 411"
+   ],
+   "box": [
+    34.0408,
+    -85.9546,
+    34.1226,
+    -85.8599
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 25 line lies on map ref US 411 for 80%+ of 15 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 25): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 25",
+   "on": [
+    "US 411"
+   ],
+   "box": [
+    34.1428,
+    -85.837,
+    34.1799,
+    -85.7582
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 25 line lies on map ref US 411 for 80%+ of 15 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 25): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 3",
+   "on": [
+    "US 31"
+   ],
+   "box": [
+    31.3029,
+    -87.0292,
+    31.3155,
+    -87.0227
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 3 line lies on map ref US 31 for 80%+ of 11 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 3): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 3",
+   "on": [
+    "US 31"
+   ],
+   "box": [
+    31.4319,
+    -86.8599,
+    31.4612,
+    -86.7854
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 3 line lies on map ref US 31 for 80%+ of 11 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 3): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 3",
+   "on": [
+    "US 31"
+   ],
+   "box": [
+    33.8875,
+    -86.8495,
+    33.9725,
+    -86.7565
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 3 line lies on map ref US 31 for 80%+ of 11 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 3): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 3",
+   "on": [
+    "US 31"
+   ],
+   "box": [
+    33.9685,
+    -86.7605,
+    34.05,
+    -86.7478
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 3 line lies on map ref US 31 for 80%+ of 11 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 3): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 3",
+   "on": [
+    "US 31"
+   ],
+   "box": [
+    34.0493,
+    -86.8188,
+    34.1341,
+    -86.7583
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 3 line lies on map ref US 31 for 80%+ of 11 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 3): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 3",
+   "on": [
+    "US 31"
+   ],
+   "box": [
+    34.1926,
+    -86.8698,
+    34.2462,
+    -86.8523
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 3 line lies on map ref US 31 for 80%+ of 11 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 3): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 3",
+   "on": [
+    "US 31"
+   ],
+   "box": [
+    31.4131,
+    -86.9952,
+    31.4363,
+    -86.9526
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 3 line lies on map ref US 31 for 80%+ of 2 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 3): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 3",
+   "on": [
+    "US 31"
+   ],
+   "box": [
+    31.4309,
+    -86.9366,
+    31.4421,
+    -86.8599
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 3 line lies on map ref US 31 for 80%+ of 2 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 3): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 42",
+   "on": [
+    "US 98"
+   ],
+   "box": [
+    30.42,
+    -87.8882,
+    30.4418,
+    -87.8842
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 42 line lies on map ref US 98 for 80%+ of 5 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 42): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 42",
+   "on": [
+    "US 98"
+   ],
+   "box": [
+    30.5481,
+    -87.9123,
+    30.6319,
+    -87.8888
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 42 line lies on map ref US 98 for 80%+ of 5 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 42): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 53",
+   "on": [
+    "US 231"
+   ],
+   "box": [
+    34.2496,
+    -86.4992,
+    34.2974,
+    -86.4933
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 53 line lies on map ref US 231 for 80%+ of 17 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 53): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 53",
+   "on": [
+    "US 231"
+   ],
+   "box": [
+    34.3597,
+    -86.5378,
+    34.4214,
+    -86.5057
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 53 line lies on map ref US 231 for 80%+ of 17 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 53): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 53",
+   "on": [
+    "US 231"
+   ],
+   "box": [
+    34.4285,
+    -86.6039,
+    34.5044,
+    -86.5414
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 53 line lies on map ref US 231 for 80%+ of 17 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 53): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 53",
+   "on": [
+    "US 231"
+   ],
+   "box": [
+    34.5102,
+    -86.5988,
+    34.5635,
+    -86.5779
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 53 line lies on map ref US 231 for 80%+ of 17 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 53): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 53",
+   "on": [
+    "US 231"
+   ],
+   "box": [
+    34.5851,
+    -86.5693,
+    34.616,
+    -86.5598
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 53 line lies on map ref US 231 for 80%+ of 17 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 53): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 53",
+   "on": [
+    "US 231"
+   ],
+   "box": [
+    34.6965,
+    -86.5899,
+    34.7062,
+    -86.5829
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 53 line lies on map ref US 231 for 80%+ of 17 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 53): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 6",
+   "on": [
+    "US 80"
+   ],
+   "box": [
+    32.325,
+    -86.2783,
+    32.3293,
+    -86.2481
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 6 line lies on map ref US 80 for 80%+ of 2 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 6): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 6",
+   "on": [
+    "US 82"
+   ],
+   "box": [
+    33.2337,
+    -87.6576,
+    33.2397,
+    -87.6471
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 6 line lies on map ref US 82 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 6): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 6",
+   "on": [
+    "US 82"
+   ],
+   "box": [
+    33.2319,
+    -87.55,
+    33.237,
+    -87.5406
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 6 line lies on map ref US 82 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 6): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 6",
+   "on": [
+    "US 82"
+   ],
+   "box": [
+    33.1488,
+    -87.5267,
+    33.1557,
+    -87.5221
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 6 line lies on map ref US 82 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 6): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 6",
+   "on": [
+    "US 82"
+   ],
+   "box": [
+    33.042,
+    -87.4412,
+    33.0596,
+    -87.3682
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 6 line lies on map ref US 82 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 6): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 6",
+   "on": [
+    "US 82"
+   ],
+   "box": [
+    33.0226,
+    -87.3719,
+    33.0459,
+    -87.3159
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 6 line lies on map ref US 82 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 6): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 6",
+   "on": [
+    "US 82"
+   ],
+   "box": [
+    32.9941,
+    -87.3199,
+    33.035,
+    -87.2311
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 6 line lies on map ref US 82 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 6): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 6",
+   "on": [
+    "US 82"
+   ],
+   "box": [
+    32.1367,
+    -85.6438,
+    32.1485,
+    -85.6021
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 6 line lies on map ref US 82 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 6): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 6",
+   "on": [
+    "US 82"
+   ],
+   "box": [
+    31.9773,
+    -85.3104,
+    32.0166,
+    -85.2415
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 6 line lies on map ref US 82 for 80%+ of 13 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 6): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 8",
+   "on": [
+    "US 29"
+   ],
+   "box": [
+    32.4422,
+    -85.6514,
+    32.47,
+    -85.5766
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 8 line lies on map ref US 29 for 80%+ of 3 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 8): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 8",
+   "on": [
+    "US 80"
+   ],
+   "box": [
+    32.3957,
+    -85.7491,
+    32.404,
+    -85.7331
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 8 line lies on map ref US 80 for 80%+ of 9 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 8): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 8",
+   "on": [
+    "US 80"
+   ],
+   "box": [
+    32.423,
+    -85.5237,
+    32.4512,
+    -85.4477
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 8 line lies on map ref US 80 for 80%+ of 9 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 8): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 8",
+   "on": [
+    "US 80"
+   ],
+   "box": [
+    32.4372,
+    -85.3654,
+    32.4426,
+    -85.33
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 8 line lies on map ref US 80 for 80%+ of 9 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 8): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 8",
+   "on": [
+    "US 80"
+   ],
+   "box": [
+    32.4581,
+    -85.171,
+    32.4725,
+    -85.0826
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 8 line lies on map ref US 80 for 80%+ of 9 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 8): an unsigned state number, alias only"
+  },
+  {
+   "state": "AL",
+   "ref": "AL 8",
+   "on": [
+    "US 80"
+   ],
+   "box": [
+    32.466,
+    -85.0866,
+    32.4775,
+    -85.0307
+   ],
+   "hidden": true,
+   "source": "https://aldotgis.dot.state.al.us/pubgis1/rest/services/Basemaps/LightBaseMap/MapServer/3: the DOT's AL 8 line lies on map ref US 80 for 80%+ of 9 way(s) within 30 m, running along it; FHWA HPMS 2025 full extent, AL (public domain; the state DOT's submission) confirms it there (ALDOT route id for AL 8): an unsigned state number, alias only"
+  }
+ ]
+}

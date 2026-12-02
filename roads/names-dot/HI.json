@@ -1,0 +1,117 @@
+{
+ "about": "HI: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://geo.dot.gov/server/rest/services/Hosted/HPMS_FULL_HI_2025/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "entries": [
+  {
+   "state": "HI",
+   "ref": "HI 197",
+   "names": [
+    "KEALAKEHE PARKWAY"
+   ],
+   "box": [
+    19.6693,
+    -156.0165,
+    19.6738,
+    -156.0099
+   ],
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 197 line lies on KEALAKEHE PARKWAY (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "HI",
+   "ref": "HI 1970",
+   "names": [
+    "SILVA STREET"
+   ],
+   "box": [
+    19.7207,
+    -155.0566,
+    19.7295,
+    -155.0523
+   ],
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 1970 line lies on SILVA STREET (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "HI",
+   "ref": "HI 250",
+   "names": [
+    "HAWI ROAD"
+   ],
+   "box": [
+    20.2085,
+    -155.8331,
+    20.24,
+    -155.8282
+   ],
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 250 line lies on HAWI ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "HI",
+   "ref": "HI 580",
+   "names": [
+    "KUAMO'O ROAD"
+   ],
+   "box": [
+    22.06,
+    -159.4197,
+    22.0739,
+    -159.3956
+   ],
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 580 line lies on KUAMO'O ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "HI",
+   "ref": "HI 7601",
+   "names": [
+    "WAIALAE AVENUE"
+   ],
+   "box": [
+    21.2886,
+    -157.8186,
+    21.2928,
+    -157.8131
+   ],
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 7601 line lies on WAIALAE AVENUE (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "HI",
+   "ref": "HI 8940",
+   "names": [
+    "FRANKLIN DELANO ROOSEVELT AVENUE"
+   ],
+   "box": [
+    21.3229,
+    -158.0694,
+    21.3301,
+    -158.0558
+   ],
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 8940 line lies on FRANKLIN DELANO ROOSEVELT AVENUE (no ref on the map) for 80%+ of 2 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "HI",
+   "ref": "HI 8945",
+   "names": [
+    "ENTERPRISE STREET"
+   ],
+   "box": [
+    21.3124,
+    -158.0718,
+    21.3267,
+    -158.0639
+   ],
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 8945 line lies on ENTERPRISE STREET (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "HI",
+   "ref": "HI 8955",
+   "names": [
+    "CORAL SEA STREET"
+   ],
+   "box": [
+    21.2983,
+    -158.0715,
+    21.3311,
+    -158.0529
+   ],
+   "source": "FHWA HPMS 2025 full extent, HI (public domain; the state DOT's submission): the DOT's HI 8955 line lies on CORAL SEA STREET (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  }
+ ]
+}

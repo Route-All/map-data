@@ -3,20 +3,6 @@
  "entries": [
   {
    "state": "KY",
-   "ref": "KY 2265",
-   "names": [
-    "ROUTT ROAD"
-   ],
-   "box": [
-    38.187,
-    -85.4859,
-    38.193,
-    -85.4811
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2265 line lies on ROUTT ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
    "ref": "KY 2294",
    "names": [
     "WEST FRENCH AVENUE"
@@ -27,7 +13,8 @@
     36.9904,
     -84.5988
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2294 line lies on WEST FRENCH AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2294 line lies on WEST FRENCH AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -41,21 +28,8 @@
     37.7398,
     -84.3176
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2327 line lies on NORTH KILLARNEY LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2379",
-   "names": [
-    "PREWITT BEND ROAD"
-   ],
-   "box": [
-    36.7898,
-    -84.1744,
-    36.7954,
-    -84.1695
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2379 line lies on PREWITT BEND ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2327 line lies on NORTH KILLARNEY LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -69,7 +43,8 @@
     36.7785,
     -84.1544
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2382 line lies on BOULEVARD OF CHAMPIONS (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2382 line lies on BOULEVARD OF CHAMPIONS (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -83,7 +58,8 @@
     37.7075,
     -83.9741
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2459 line lies on CARHARTT AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2459 line lies on CARHARTT AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -97,21 +73,8 @@
     36.9539,
     -85.9631
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 252 line lies on FINNEY ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2596",
-   "names": [
-    "SHAMWELL ROAD"
-   ],
-   "box": [
-    36.8199,
-    -88.476,
-    36.8255,
-    -88.4656
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2596 line lies on SHAMWELL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 252 line lies on FINNEY ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -125,7 +88,8 @@
     36.8262,
     -88.4675
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2597 line lies on LEE BURD ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2597 line lies on LEE BURD ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -139,7 +103,8 @@
     36.8403,
     -88.4272
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2604 line lies on BONDURANT LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2604 line lies on BONDURANT LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -153,21 +118,8 @@
     36.8679,
     -88.3466
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2609 line lies on EAST 4TH STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2612",
-   "names": [
-    "GENSEAL ROAD"
-   ],
-   "box": [
-    37.1654,
-    -87.7552,
-    37.1733,
-    -87.7411
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2612 line lies on GENSEAL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2609 line lies on EAST 4TH STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -181,7 +133,8 @@
     37.1596,
     -87.7746
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2613 line lies on GENSEAL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2613 line lies on GENSEAL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -195,21 +148,8 @@
     37.1585,
     -87.7758
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2613 line lies on LONGBREAK ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2618",
-   "names": [
-    "CRIDER DULANEY ROAD"
-   ],
-   "box": [
-    37.103,
-    -87.9846,
-    37.1092,
-    -87.9805
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2618 line lies on CRIDER DULANEY ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2613 line lies on LONGBREAK ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -223,35 +163,8 @@
     37.1708,
     -87.7397
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2619 line lies on WHITE SCHOOL HOUSE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2619",
-   "names": [
-    "WHITE SCHOOL-EVANS MILL ROAD"
-   ],
-   "box": [
-    37.1668,
-    -87.7443,
-    37.1723,
-    -87.7396
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2619 line lies on WHITE SCHOOL-EVANS MILL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2620",
-   "names": [
-    "RUCKER ROAD"
-   ],
-   "box": [
-    37.153,
-    -87.7826,
-    37.1577,
-    -87.776
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2620 line lies on RUCKER ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2619 line lies on WHITE SCHOOL HOUSE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -265,7 +178,8 @@
     37.1446,
     -87.4615
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2648 line lies on WILLIAMS MINE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2648 line lies on WILLIAMS MINE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -279,35 +193,8 @@
     37.2019,
     -87.6895
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2651 line lies on BULL CREEK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2652",
-   "names": [
-    "PURDY LANE"
-   ],
-   "box": [
-    37.1837,
-    -87.7219,
-    37.1939,
-    -87.7065
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2652 line lies on PURDY LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2655",
-   "names": [
-    "DAME ROAD"
-   ],
-   "box": [
-    37.4562,
-    -87.4844,
-    37.4636,
-    -87.4735
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2655 line lies on DAME ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2651 line lies on BULL CREEK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -321,21 +208,8 @@
     37.3977,
     -87.4749
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2660 line lies on FULLER LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2662",
-   "names": [
-    "OIL WELL ROAD"
-   ],
-   "box": [
-    37.4725,
-    -87.4784,
-    37.486,
-    -87.4727
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2662 line lies on OIL WELL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2660 line lies on FULLER LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -349,7 +223,8 @@
     37.5541,
     -87.4755
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2666 line lies on SASSAFRAS GROVE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2666 line lies on SASSAFRAS GROVE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -363,7 +238,8 @@
     37.5132,
     -87.4733
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2667 line lies on FRANK BENSON ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2667 line lies on FRANK BENSON ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -377,49 +253,8 @@
     37.7639,
     -87.521
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2677 line lies on TOY ANTHOSTON ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2681",
-   "names": [
-    "C H ROBERTS ROAD"
-   ],
-   "box": [
-    37.7586,
-    -87.5422,
-    37.7777,
-    -87.5239
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2681 line lies on C H ROBERTS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2682",
-   "names": [
-    "BELLFIELD LANE"
-   ],
-   "box": [
-    37.733,
-    -87.5262,
-    37.7518,
-    -87.5185
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2682 line lies on BELLFIELD LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2691",
-   "names": [
-    "WILLOW GLEN ROAD"
-   ],
-   "box": [
-    37.2716,
-    -87.1445,
-    37.2758,
-    -87.1386
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2691 line lies on WILLOW GLEN ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2677 line lies on TOY ANTHOSTON ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -433,21 +268,8 @@
     37.2423,
     -87.3269
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2692 line lies on HENRY OATS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2693",
-   "names": [
-    "GRAHAM CYPRESS ROAD"
-   ],
-   "box": [
-    37.233,
-    -87.2765,
-    37.241,
-    -87.2647
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2693 line lies on GRAHAM CYPRESS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2692 line lies on HENRY OATS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -461,7 +283,8 @@
     37.3236,
     -87.0009
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2694 line lies on ROCKPORT PARADISE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2694 line lies on ROCKPORT PARADISE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -475,7 +298,8 @@
     37.3244,
     -87.0137
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2696 line lies on ROCKPORT LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2696 line lies on ROCKPORT LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -489,21 +313,8 @@
     37.2822,
     -87.1186
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2697 line lies on STRINGTOWN ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2712",
-   "names": [
-    "ROB ROY ROAD"
-   ],
-   "box": [
-    37.3876,
-    -86.8025,
-    37.3937,
-    -86.7976
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2712 line lies on ROB ROY ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2697 line lies on STRINGTOWN ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55: the only tie for a point main finds (held only by a heuristic: motorway/trunk within 60 m; not Google-checked)"
   },
   {
    "state": "KY",
@@ -517,7 +328,8 @@
     37.158,
     -85.9673
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2746 line lies on GRINSTEAD MILL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2746 line lies on GRINSTEAD MILL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -531,21 +343,8 @@
     38.1913,
     -85.7606
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2801 line lies on WEST SOUTHERN HEIGHTS AVENUE (no ref on the map) for 60%+ of 3 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2803",
-   "names": [
-    "ARTHUR STREET"
-   ],
-   "box": [
-    38.2124,
-    -85.7549,
-    38.2204,
-    -85.7506
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2803 line lies on ARTHUR STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2801 line lies on WEST SOUTHERN HEIGHTS AVENUE (no ref on the map) for 60%+ of 3 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -559,35 +358,8 @@
     38.2458,
     -85.5437
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2840 line lies on MAIN STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2873",
-   "names": [
-    "MOOREWOOD DRIVE"
-   ],
-   "box": [
-    37.6079,
-    -84.3175,
-    37.618,
-    -84.3131
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2873 line lies on MOOREWOOD DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2875",
-   "names": [
-    "MCCORD LANE"
-   ],
-   "box": [
-    37.7703,
-    -84.3151,
-    37.7761,
-    -84.307
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2875 line lies on MCCORD LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2840 line lies on MAIN STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -601,7 +373,8 @@
     37.8853,
     -84.3295
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2876 line lies on CARR LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2876 line lies on CARR LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -615,7 +388,8 @@
     37.804,
     -84.3211
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2879 line lies on COLONEL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2879 line lies on COLONEL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -629,7 +403,8 @@
     37.6505,
     -84.3068
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2880 line lies on MENELAUS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2880 line lies on MENELAUS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -643,7 +418,8 @@
     37.878,
     -84.3214
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2884 line lies on IGO ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2884 line lies on IGO ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -657,7 +433,8 @@
     38.4038,
     -84.5681
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2907 line lies on EAGLE SPRING ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2907 line lies on EAGLE SPRING ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -671,7 +448,8 @@
     38.3517,
     -84.565
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2910 line lies on HAYDEN LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2910 line lies on HAYDEN LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -685,21 +463,8 @@
     38.2052,
     -84.5247
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2914 line lies on EAST MAIN STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 2929",
-   "names": [
-    "YOUNG LANE"
-   ],
-   "box": [
-    38.0724,
-    -83.9626,
-    38.077,
-    -83.9548
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2929 line lies on YOUNG LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2914 line lies on EAST MAIN STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -713,7 +478,8 @@
     36.7962,
     -84.164
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2987 line lies on BLAKES FORK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 2987 line lies on BLAKES FORK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -727,49 +493,8 @@
     38.3799,
     -84.2931
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3016 line lies on SAFETY WAY (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 3040",
-   "names": [
-    "DUFF-COMBS ROAD"
-   ],
-   "box": [
-    37.7476,
-    -83.609,
-    37.7544,
-    -83.5968
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3040 line lies on DUFF-COMBS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 3047",
-   "names": [
-    "CUTUNO-HAGER ROAD"
-   ],
-   "box": [
-    37.7391,
-    -83.2086,
-    37.7448,
-    -83.2022
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3047 line lies on CUTUNO-HAGER ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 3049",
-   "names": [
-    "LONG BRANCH JOHNSON CREEK ROAD"
-   ],
-   "box": [
-    37.7413,
-    -83.2218,
-    37.7466,
-    -83.216
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3049 line lies on LONG BRANCH JOHNSON CREEK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3016 line lies on SAFETY WAY (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -783,35 +508,8 @@
     38.2721,
     -85.7805
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3064 line lies on PORTLAND AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 3069",
-   "names": [
-    "SANITA ROAD"
-   ],
-   "box": [
-    38.189,
-    -85.711,
-    38.1946,
-    -85.7041
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3069 line lies on SANITA ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 3077",
-   "names": [
-    "WEST RIVER ROAD"
-   ],
-   "box": [
-    38.2565,
-    -85.7627,
-    38.2609,
-    -85.7507
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3077 line lies on WEST RIVER ROAD (no ref on the map) for 60%+ of 6 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3064 line lies on PORTLAND AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -825,7 +523,8 @@
     38.2741,
     -85.7816
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3082 line lies on BANK STREET (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3082 line lies on BANK STREET (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -839,7 +538,8 @@
     38.1797,
     -85.8628
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3206 line lies on CANE RUN ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3206 line lies on CANE RUN ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -853,7 +553,8 @@
     38.2763,
     -85.8077
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3216 line lies on NORTH 38TH STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3216 line lies on NORTH 38TH STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -867,7 +568,8 @@
     38.2764,
     -85.8059
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3217 line lies on NORTH 37TH STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3217 line lies on NORTH 37TH STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -881,21 +583,8 @@
     38.4236,
     -82.7015
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3533 line lies on COOKSEY LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 3534",
-   "names": [
-    "JERRYS ROAD"
-   ],
-   "box": [
-    37.1456,
-    -84.1201,
-    37.1514,
-    -84.1141
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3534 line lies on JERRYS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3533 line lies on COOKSEY LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -909,21 +598,8 @@
     37.5417,
     -84.6477
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3545 line lies on VINCENT DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 3568",
-   "names": [
-    "CANTON ROAD"
-   ],
-   "box": [
-    36.7969,
-    -87.947,
-    36.8043,
-    -87.9356
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3568 line lies on CANTON ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 3545 line lies on VINCENT DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -937,7 +613,8 @@
     36.867,
     -88.6708
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6001 line lies on KNIGHT ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6001 line lies on KNIGHT ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -951,7 +628,8 @@
     36.8874,
     -88.6772
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6002 line lies on PARROTT STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6002 line lies on PARROTT STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -965,7 +643,8 @@
     37.065,
     -88.1914
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6008 line lies on HOPEWELL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6008 line lies on HOPEWELL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -979,7 +658,8 @@
     37.073,
     -88.1577
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6010 line lies on POPLAR CREEK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6010 line lies on POPLAR CREEK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -993,7 +673,8 @@
     37.0728,
     -88.1236
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6011 line lies on MARY BLUE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6011 line lies on MARY BLUE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1007,7 +688,8 @@
     37.0348,
     -87.9721
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6018 line lies on BETTYS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6018 line lies on BETTYS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1021,7 +703,8 @@
     37.0106,
     -87.9712
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6019 line lies on FRIENDSHIP ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6019 line lies on FRIENDSHIP ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1035,7 +718,8 @@
     37.0006,
     -87.9536
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6020 line lies on WYNN ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6020 line lies on WYNN ROAD (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1049,7 +733,8 @@
     37.1039,
     -88.0333
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6025 line lies on ELKHORN TAVERN ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6025 line lies on ELKHORN TAVERN ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1063,7 +748,8 @@
     37.0482,
     -88.644
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6027 line lies on ELMDALE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6027 line lies on ELMDALE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1077,7 +763,8 @@
     37.0313,
     -88.6087
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6034 line lies on SCHNEIDMAN ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6034 line lies on SCHNEIDMAN ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1091,21 +778,8 @@
     37.0273,
     -88.6084
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6035 line lies on ROSEWOOD DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6045",
-   "names": [
-    "LAMPLEY LANE"
-   ],
-   "box": [
-    36.9907,
-    -88.4352,
-    36.9957,
-    -88.4277
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6045 line lies on LAMPLEY LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6035 line lies on ROSEWOOD DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1119,7 +793,8 @@
     36.9402,
     -87.818
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6049 line lies on BUSH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6049 line lies on BUSH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1133,7 +808,8 @@
     36.9402,
     -87.8175
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6050 line lies on NICK HARRRIS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6050 line lies on NICK HARRRIS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1147,7 +823,8 @@
     36.9394,
     -87.8164
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6050 line lies on NICKYS LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6050 line lies on NICKYS LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1161,7 +838,8 @@
     36.9275,
     -87.7955
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6051 line lies on EAST ADAMS MILL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6051 line lies on EAST ADAMS MILL ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1175,21 +853,8 @@
     36.8972,
     -87.7537
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6052 line lies on KY-6052 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6053",
-   "names": [
-    "EDWARDS CEM ROAD"
-   ],
-   "box": [
-    36.8894,
-    -87.7579,
-    36.8984,
-    -87.7463
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6053 line lies on EDWARDS CEM ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6052 line lies on KY-6052 (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1203,49 +868,8 @@
     36.8861,
     -87.7304
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6054 line lies on HERNDON ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6056",
-   "names": [
-    "WRIGHT LANE"
-   ],
-   "box": [
-    36.8643,
-    -87.7134,
-    36.8697,
-    -87.7073
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6056 line lies on WRIGHT LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6057",
-   "names": [
-    "SMITH LANE"
-   ],
-   "box": [
-    36.8531,
-    -87.7148,
-    36.868,
-    -87.7008
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6057 line lies on SMITH LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6059",
-   "names": [
-    "AVERITT ROAD"
-   ],
-   "box": [
-    36.8121,
-    -87.8899,
-    36.8165,
-    -87.8844
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6059 line lies on AVERITT ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6054 line lies on HERNDON ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1259,7 +883,8 @@
     37.8155,
     -87.5499
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6107 line lies on ADAMS LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6107 line lies on ADAMS LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1273,7 +898,8 @@
     37.7615,
     -87.4137
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6110 line lies on ALVES FERRY ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6110 line lies on ALVES FERRY ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1287,7 +913,8 @@
     37.7599,
     -87.3346
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6111 line lies on CURDSVILLE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6111 line lies on CURDSVILLE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1301,7 +928,8 @@
     37.336,
     -87.4142
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6113 line lies on BETHLEHEM LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6113 line lies on BETHLEHEM LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1315,7 +943,8 @@
     37.3891,
     -86.7962
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6116 line lies on CLAY LEACH LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6116 line lies on CLAY LEACH LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1329,21 +958,8 @@
     36.7714,
     -88.642
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6130 line lies on JIMTOWN ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6141",
-   "names": [
-    "SWEENEY LANE"
-   ],
-   "box": [
-    36.9535,
-    -86.5025,
-    36.9613,
-    -86.4966
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6141 line lies on SWEENEY LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6130 line lies on JIMTOWN ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1357,21 +973,8 @@
     36.9598,
     -86.4913
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6142 line lies on ADAMSOM AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6143",
-   "names": [
-    "HENRY GOOD ROAD"
-   ],
-   "box": [
-    36.8716,
-    -86.4494,
-    36.8785,
-    -86.4441
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6143 line lies on HENRY GOOD ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6142 line lies on ADAMSOM AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1385,7 +988,8 @@
     36.9867,
     -86.3845
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6144 line lies on CUMBERLAND TRACE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6144 line lies on CUMBERLAND TRACE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1399,7 +1003,8 @@
     37.0577,
     -86.1146
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6145 line lies on WEST OAK GROVE CHURCH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6145 line lies on WEST OAK GROVE CHURCH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1413,7 +1018,8 @@
     38.1976,
     -85.6234
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6158 line lies on BARTLETT ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6158 line lies on BARTLETT ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1427,21 +1033,8 @@
     38.1401,
     -83.7275
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6217 line lies on WELLS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6219",
-   "names": [
-    "VANCE ROAD"
-   ],
-   "box": [
-    38.1531,
-    -83.6376,
-    38.1576,
-    -83.6248
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6219 line lies on VANCE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6217 line lies on WELLS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1455,7 +1048,8 @@
     38.3012,
     -83.2978
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6223 line lies on FLEMMING FORK (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6223 line lies on FLEMMING FORK (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1469,35 +1063,8 @@
     38.3335,
     -83.2013
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6225 line lies on TROUGH CAMP ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6228",
-   "names": [
-    "ADEN ROAD"
-   ],
-   "box": [
-    38.3232,
-    -83.0537,
-    38.3302,
-    -83.0288
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6228 line lies on ADEN ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6230",
-   "names": [
-    "CARTER HOLLOW-BECKWITH BRANCH ROAD"
-   ],
-   "box": [
-    38.3515,
-    -82.9088,
-    38.357,
-    -82.9021
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6230 line lies on CARTER HOLLOW-BECKWITH BRANCH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6225 line lies on TROUGH CAMP ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1511,35 +1078,8 @@
     38.3647,
     -82.8574
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6231 line lies on WILSON CREEK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6233",
-   "names": [
-    "JONES ROAD"
-   ],
-   "box": [
-    38.1564,
-    -83.6083,
-    38.1673,
-    -83.5945
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6233 line lies on JONES ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6239",
-   "names": [
-    "CRAWFORD LANE"
-   ],
-   "box": [
-    37.256,
-    -83.2513,
-    37.2609,
-    -83.2451
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6239 line lies on CRAWFORD LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6231 line lies on WILSON CREEK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1553,7 +1093,8 @@
     38.4376,
     -82.6967
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6240 line lies on SUMMITT ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6240 line lies on SUMMITT ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1567,7 +1108,8 @@
     36.8175,
     -83.3117
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6256 line lies on QUALLS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6256 line lies on QUALLS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1581,21 +1123,8 @@
     36.8237,
     -83.3169
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6258 line lies on WALTON ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6259",
-   "names": [
-    "C V B DRIVE"
-   ],
-   "box": [
-    37.14,
-    -84.1068,
-    37.1457,
-    -84.1001
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6259 line lies on C V B DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6258 line lies on WALTON ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1609,7 +1138,8 @@
     37.1473,
     -84.0936
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6260 line lies on READY MIX ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6260 line lies on READY MIX ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1623,21 +1153,8 @@
     37.119,
     -84.0203
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6264 line lies on PAYNE TRAIL (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6269",
-   "names": [
-    "DAYS ROAD"
-   ],
-   "box": [
-    37.1039,
-    -83.9561,
-    37.1086,
-    -83.9483
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6269 line lies on DAYS ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6264 line lies on PAYNE TRAIL (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1651,7 +1168,8 @@
     37.1938,
     -83.4165
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6276 line lies on SUGAR CAMP BRANCH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6276 line lies on SUGAR CAMP BRANCH ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1665,7 +1183,8 @@
     37.2077,
     -83.3976
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6279 line lies on BIG VALLEY ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6279 line lies on BIG VALLEY ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1679,7 +1198,8 @@
     38.1224,
     -85.7445
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6294 line lies on CHERI WAY (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6294 line lies on CHERI WAY (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1693,7 +1213,8 @@
     38.1181,
     -85.7459
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6295 line lies on NEIGHBORHOOD PLACE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6295 line lies on NEIGHBORHOOD PLACE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1707,7 +1228,8 @@
     38.1097,
     -85.6731
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6298 line lies on COOPER CHURCH DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6298 line lies on COOPER CHURCH DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1721,7 +1243,8 @@
     38.1055,
     -85.6717
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6299 line lies on COMMERCE CROSSINGS DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6299 line lies on COMMERCE CROSSINGS DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1735,7 +1258,8 @@
     38.1923,
     -85.6574
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6301 line lies on SHEPHERDSVILLE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6301 line lies on SHEPHERDSVILLE ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1749,7 +1273,8 @@
     38.096,
     -85.6664
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6305 line lies on FAITHFUL WAY (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6305 line lies on FAITHFUL WAY (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1763,21 +1288,8 @@
     38.0581,
     -85.6738
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6314 line lies on APPROACH ROAD 4 (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6318",
-   "names": [
-    "ARROW CREEK ROAD"
-   ],
-   "box": [
-    37.9726,
-    -85.6979,
-    37.9802,
-    -85.6913
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6318 line lies on ARROW CREEK ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6314 line lies on APPROACH ROAD 4 (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1791,21 +1303,8 @@
     38.1593,
     -85.7124
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6319 line lies on SIGNATURE DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 6323",
-   "names": [
-    "SMITH LANE"
-   ],
-   "box": [
-    38.1294,
-    -85.6024,
-    38.1386,
-    -85.5927
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6323 line lies on SMITH LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6319 line lies on SIGNATURE DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1819,7 +1318,8 @@
     38.1301,
     -85.6117
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6324 line lies on ASPEN GLEN DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6324 line lies on ASPEN GLEN DRIVE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1833,7 +1333,8 @@
     38.1472,
     -85.5412
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6328 line lies on KENDRICK LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 6328 line lies on KENDRICK LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1847,7 +1348,8 @@
     38.5264,
     -82.6846
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 93 line lies on OAKLEY C COLLINS MEMORIAL BRIDGE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 93 line lies on OAKLEY C COLLINS MEMORIAL BRIDGE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "KY",
@@ -1861,21 +1363,7 @@
     37.033,
     -88.6834
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 970 line lies on LUTES ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "KY",
-   "ref": "KY 974",
-   "names": [
-    "WHITE CONKWRIGHT ROAD"
-   ],
-   "box": [
-    37.896,
-    -84.1094,
-    37.9316,
-    -84.0853
-   ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 974 line lies on WHITE CONKWRIGHT ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's KY 970 line lies on LUTES ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
   },
   {
    "state": "KY",
@@ -1889,7 +1377,8 @@
     36.8559,
     -87.5504
    ],
-   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's US 68B line lies on NEW INDUSTRY LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "KYTC All Roads in Kentucky (LRS centerline): the DOT's US 68B line lies on NEW INDUSTRY LANE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   }
  ]
 }

@@ -1,0 +1,19 @@
+{
+ "about": "GA: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://geo.dot.gov/server/rest/services/Hosted/HPMS_FULL_GA_2025/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "entries": [
+  {
+   "state": "GA",
+   "ref": "GA 992",
+   "names": [
+    "MARS HILL ROAD"
+   ],
+   "box": [
+    33.8788,
+    -83.4632,
+    33.8984,
+    -83.4521
+   ],
+   "source": "FHWA HPMS 2025 full extent, GA (public domain; the state DOT's submission): the DOT's GA 992 line lies on MARS HILL ROAD (no ref on the map) for 80%+ of 3 way(s) within 30 m, running along it"
+  }
+ ]
+}

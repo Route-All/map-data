@@ -1,0 +1,33 @@
+{
+ "about": "NH: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://geo.dot.gov/server/rest/services/Hosted/HPMS_FULL_NH_2025/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "entries": [
+  {
+   "state": "NH",
+   "ref": "NH 112",
+   "names": [
+    "STATE ROUTE 112"
+   ],
+   "box": [
+    44.1144,
+    -71.978,
+    44.1549,
+    -71.9116
+   ],
+   "source": "FHWA HPMS 2025 full extent, NH (public domain; the state DOT's submission): the DOT's NH 112 line lies on STATE ROUTE 112 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "NH",
+   "ref": "NH 112",
+   "names": [
+    "WILD AMMONOOSUC ROAD"
+   ],
+   "box": [
+    44.1144,
+    -71.978,
+    44.1549,
+    -71.9116
+   ],
+   "source": "FHWA HPMS 2025 full extent, NH (public domain; the state DOT's submission): the DOT's NH 112 line lies on WILD AMMONOOSUC ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  }
+ ]
+}

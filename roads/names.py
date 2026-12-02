@@ -196,6 +196,7 @@ if INGEST and os.path.exists(INGEST):
 names = defaultdict(lambda: defaultdict(set))
 unsigned = defaultdict(set)
 aliases = defaultdict(lambda: defaultdict(set))  # printed ref -> map ref -> cells
+hidden = defaultdict(lambda: defaultdict(set))  # the names-dot aliases marked hidden: a state number the DOT keeps unsigned under a US / Interstate ref
 GRID = 100  # cells per degree (~1.1 km): a name means a route only next to pavement that carries both (two "Main Street"s a town apart differ)
 def cells_of(coords):
     out = set()
@@ -305,7 +306,7 @@ for t, coords in ways.values():
             add_name(n, r, cells)
     # Only beside a current ref: a way with an old_ref and no ref is the old alignment, no longer that route; one with only a fut_ref is not
     # built yet. unsigned_ref's names are read below, as before.
-    olds = other_refs(t, ('old_ref',))
+    olds = other_refs(t, ('old_ref',)); unsigned_here = set(other_refs(t, ('unsigned_ref',)))
     for x in other_refs(t) if rs else ():
         if any(same_ref(x, r) for r in rs):
             continue
@@ -317,6 +318,10 @@ for t, coords in ways.values():
                 add_name(n, x, xc)
         for r in on:
             add_alias(x, r, xc)
+            # OSM's own tag for a number kept off the signs on this pavement (unsigned_ref "SR 5" on US 1) is a hidden number too; a former
+            # number (old_ref) never is: it could send a permit onto a retired route (coordinator, 2026-12-01).
+            if x in unsigned_here:
+                hidden[canon(x)][canon(r)] |= xc
     for u in (t.get('unsigned_ref') or '').split(';') + other_refs(t, tuple(STATE_DOT_REF)) + ([] if rs else retired(olds, cells)):
         u = u.strip()
         if re.fullmatch(r'\d+[A-Z]?', u):
@@ -374,6 +379,7 @@ for t, members in relations:
     xs = [x for x in (relation_ref(x, net) for x in other_refs(t, business=biz)) if x and not any(same_ref(x, r) for r in rs)] if rs else []
     unsigned_xs = {relation_ref(x, net) for x in other_refs(t, UNSIGNED_KEYS, business=biz)}
     olds = {relation_ref(x, net) for x in other_refs(t, ('old_ref',))}
+    unsigned_rel = {relation_ref(x, net) for x in other_refs(t, ('unsigned_ref',), business=biz)}
     for x in xs:
         for wt, coords in member_ways:
             on, xc = (old_targets(x, rs), off_old(x, cells_of(coords))) if x in olds else (rs, cells_of(coords))
@@ -384,6 +390,8 @@ for t, members in relations:
                     add_name(n, x, xc)
             for r in on:
                 add_alias(x, r, xc)
+                if x in unsigned_rel:
+                    hidden[canon(x)][canon(r)] |= xc
     for ref in rs:
         # The member ways' names carry the relation's ref even when a way's own ref differs (a concurrency, a ref left off the way).
         for wt, coords in member_ways:
@@ -462,6 +470,10 @@ for e in EXTRA:
                     # Generated, so through the shape guard OSM's own aliases pass (Fable review). Not off_old: the DOT line was matched onto
                     # these very ways, and the printed number's own pavement is usually the next way along.
                     add_alias(e['ref'], r, cells)
+                    # FDOT's SR 5 on US 1, ALDOT's SR 2 on US 72 (road-names audit phase 2: HPMS-confirmed, `hidden`): the router reads
+                    # these apart from the number's own signed pieces, and only these (Fable review 2026-12-01).
+                    if e.get('hidden'):
+                        hidden[canon(e['ref'])][canon(r)] |= cells
                     for nm in names_of(t):
                         add_name(nm, e['ref'], cells)
                     continue
@@ -576,6 +588,7 @@ out = {
     'frontage': {k: {n: enc(c) for n, c in sorted(v.items())} for k, v in sorted(frontage.items())},
     'unsigned': {k: sorted(v) for k, v in sorted(unsigned.items())},
     'aliases': {k: {r: enc(c) for r, c in sorted(v.items())} for k, v in sorted(aliases.items())},
+    'hidden': {k: {r: enc(c) for r, c in sorted(v.items())} for k, v in sorted(hidden.items())},
 }
 body = json.dumps(out, separators=(',', ':'), ensure_ascii=False).encode()
 if OUT:

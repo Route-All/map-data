@@ -1,0 +1,145 @@
+{
+ "about": "ME: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://geo.dot.gov/server/rest/services/Hosted/HPMS_FULL_ME_2025/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "entries": [
+  {
+   "state": "ME",
+   "ref": "ME 108",
+   "names": [
+    "CHURCH STREET"
+   ],
+   "box": [
+    44.3822,
+    -70.2585,
+    44.3897,
+    -70.2471
+   ],
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 108 line lies on CHURCH STREET (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "ME",
+   "ref": "ME 117",
+   "names": [
+    "HARRISON ROAD"
+   ],
+   "box": [
+    44.0524,
+    -70.7051,
+    44.1135,
+    -70.6873
+   ],
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 117 line lies on HARRISON ROAD (no ref on the map) for 80%+ of 5 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "ME",
+   "ref": "ME 117",
+   "names": [
+    "HARRISON ROAD"
+   ],
+   "box": [
+    44.1583,
+    -70.5843,
+    44.2151,
+    -70.5737
+   ],
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 117 line lies on HARRISON ROAD (no ref on the map) for 80%+ of 5 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "ME",
+   "ref": "ME 117",
+   "names": [
+    "STATE ROUTE 117"
+   ],
+   "box": [
+    44.0704,
+    -70.7031,
+    44.1135,
+    -70.6873
+   ],
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 117 line lies on STATE ROUTE 117 (no ref on the map) for 80%+ of 11 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "ME",
+   "ref": "ME 131",
+   "names": [
+    "PORT CLYDE ROAD"
+   ],
+   "box": [
+    43.9243,
+    -69.2607,
+    43.9308,
+    -69.2536
+   ],
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 131 line lies on PORT CLYDE ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "ME",
+   "ref": "ME 43",
+   "names": [
+    "PARK ST"
+   ],
+   "box": [
+    44.7988,
+    -69.8742,
+    44.8162,
+    -69.8563
+   ],
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 43 line lies on PARK ST (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "ME",
+   "ref": "ME 43",
+   "names": [
+    "UPPER PARK STREET"
+   ],
+   "box": [
+    44.7988,
+    -69.8742,
+    44.8162,
+    -69.8563
+   ],
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 43 line lies on UPPER PARK STREET (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "ME",
+   "ref": "ME 43",
+   "names": [
+    "WESTON AVENUE"
+   ],
+   "box": [
+    44.7957,
+    -69.8818,
+    44.8019,
+    -69.8772
+   ],
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 43 line lies on WESTON AVENUE (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "ME",
+   "ref": "ME 9",
+   "names": [
+    "EAST GRAND AVENUE"
+   ],
+   "box": [
+    43.519,
+    -70.3721,
+    43.538,
+    -70.3526
+   ],
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 9 line lies on EAST GRAND AVENUE (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "ME",
+   "ref": "ME 9",
+   "names": [
+    "STATE ROUTE 9"
+   ],
+   "box": [
+    43.519,
+    -70.3721,
+    43.538,
+    -70.3526
+   ],
+   "source": "FHWA HPMS 2025 full extent, ME (public domain; the state DOT's submission): the DOT's ME 9 line lies on STATE ROUTE 9 (no ref on the map) for 80%+ of 7 way(s) within 30 m, running along it"
+  }
+ ]
+}

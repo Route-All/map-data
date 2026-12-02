@@ -1,5 +1,5 @@
 {
- "about": "MA: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://gis.massdot.state.ma.us/arcgis/rest/services/Roads/RoadInventory/MapServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "about": "MA: DOT-matched ties from the road-names audit. Regenerate: road-names-audit/to_map_data.py; restored 11-30 entries kept with their source.",
  "entries": [
   {
    "state": "MA",
@@ -13,7 +13,8 @@
     42.0899,
     -72.6124
    ],
-   "source": "MassDOT Road Inventory (live, current year): the DOT's MA 159 line lies on MAIN STREET (no ref on the map) for 60%+ of 4 way(s) within 30 m"
+   "source": "MassDOT Road Inventory (live, current year): the DOT's MA 159 line lies on MAIN STREET (no ref on the map) for 60%+ of 4 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "MA",
@@ -27,7 +28,8 @@
     42.5885,
     -71.8027
    ],
-   "source": "MassDOT Road Inventory (live, current year): the DOT's MA 31 line lies on MAIN STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "MassDOT Road Inventory (live, current year): the DOT's MA 31 line lies on MAIN STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "MA",
@@ -41,21 +43,8 @@
     42.3871,
     -71.0732
    ],
-   "source": "MassDOT Road Inventory (live, current year): the DOT's MA 38 line lies on MAFFA WAY (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "MA",
-   "ref": "MA 79",
-   "names": [
-    "RHODE ISLAND ROAD"
-   ],
-   "box": [
-    41.878,
-    -70.9293,
-    41.8827,
-    -70.9215
-   ],
-   "source": "MassDOT Road Inventory (live, current year): the DOT's MA 79 line lies on RHODE ISLAND ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "MassDOT Road Inventory (live, current year): the DOT's MA 38 line lies on MAFFA WAY (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   }
  ]
 }

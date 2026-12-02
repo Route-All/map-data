@@ -1,5 +1,5 @@
 {
- "about": "UT: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://services1.arcgis.com/99lidPhWCzftIe9K/ArcGIS/rest/services/UtahRoads/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "about": "UT: DOT-matched ties from the road-names audit. Regenerate: road-names-audit/to_map_data.py; restored 11-30 entries kept with their source.",
  "entries": [
   {
    "state": "UT",
@@ -13,7 +13,8 @@
     40.6246,
     -112.357
    ],
-   "source": "Utah Roads (SGID statewide roads): the DOT's UT 179 line lies on map ref SR 138 for 60%+ of 5 way(s) within 30 m"
+   "source": "Utah Roads (SGID statewide roads): the DOT's UT 179 line lies on map ref SR 138 for 60%+ of 5 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "UT",
@@ -27,7 +28,8 @@
     40.8151,
     -111.3989
    ],
-   "source": "Utah Roads (SGID statewide roads): the DOT's UT 32 line lies on EAST WANSHIP ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "Utah Roads (SGID statewide roads): the DOT's UT 32 line lies on EAST WANSHIP ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   }
  ]
 }

@@ -1,0 +1,47 @@
+{
+ "about": "WI: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://geo.dot.gov/server/rest/services/Hosted/HPMS_FULL_WI_2025/FeatureServer/0. Regenerate: road-names-audit/to_map_data.py.",
+ "entries": [
+  {
+   "state": "WI",
+   "ref": "WI 158",
+   "names": [
+    "52ND STREET"
+   ],
+   "box": [
+    42.5861,
+    -87.8237,
+    42.5901,
+    -87.8172
+   ],
+   "source": "FHWA HPMS 2025 full extent, WI (public domain; the state DOT's submission): the DOT's WI 158 line lies on 52ND STREET (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "WI",
+   "ref": "WI 96",
+   "names": [
+    "LARK ROAD"
+   ],
+   "box": [
+    44.3115,
+    -88.0115,
+    44.3159,
+    -87.96
+   ],
+   "source": "FHWA HPMS 2025 full extent, WI (public domain; the state DOT's submission): the DOT's WI 96 line lies on LARK ROAD (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  },
+  {
+   "state": "WI",
+   "ref": "WI 96",
+   "names": [
+    "STATE HIGHWAY 96"
+   ],
+   "box": [
+    44.3115,
+    -88.0115,
+    44.3159,
+    -87.96
+   ],
+   "source": "FHWA HPMS 2025 full extent, WI (public domain; the state DOT's submission): the DOT's WI 96 line lies on STATE HIGHWAY 96 (no ref on the map) for 80%+ of 1 way(s) within 30 m, running along it"
+  }
+ ]
+}

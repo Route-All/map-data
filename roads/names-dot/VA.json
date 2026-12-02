@@ -1,5 +1,5 @@
 {
- "about": "VA: DOT-matched ties from the road-names audit (2026-11-30). Layer: https://vginmaps.vdem.virginia.gov/arcgis/rest/services/VA_Base_Layers/VBMP_RCL/FeatureServer/5. Regenerate: road-names-audit/to_map_data.py.",
+ "about": "VA: DOT-matched ties from the road-names audit. Regenerate: road-names-audit/to_map_data.py; restored 11-30 entries kept with their source.",
  "entries": [
   {
    "state": "VA",
@@ -13,7 +13,8 @@
     38.2999,
     -77.4525
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's US 17 BUS line lies on CAROLINE STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's US 17 BUS line lies on CAROLINE STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "VA",
@@ -27,7 +28,8 @@
     38.2976,
     -77.4525
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's US 17 BUS line lies on DIXON STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's US 17 BUS line lies on DIXON STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "VA",
@@ -41,7 +43,8 @@
     39.1844,
     -78.1659
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's US 50 line lies on SOUTH BRADDOCK STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's US 50 line lies on SOUTH BRADDOCK STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "VA",
@@ -55,7 +58,8 @@
     39.1968,
     -78.1637
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's US 522 line lies on FAIRMONT AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's US 522 line lies on FAIRMONT AVENUE (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "VA",
@@ -69,7 +73,8 @@
     36.9953,
     -80.7898
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 100 ALT line lies on WYSOR ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 100 ALT line lies on WYSOR ROAD (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "VA",
@@ -83,7 +88,8 @@
     38.1513,
     -79.0724
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 252 line lies on SOUTH LEWIS STREET (no ref on the map) for 60%+ of 2 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 252 line lies on SOUTH LEWIS STREET (no ref on the map) for 60%+ of 2 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   },
   {
    "state": "VA",
@@ -97,21 +103,8 @@
     37.2767,
     -76.7169
    ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 321 line lies on BROOKS STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m"
-  },
-  {
-   "state": "VA",
-   "ref": "VA 321",
-   "names": [
-    "UKROP WAY"
-   ],
-   "box": [
-    37.2733,
-    -76.7203,
-    37.278,
-    -76.7147
-   ],
-   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 321 line lies on UKROP WAY (no ref on the map) for 60%+ of 1 way(s) within 30 m"
+   "source": "Virginia Road Centerlines (RCL), VBMP: the DOT's VA 321 line lies on BROOKS STREET (no ref on the map) for 60%+ of 1 way(s) within 30 m",
+   "restored": "11-30 entry kept on review of #55 (no concrete defect under the reviewed rules)"
   }
  ]
 }
