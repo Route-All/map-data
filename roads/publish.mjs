@@ -8,7 +8,8 @@
 //   CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… node publish.mjs   Cloudflare's REST API, paced
 //   WRANGLER=1 node publish.mjs                                         the same through wrangler's login
 //
-// The bucket is PUBLIC (tiles.routeall.app): upload nothing but tiles and build metadata.
+// The bucket is PUBLIC (tiles.routeall.app): upload nothing but tiles, build metadata and the
+// place photos under photos/ (photos.mjs upload; licensed for reuse, EXIF stripped).
 //
 // Through the S3 API, inside the dataset's lock (store.mjs, one writer at a time):
 // - Only changed tiles are uploaded. A tile whose MD5 matches the live build's copy is copied

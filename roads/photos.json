@@ -1,0 +1,46 @@
+[
+ {
+  "place": "11687497157",
+  "lat": 37.75489,
+  "lon": -121.14143,
+  "cat": "truck_stop",
+  "name": "Love's Travel Stop",
+  "key": "photos/11687497157/bf07f622",
+  "credit": "TaurusEmerald, CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/w/index.php?curid=91617668",
+  "added": "2026-11-11"
+ },
+ {
+  "place": "125111198",
+  "lat": 34.4081,
+  "lon": -117.39864,
+  "cat": "truck_stop",
+  "name": "Pilot Travel Center",
+  "key": "photos/125111198/054b3440",
+  "credit": "nthp_gis on Mapillary, CC BY-SA 4.0",
+  "source": "https://www.mapillary.com/app/?pKey=1346849455186053",
+  "added": "2026-11-11"
+ },
+ {
+  "place": "12101463257",
+  "lat": 35.61512,
+  "lon": -119.65871,
+  "cat": "truck_stop",
+  "name": "Pilot Travel Center",
+  "key": "photos/12101463257/9af7bd51",
+  "credit": "KartaView contributors, CC BY-SA 4.0",
+  "source": "https://kartaview.org/details/1355988/165",
+  "added": "2026-11-11"
+ },
+ {
+  "place": "311717255",
+  "lat": 37.38759,
+  "lon": -120.73766,
+  "cat": "truck_stop",
+  "name": "TA Livingston #0170",
+  "key": "photos/311717255/e89c8074",
+  "credit": "loprz on Mapillary, CC BY-SA 4.0",
+  "source": "https://www.mapillary.com/app/?pKey=522132455521938",
+  "added": "2026-11-11"
+ }
+]
