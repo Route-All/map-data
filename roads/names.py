@@ -365,7 +365,7 @@ for t, coords in ways.values():
     if '(bypass)' not in tiger.lower():
         continue
     nums = {m.group(1).upper() for m in (TIGER_BYPASS.fullmatch(p.strip()) for p in tiger.split(':')) if m}
-    for r in refs_of(t):
+    for r in own_refs(t):
         if number(r) in nums and rank(r) >= 2:
             add_alias(f'{canon(r)} Bypass', r, cells_of(coords))
 
@@ -467,7 +467,7 @@ for e in EXTRA:
             continue
         cells = cells_of(inside)
         for on in e.get('on', ()):
-            for r in refs_of(t):
+            for r in own_refs(t):
                 if norm(r) != norm(on) or t.get('highway') != e.get('highway', t.get('highway')):
                     continue
                 if 'name' in e:  # a printed NAME for that pavement, not a number
@@ -491,7 +491,7 @@ for e in EXTRA:
         # A DOT name tie is for the unnumbered ways of that name only: a way of that name carrying a number is that number's (Fable review:
         # LA 3275's "Sterlington Road" is also two US 165 ways)...
         # ...nor a way any of whose names says frontage or service road ("Big John Road", name_1 "Frontage Road", beside US 90's motorway).
-        if e.get('dot') and (refs_of(t) or any(FRONTAGE_WORDS.search(t.get(k) or '') for k in NAME_KEYS)):
+        if e.get('dot') and (own_refs(t) or any(FRONTAGE_WORDS.search(t.get(k) or '') for k in NAME_KEYS)):
             continue
         for nm in e.get('names', ()):
             if nm in mine:
