@@ -50,7 +50,7 @@ const may = (w, i, j) => (j > i ? w.dir >= 0 : w.dir <= 0);
 /**
  * ways: [{ id, hw, dir, coords: [[lon,lat],...], routes: Set<string> }] (drivable classes only). Per route, a sink is where a
  * vehicle on the route arrives and cannot drive on along it except straight back; a source the reverse. A sink whose
- * shortest drivable path (one-way respected, no U-turn) to a nearby source runs over ways WITHOUT the number for at least
+ * shortest drivable path (one-way respected) to a nearby source runs over ways WITHOUT the number for at least
  * MIN_GAP_M is a gap: { route, from, to, straightM, pathM, unnumberedM, ways: [{ id, hw, routes }] }.
  */
 export function findGaps(ways) {
@@ -97,7 +97,7 @@ export function findGaps(ways) {
       if (seen.has(k)) return;
       seen.add(k); edges(k);
       const ins = insAt.get(k), outs = outsAt.get(k);
-      const back = (a, b) => a.w === b.w && a.n === b.n;
+      const back = (a, b) => a.to === b.to; // straight back to where it came from, on whichever piece (spans overlap)
       for (const a of ins) if (!outs.some((b) => !back(a, b)) && !branch(k, true)) { sinks.push({ p, k, deg: a.deg, hw: ways[a.w].hw }); break; }
       for (const b of outs) if (!ins.some((a) => !back(a, b)) && !branch(k, false)) { sources.push({ p, k, deg: b.deg }); break; }
     });
@@ -112,7 +112,9 @@ export function findGaps(ways) {
         if (!best || pathM < best.pathM) best = { o, d, steps, pathM };
       }
       if (!best) continue;
-      const off = best.steps.filter((x) => !ways[x.way].routes.has(route));
+      // A step is numbered when any piece over that segment carries the route (a span may carry it where the whole way does not).
+      const numbered = (x) => (at.get(key(x.p)) ?? []).some(([w, i]) => ways[w].routes.has(route) && [i - 1, i + 1].some((j) => ways[w].coords[j] && key(ways[w].coords[j]) === x.k));
+      const off = best.steps.filter((x) => !numbered(x));
       const unnumberedM = off.reduce((t, x) => t + x.m, 0);
       if (unnumberedM < MIN_GAP_M) continue;
       gaps.push({ route, hw: s.hw, from: s.p, to: best.o.p, straightM: Math.round(best.d), pathM: Math.round(best.pathM), unnumberedM: Math.round(unnumberedM),
@@ -181,7 +183,8 @@ export async function liveWays(st, [west, south, east, north], cache) {
       for (const w of grp.ways) {
         const tags = dec.tags(w.id);
         if (!CLASSES.has(tags.highway)) continue;
-        const id = `${w.id}@${key(w.coords[0])}`; // a way cut at a tile edge is one piece per tile
+        // Tiles hold whole ways; a same-id row with other geometry is an ingest span (a number on part of the way): its own piece.
+        const id = `${w.id}@${key(w.coords[0])}@${key(w.coords.at(-1))}@${w.coords.length}`;
         const e = byId.get(id) ?? byId.set(id, { id: w.id, hw: tags.highway, dir: dirOf(tags), coords: w.coords, refs: new Set(), routesTag: tags.routes }).get(id);
         if (grp.ref) e.refs.add(grp.ref);
       }

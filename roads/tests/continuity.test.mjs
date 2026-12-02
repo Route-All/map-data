@@ -57,3 +57,11 @@ test('continuity: the DOT line along the gap confirms it; a gap on a lesser road
   assert.equal(gaps[0].dot, 0);
   assert.ok(!confirmed({ ...gaps[0], dot: 1, hw: 'motorway', ways: [{ hw: 'secondary' }, { hw: 'secondary' }] }));
 });
+
+// Fable review of #62: an ingest span (the way's number on part of it, same way id) must neither hide a mid-way hole nor
+// make the hole's ends look like the route goes on.
+test('continuity: a way numbered by spans at both ends but not in the middle has a gap in the middle', () => {
+  const full = (y0, y1, routes) => way('w', 'trunk', routes, [[0, y0], [0, 700], [0, 1200], [0, y1]].filter(([, y]) => y >= y0 && y <= y1), 0);
+  const gaps = findGaps([full(0, 2000, []), full(0, 700, ['US 59']), full(1200, 2000, ['US 59'])]);
+  assert.ok(gaps.some((g) => g.route === 'US 59' && g.unnumberedM === 500), JSON.stringify(gaps.map((g) => [g.route, g.unnumberedM])));
+});
