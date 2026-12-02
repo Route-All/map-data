@@ -37,7 +37,8 @@ for state in $([ -n "${FINISH_ONLY:-}" ] || echo $STATES); do
   echo "== $state"
   # A stalled transfer (under 100 KB/s for a minute) is abandoned and retried rather than
   # left to hang the job until GitHub kills it hours later.
-  [ -n "${KEEP_PBF:-}" ] && [ -s "$pbf" ] || curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 \
+  # Geofabrik refuses some runners outright (curl 7 in under a second, 2026-12-02 shard 6): keep trying for up to 15 min, as ingest's fetch-state.sh.
+  [ -n "${KEEP_PBF:-}" ] && [ -s "$pbf" ] || curl -fsSL --retry 30 --retry-delay 30 --retry-max-time 900 --retry-all-errors --connect-timeout 30 \
     --speed-limit 100000 --speed-time 60 -A "RouteAll roads build" -o "$pbf" \
     "https://download.geofabrik.de/north-america/us/$state/$state-latest.osm.pbf"
   echo "$state $(osmium fileinfo -g header.option.osmosis_replication_timestamp "$pbf")" >> "$WORK/sources.txt"
