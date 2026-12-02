@@ -32,7 +32,7 @@ def main():
             for w in g['ways']:
                 wid = int(w['id'])
                 # Never a second SR number: the map already gives some of these another one through the ingest (Fable review 12-02).
-                if any(re.match(r'SR\s*\d', r) for r in w.get('refs', [])):
+                if any(re.match(r'(SR|NC|VA)\s*\d{3,}', r) for r in w.get('refs', [])):
                     continue
                 if w['hw'].endswith('_link') or wid in taken or cf.share(grid, g['route'], w['coords']) < cf.SHARE:
                     continue
