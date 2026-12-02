@@ -329,7 +329,7 @@ for t, coords in ways.values():
             # number (old_ref) never is: it could send a permit onto a retired route (coordinator, 2026-12-01).
             if x in unsigned_here:
                 hidden[canon(x)][canon(r)] |= xc
-    for u in (t.get('unsigned_ref') or '').split(';') + other_refs(t, tuple(STATE_DOT_REF)) + ([] if rs else retired(olds, cells)):
+    for u in (t.get('unsigned_ref') or '').split(';') + other_refs(t, tuple(STATE_DOT_REF)) + ([] if osm else retired(olds, cells)):
         u = u.strip()
         if re.fullmatch(r'\d+[A-Z]?', u):
             u = f'SR {u}'  # state-maintained numbers kept off the signs (PA quadrant routes, NC secondary roads) print as "SR 1002"
@@ -347,7 +347,7 @@ for t, coords in ways.values():
 COUNTY_NAME = re.compile(r'(?:COUNTY|CO\.?|CNTY) (?:ROAD|RD|HIGHWAY|HWY|ROUTE|RTE) (\d+[A-Z]?)')
 for t, coords in ways.values():
     nm = (t.get('name') or '').strip().upper()
-    if refs_of(t) or not nm or COUNTY_NAME.fullmatch(nm):
+    if own_refs(t) or not nm or COUNTY_NAME.fullmatch(nm):
         continue
     for k in ('alt_name', 'name_1', 'name_2'):
         for n in (t.get(k) or '').split(';'):
