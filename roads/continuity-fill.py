@@ -116,6 +116,8 @@ def main():
                 # The tiles already number it with a variant of this number (I 5S on the Colorado St Fwy Ext, Fable review 12-02).
                 if any(g['route'].split()[1] in re.findall(r'\d+', r) for r in w.get('refs', [])):
                     continue
+                if rank(w['hw']) >= 4:  # tertiary and below: city service roads (NY 25 on Queens Blvd's, Fable review 12-02); Google could not confirm any
+                    continue
                 if w['hw'].endswith('_link'):  # ramps: where the Google check found the wrong fills (interchanges); OSM leaves ramps unnumbered
                     continue
                 # Plain numbers only: a lettered route (US 13A, I 35E) is written differently from state to state (US 13 Alt).
