@@ -200,3 +200,16 @@ test('ways-extra: US 59 on the unnumbered I-69 detour links at Nacogdoches (TxDO
   // Southbound: 1266780272, trunk, no ref (TxDOT US0059-RG).
   assert.ok(at(1266780272, { highway: 'trunk', oneway: 'yes' }, [[-94.67904, 31.5818], [-94.67555, 31.57769]]).v1.startsWith('1266780272\tUS 59\t'));
 });
+
+test('ways-extra: NC 74 beside I 74 on the Winston-Salem Northern Beltway (NCDOT permits print NC-74, app trip 540022f2)', () => {
+  const at = (id, tags, coordinates) => toLine({ type: 'Feature', geometry: { type: 'LineString', coordinates }, properties: { '@id': id, ...tags } });
+  // OSM 760686457: the eastbound beltway from US-52, motorway, ref I 74 only.
+  const eb = [[-80.31015, 36.21828], [-80.29878, 36.20519]];
+  assert.ok(at(760686457, { highway: 'motorway', oneway: 'yes', ref: 'I 74' }, eb).v1.startsWith('760686457\tI 74;NC 74\t'));
+  // ...and the westbound way into the I-40 interchange end of the stretch.
+  assert.ok(at(613594978, { highway: 'motorway', oneway: 'yes', ref: 'I 74' }, [[-80.13683, 36.07538], [-80.13611, 36.08212]]).v1.startsWith('613594978\tI 74;NC 74\t'));
+  // Inert once OSM changes the ref, on another class, or outside the box.
+  assert.ok(at(760686457, { highway: 'motorway', ref: 'I 74;US 52' }, eb).v1.startsWith('760686457\tI 74;US 52\t'));
+  assert.ok(!(at(760686457, { highway: 'motorway_link', ref: 'I 74' }, eb).v1 ?? '').includes('NC 74'));
+  assert.ok(!(at(760686457, { highway: 'motorway', ref: 'I 74' }, [[-80.31015, 36.21828], [-80.40, 36.25]]).v1 ?? '').includes('NC 74'));
+});
