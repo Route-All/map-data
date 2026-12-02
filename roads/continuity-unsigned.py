@@ -7,7 +7,7 @@ check on Google: the DOT's inventory is the source for these numbers.
 
   python3 continuity-unsigned.py <continuity out dir> <live names dir with NC.json.gz, VA.json.gz> [ways-extra.json]
 """
-import gzip, importlib.util, json, os, sys, time, urllib.request
+import gzip, importlib.util, json, os, re, sys, time, urllib.request
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +31,9 @@ def main():
                 continue
             for w in g['ways']:
                 wid = int(w['id'])
+                # Never a second SR number: the map already gives some of these another one through the ingest (Fable review 12-02).
+                if any(re.match(r'SR\s*\d', r) for r in w.get('refs', [])):
+                    continue
                 if w['hw'].endswith('_link') or wid in taken or cf.share(grid, g['route'], w['coords']) < cf.SHARE:
                     continue
                 want[wid] = {'st': st, 'hw': w['hw'], 'coords': w['coords'], 'num': num, 'gap': f'{st}{i}',

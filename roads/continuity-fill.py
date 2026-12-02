@@ -29,6 +29,7 @@ for _f in filter(None, os.environ.get('CONFIRMED', '').split(',')):
         if _r.get('verdict') == 'CORRECT':
             CONFIRMED.add(_r['id'])
 REST = REST or bool(CONFIRMED)
+PIN_M = 600
 DOT_M, SHARE = 25, 0.9  # Gaige's ways were within 23 m; 35 m let a neighbouring freeway through (I 5 / Colorado St Fwy Ext, Google check 12-02)
 if CONFIRMED:  # Google settled the route: the DOT test only picks which ways of the hole are on it
     DOT_M, SHARE = 35, 0.6
@@ -127,6 +128,7 @@ def main():
             # interchange is neither; Google check 12-02: US 380 University Dr frontage, I 5 onto the Colorado St Fwy Ext).
             if g['route'] in SKIP_ROUTES or (not REST and (len(g['ways']) > 10 or g['unnumberedM'] > 1500)) or (not REST and g['pathM'] > 1.25 * max(g['straightM'], 1)):
                 continue
+            pin = g['path'][len(g['path']) // 2] if g.get('path') else g['from']
             # A gap of ramps alone is an interchange (TX 183 / TX 360 at DFW, Google check 12-02): no fill.
             if all(w['hw'].endswith('_link') for w in g['ways']):
                 continue
@@ -135,9 +137,13 @@ def main():
                 if wid in SKIP_WAYS:
                     continue
                 # The tiles already number it with a variant of this number (I 5S on the Colorado St Fwy Ext, Fable review 12-02).
-                if any(g['route'].split()[1] in re.findall(r'\d+', r) for r in w.get('refs', [])):
+                digits = re.match(r'\d+', g['route'].split()[1]).group()
+                if any(digits in re.findall(r'\d+', r) for r in w.get('refs', [])):
                     continue
                 if rank(w['hw']) >= 4 and not CONFIRMED:  # tertiary and below: city service roads (NY 25 on Queens Blvd's, Fable review 12-02); Google could not confirm any
+                    continue
+                # Google judged the road under the hole's pin: in CONFIRMED mode only ways near it (FL SR 582 was 1.4 km off, Fable 12-02).
+                if CONFIRMED and min(math.hypot((y - pin[1]) * 111320, (x - pin[0]) * 111320 * math.cos(math.radians(y))) for x, y in w['coords']) > PIN_M:
                     continue
                 if w['hw'].endswith('_link'):  # ramps: where the Google check found the wrong fills (interchanges); OSM leaves ramps unnumbered
                     continue
@@ -183,13 +189,14 @@ def main():
         # Concurrencies only between US and state routes: DOTs code beltways, loops and busways beside freeways under an Interstate
         # (MnDOT I-494 on I-694, NYSDOT I-490 on Rochester's Inner Loop, Caltrans I-10 by US 101, HI-92 on H-1: Google check and
         # Fable review 12-02), and managed or toll lanes keep their own number (the router uses them only where printed).
-        if own and ((not CONFIRMED and (any(r.startswith('I ') for r in e['add']) or any(re.match(r'(I|IH|INTERSTATE)[\s-]', x, re.I) for x in own)))
+        if own and ((any(r.startswith('I ') for r in e['add']) or any(re.match(r'(I|IH|INTERSTATE)[\s-]', x, re.I) for x in own))
                     or any(re.search(r'\b(EXPR|EXPRESS|TEXPRESS|HOV|HOT|TOLL)\b', x, re.I) for x in own)
                     or any(not re.search(r'\d', x) for x in own)):  # a tollway's name for a ref (SRT, PGBT): its frontage keeps the free route
             continue
         # OSM's own variant of the same number (SR 112 Toll, I 30 TEXpress, US 77 Alt) is deliberate (toll or managed lanes): leave it.
         num = lambda r: r.split()[-1]
-        add = [v for r, v in sorted(e['add'].items()) if all(route_of(x, e['st']) != r for x in own) and not any(num(r) in re.findall(r'\d+[A-Z]?', x) for x in own)]
+        add = [v for r, v in sorted(e['add'].items()) if all(route_of(x, e['st']) != r for x in own)
+               and not any(re.match(r'\d+', num(r)).group() in re.findall(r'\d+', x) for x in own)]  # US 20 Business vs US 20B: one route (Fable 12-02)
         if not add:
             continue
         when = {'highway': e['hw'], **({'ref': t['ref']} if own else {})}
