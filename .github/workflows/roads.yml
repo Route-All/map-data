@@ -34,7 +34,7 @@ jobs:
     permissions:
       contents: read
     # About 45-80 min to build; the S3 upload sends only changed tiles.
-    timeout-minutes: 300
+    timeout-minutes: 355
     defaults:
       run:
         working-directory: roads
