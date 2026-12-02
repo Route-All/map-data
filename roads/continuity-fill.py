@@ -19,7 +19,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # REST=1: the holes the first passes left (long or winding paths, service roads): no hole-level limits, every per-way rule, plus
 # continuity-beside.mjs (no number on a way running beside one that already carries the route).
 REST = os.environ.get('REST') == '1'
+# CONFIRMED=<results.jsonl,...>: only the holes a Google check marked CORRECT one by one (ids "<ST>-<index in the audit's gaps>"). Google
+# settled the route, so the hole-level limits, the tertiary rule and the Interstate-concurrency rule are lifted; every way must still lie
+# on the DOT line itself, and only a HIGHER-class way carrying the route makes a way "beside" (a frontage along the main lanes).
+CONFIRMED = set()
+for _f in filter(None, os.environ.get('CONFIRMED', '').split(',')):
+    for _l in open(_f):
+        _r = json.loads(_l)
+        if _r.get('verdict') == 'CORRECT':
+            CONFIRMED.add(_r['id'])
+REST = REST or bool(CONFIRMED)
 DOT_M, SHARE = 25, 0.9  # Gaige's ways were within 23 m; 35 m let a neighbouring freeway through (I 5 / Colorado St Fwy Ext, Google check 12-02)
+if CONFIRMED:  # Google settled the route: the DOT test only picks which ways of the hole are on it
+    DOT_M, SHARE = 35, 0.6
 RANKS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified']
 rank = lambda hw: RANKS.index(hw.replace('_link', '')) if hw.replace('_link', '') in RANKS else 9
 # Inventory numbers a DOT keeps on roads that are signed otherwise (Fable review 12-02): VA 48 = Blue Ridge Parkway / Skyline Drive.
@@ -104,11 +116,13 @@ def main():
         if not (len(f) == 7 and f.endswith('.json') and f[:2].isupper()):
             continue
         st = f[:2]
-        gaps = [g for g in json.load(open(os.path.join(src, f)))['gaps'] if g.get('confirmed')]
+        gaps = [(i, g) for i, g in enumerate(json.load(open(os.path.join(src, f)))['gaps']) if g.get('confirmed')]
+        if CONFIRMED:
+            gaps = [(i, g) for i, g in gaps if f'{st}-{i}' in CONFIRMED]
         if not gaps:
             continue
         grid = dot_index(os.path.join(src, f'{st}-dot.jsonl'), st)
-        for gi, g in enumerate(gaps):
+        for gi, g in gaps:
             # Only a hole in line with the route: short, nearly straight between the numbered ends (a frontage or a loop through an
             # interchange is neither; Google check 12-02: US 380 University Dr frontage, I 5 onto the Colorado St Fwy Ext).
             if g['route'] in SKIP_ROUTES or (not REST and (len(g['ways']) > 10 or g['unnumberedM'] > 1500)) or (not REST and g['pathM'] > 1.25 * max(g['straightM'], 1)):
@@ -123,7 +137,7 @@ def main():
                 # The tiles already number it with a variant of this number (I 5S on the Colorado St Fwy Ext, Fable review 12-02).
                 if any(g['route'].split()[1] in re.findall(r'\d+', r) for r in w.get('refs', [])):
                     continue
-                if rank(w['hw']) >= 4:  # tertiary and below: city service roads (NY 25 on Queens Blvd's, Fable review 12-02); Google could not confirm any
+                if rank(w['hw']) >= 4 and not CONFIRMED:  # tertiary and below: city service roads (NY 25 on Queens Blvd's, Fable review 12-02); Google could not confirm any
                     continue
                 if w['hw'].endswith('_link'):  # ramps: where the Google check found the wrong fills (interchanges); OSM leaves ramps unnumbered
                     continue
@@ -133,12 +147,12 @@ def main():
                 if num.isdigit() and (int(num) == 0 or (pre == st and int(num) >= SECONDARY.get(st, 10**9))):
                     continue
                 # Each way the same kind of road as the route where it broke off (never a freeway's frontage road, a step down or more).
-                if rank(w['hw']) != rank(g.get('hw') or w['hw']):  # the same class as the numbered road it continues
+                if abs(rank(w['hw']) - rank(g.get('hw') or w['hw'])) > (1 if CONFIRMED else 0):  # the same class as the numbered road it continues
                     continue
                 freeway = g['route'].startswith('I ') or rank(g.get('hw') or 'x') <= 1  # an Interstate, or the route is a freeway here
                 if rank(w['hw']) > rank(g.get('hw') or w['hw']) + 1 or (freeway and rank(w['hw']) > 1):
                     continue
-                if not g['route'].split()[1].isdigit() or wid in taken or g['route'] in w['routes'] or share(grid, g['route'], w['coords']) < SHARE:
+                if (not g['route'].split()[1].isdigit() and not CONFIRMED) or wid in taken or g['route'] in w['routes'] or share(grid, g['route'], w['coords']) < SHARE:
                     continue
                 e = want.setdefault(wid, {'st': st, 'hw': w['hw'], 'coords': w['coords'], 'add': {}, 'gap': f'{st}{gi}'})
                 e['add'][g['route']] = g.get('refAs') or g['route']
@@ -150,7 +164,7 @@ def main():
                 by_st[e['st']].append({'id': wid, 'route': r, 'coords': e['coords'], 'hw': e['hw']})
         for st, cands in by_st.items():
             f = os.path.join(src, f'.beside-{st}.json'); json.dump(cands, open(f, 'w'))
-            out = subprocess.run(['node', '--max-old-space-size=10000', os.path.join(HERE, 'continuity-beside.mjs'), st, summary[st]['box'], f],
+            out = subprocess.run(['env', f"HIGHER_ONLY={'1' if CONFIRMED else ''}", 'node', '--max-old-space-size=10000', os.path.join(HERE, 'continuity-beside.mjs'), st, summary[st]['box'], f],
                                  check=True, capture_output=True, text=True).stdout
             for wid in json.loads(out.strip().splitlines()[-1]):
                 want.pop(int(wid), None)
@@ -169,7 +183,7 @@ def main():
         # Concurrencies only between US and state routes: DOTs code beltways, loops and busways beside freeways under an Interstate
         # (MnDOT I-494 on I-694, NYSDOT I-490 on Rochester's Inner Loop, Caltrans I-10 by US 101, HI-92 on H-1: Google check and
         # Fable review 12-02), and managed or toll lanes keep their own number (the router uses them only where printed).
-        if own and (any(r.startswith('I ') for r in e['add']) or any(re.match(r'(I|IH|INTERSTATE)[\s-]', x, re.I) for x in own)
+        if own and ((not CONFIRMED and (any(r.startswith('I ') for r in e['add']) or any(re.match(r'(I|IH|INTERSTATE)[\s-]', x, re.I) for x in own)))
                     or any(re.search(r'\b(EXPR|EXPRESS|TEXPRESS|HOV|HOT|TOLL)\b', x, re.I) for x in own)
                     or any(not re.search(r'\d', x) for x in own)):  # a tollway's name for a ref (SRT, PGBT): its frontage keeps the free route
             continue
