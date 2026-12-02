@@ -1,6 +1,11 @@
 # Road names alone (roads/names-only.sh): rebuild and publish the road-name index for every state without the tiles, for a
-# names.py fix that should not wait ~3.5 h for the next roads build. By hand only. In the roads queue, so it never overlaps a
-# roads build and its names are published after (not before) a running build's own.
+# names.py fix that should not wait for the next roads build. By hand only.
+#
+# Three runners build a third of the states each, at the same time: the time goes into Geofabrik's downloads, not names.py
+# (2026-12-02: one runner managed 22 states in 2.5 h, California's download alone took 37 min). The shards are split by
+# download size, biggest states spread out. Only the publish job is in the roads queue, so the shards build while a roads build
+# runs and the names are published after (not before) that build's own. finish refuses fewer than 51 state files, so a state
+# missing from (or doubled in) the shard lists stops the publish.
 #
 # Secrets (only on the publish step): R2_S3_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CLOUDFLARE_PURGE_TOKEN (as Roads).
 
@@ -12,14 +17,20 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: roads
-  cancel-in-progress: false
-
 jobs:
-  names:
+  shard:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 300
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - n: 1
+            states: california michigan virginia minnesota wisconsin colorado oregon kentucky kansas utah idaho maine nebraska new-mexico west-virginia delaware alaska
+          - n: 2
+            states: texas new-york illinois georgia tennessee arizona alabama oklahoma iowa mississippi nevada montana new-hampshire south-dakota vermont district-of-columbia hawaii
+          - n: 3
+            states: florida pennsylvania north-carolina ohio washington indiana missouri south-carolina louisiana maryland massachusetts arkansas connecticut north-dakota rhode-island wyoming new-jersey
     defaults:
       run:
         working-directory: roads
@@ -42,10 +53,51 @@ jobs:
       - name: Install osmium
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
 
-      - name: Build road names
+      - name: Build road names (shard ${{ matrix.n }})
         env:
           INGEST: ${{ vars.INGEST == 'on' && 'on' || 'off' }}
+          STATES: ${{ matrix.states }}
+          NO_FINISH: '1'
         run: ./names-only.sh
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: names-${{ matrix.n }}
+          path: roads/.build/names/*.json.gz
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: roads
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm ci --omit=dev && (cd ../format && npm ci --omit=dev)
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: names-*
+          path: roads/.build/names
+          merge-multiple: true
+
+      - name: Index all 51 states
+        run: node names.mjs finish .build 51
 
       - name: Publish road names
         env:
