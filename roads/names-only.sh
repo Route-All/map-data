@@ -2,6 +2,7 @@
 # The road-name index alone (names.py) for every state, without the tiles: the names step of build.sh, same inputs and output,
 # in well under an hour instead of the full build's ~3.5 h. For a names.py fix that should not wait for the next roads build
 # (2026-12-02, map-data#57). Then: KIND=names node publish.mjs (the Names workflow).
+#   STATES="texas new-york" NO_FINISH=1 ./names-only.sh   one shard of the Names workflow: those states' files only, no names.json
 set -euo pipefail
 cd "$(dirname "$0")"
 # build.sh's own state list: only its STATES=... block, refused unless that block is a few lines ending in "} (never the rest of build.sh).
@@ -27,4 +28,4 @@ for state in $STATES; do
   rm -f "$WORK/names.pbf"
   echo "   $state $((SECONDS - start)) s"
 done
-node names.mjs finish "$WORK" "$(echo $STATES | wc -w)"
+[ -n "${NO_FINISH:-}" ] || node names.mjs finish "$WORK" "$(echo $STATES | wc -w)"
