@@ -147,7 +147,11 @@ def main():
             continue
         # A way OSM numbers with another route: the hole route runs with it (a concurrency); append it to OSM's own ref. Never a second
         # Interstate on an Interstate (MnDOT codes the I-694 beltway as I-494: Google check 12-02).
-        if any(r.startswith('I ') for r in e['add']) and any(route_of(x, e['st']) and route_of(x, e['st']).startswith('I ') for x in own):
+        # Concurrencies only between US and state routes: DOTs code beltways, loops and busways beside freeways under an Interstate
+        # (MnDOT I-494 on I-694, NYSDOT I-490 on Rochester's Inner Loop, Caltrans I-10 by US 101, HI-92 on H-1: Google check and
+        # Fable review 12-02), and managed or toll lanes keep their own number (the router uses them only where printed).
+        if own and (any(r.startswith('I ') for r in e['add']) or any(re.match(r'(I|IH|INTERSTATE)[\s-]', x, re.I) for x in own)
+                    or any(re.search(r'\b(EXPR|EXPRESS|TEXPRESS|HOV|HOT|TOLL)\b', x, re.I) for x in own)):
             continue
         # OSM's own variant of the same number (SR 112 Toll, I 30 TEXpress, US 77 Alt) is deliberate (toll or managed lanes): leave it.
         num = lambda r: r.split()[-1]
