@@ -145,7 +145,14 @@ def main():
         # A frontage road is beside the route, never on it (TX 183 Airport Fwy, US 380 University Dr: Google check 12-02).
         if t.get('frontage_road') == 'yes' or (rank(e['hw']) > 1 and re.search(r'\b(Fwy|Freeway|Expressway|Expwy|Frontage|Service Rd)\b', t.get('name', ''), re.I)):
             continue
-        if own:  # a way OSM already numbers is a concurrency for the router's aliases, not a hole (MN: MnDOT's I-494 on I-694, Google check 12-02)
+        # A way OSM numbers with another route: the hole route runs with it (a concurrency); append it to OSM's own ref. Never a second
+        # Interstate on an Interstate (MnDOT codes the I-694 beltway as I-494: Google check 12-02).
+        # Concurrencies only between US and state routes: DOTs code beltways, loops and busways beside freeways under an Interstate
+        # (MnDOT I-494 on I-694, NYSDOT I-490 on Rochester's Inner Loop, Caltrans I-10 by US 101, HI-92 on H-1: Google check and
+        # Fable review 12-02), and managed or toll lanes keep their own number (the router uses them only where printed).
+        if own and (any(r.startswith('I ') for r in e['add']) or any(re.match(r'(I|IH|INTERSTATE)[\s-]', x, re.I) for x in own)
+                    or any(re.search(r'\b(EXPR|EXPRESS|TEXPRESS|HOV|HOT|TOLL)\b', x, re.I) for x in own)
+                    or any(not re.search(r'\d', x) for x in own)):  # a tollway's name for a ref (SRT, PGBT): its frontage keeps the free route
             continue
         # OSM's own variant of the same number (SR 112 Toll, I 30 TEXpress, US 77 Alt) is deliberate (toll or managed lanes): leave it.
         num = lambda r: r.split()[-1]
