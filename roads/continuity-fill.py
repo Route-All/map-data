@@ -23,7 +23,9 @@ DOT_M, SHARE = 25, 0.9  # Gaige's ways were within 23 m; 35 m let a neighbouring
 RANKS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified']
 rank = lambda hw: RANKS.index(hw.replace('_link', '')) if hw.replace('_link', '') in RANKS else 9
 # Inventory numbers a DOT keeps on roads that are signed otherwise (Fable review 12-02): VA 48 = Blue Ridge Parkway / Skyline Drive.
-SKIP_ROUTES = {'VA 48'}
+SKIP_ROUTES = {'VA 48', 'GA 992'}  # GA 992: unsigned, Google could not confirm it (12-02)
+# Ways FDOT's line puts a route on that Google shows ends elsewhere: US 41 on A1A in Miami Beach (Google check 12-02).
+SKIP_WAYS = {47471628}
 SECONDARY = {'NC': 1000, 'VA': 600, 'HI': 1000}  # HI: 4-digit numbers are internal route ids, not signed
 UA = {'User-Agent': 'RouteAll road data (continuity-fill.py)'}
 
@@ -116,6 +118,8 @@ def main():
                 continue
             for w in g['ways']:
                 wid = int(w['id'])
+                if wid in SKIP_WAYS:
+                    continue
                 # The tiles already number it with a variant of this number (I 5S on the Colorado St Fwy Ext, Fable review 12-02).
                 if any(g['route'].split()[1] in re.findall(r'\d+', r) for r in w.get('refs', [])):
                     continue
@@ -143,7 +147,7 @@ def main():
         by_st = defaultdict(list)
         for wid, e in want.items():
             for r in e['add']:
-                by_st[e['st']].append({'id': wid, 'route': r, 'coords': e['coords']})
+                by_st[e['st']].append({'id': wid, 'route': r, 'coords': e['coords'], 'hw': e['hw']})
         for st, cands in by_st.items():
             f = os.path.join(src, f'.beside-{st}.json'); json.dump(cands, open(f, 'w'))
             out = subprocess.run(['node', '--max-old-space-size=10000', os.path.join(HERE, 'continuity-beside.mjs'), st, summary[st]['box'], f],
