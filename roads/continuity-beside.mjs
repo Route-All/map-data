@@ -5,6 +5,10 @@ import fs from 'node:fs';
 import { liveWays } from './continuity.mjs';
 
 const BESIDE_M = 40;
+// HIGHER_ONLY=1 (Google-confirmed holes): only a higher-class way carrying the route makes a candidate 'beside' (its frontage).
+const HIGHER_ONLY = process.env.HIGHER_ONLY === '1';
+const RANKS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified'];
+const rank = (hw) => { const i = RANKS.indexOf(String(hw).replace('_link', '')); return i < 0 ? 9 : i; };
 const metres = (a, b) => Math.hypot((b[1] - a[1]) * 111_320, (b[0] - a[0]) * 111_320 * Math.cos((a[1] * Math.PI) / 180));
 const [st, box, input] = process.argv.slice(2);
 const want = JSON.parse(fs.readFileSync(input, 'utf8'));
@@ -31,6 +35,6 @@ const beside = [];
 for (const c of want) {
   const mid = c.coords[Math.floor(c.coords.length / 2)];
   const segs = grid.get(`${c.route}|${Math.floor(mid[1] * 200)},${Math.floor(mid[0] * 200)}`) ?? [];
-  if (segs.some((s) => s.id !== String(c.id) && segM(mid, s.a, s.b) <= BESIDE_M)) beside.push(c.id);
+  if (segs.some((s) => s.id !== String(c.id) && (!HIGHER_ONLY || rank(s.hw) < rank(c.hw)) && segM(mid, s.a, s.b) <= BESIDE_M)) beside.push(c.id);
 }
 console.log(JSON.stringify(beside));
