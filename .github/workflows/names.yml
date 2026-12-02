@@ -1,0 +1,69 @@
+# Road names alone (roads/names-only.sh): rebuild and publish the road-name index for every state without the tiles, for a
+# names.py fix that should not wait ~3.5 h for the next roads build. By hand only. In the roads queue, so it never overlaps a
+# roads build and its names are published after (not before) a running build's own.
+#
+# Secrets (only on the publish step): R2_S3_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CLOUDFLARE_PURGE_TOKEN (as Roads).
+
+name: Names
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roads
+  cancel-in-progress: false
+
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm ci --omit=dev && (cd ../format && npm ci --omit=dev)
+
+      - name: Tests
+        run: npm test && (cd ../format && npm test)
+
+      - name: Install osmium
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+
+      - name: Build road names
+        env:
+          INGEST: ${{ vars.INGEST == 'on' && 'on' || 'off' }}
+        run: ./names-only.sh
+
+      - name: Publish road names
+        env:
+          R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+        run: KIND=names node publish.mjs
+
+      # As Roads: this build is live, and one state's file read back matches the size and SHA-256 the pointer lists.
+      - name: Names are live
+        run: |
+          node --input-type=module -e "
+            const want = JSON.parse((await import('node:fs')).readFileSync('.build/names.json', 'utf8')).buildId;
+            const ptr = await (await fetch('https://tiles.routeall.app/names/current.json?run=$GITHUB_RUN_ID')).json();
+            if (ptr.version !== want) throw new Error('names/current.json still points at ' + ptr.version);
+            const r = await fetch('https://tiles.routeall.app/' + ptr.path + '/TX.json.gz');
+            const b = new Uint8Array(await r.arrayBuffer()), sum = Buffer.from(await crypto.subtle.digest('SHA-256', b)).toString('hex');
+            if (!r.ok || b.length !== ptr.states.TX.bytes || sum !== ptr.states.TX.sha256) throw new Error('names TX.json.gz does not match its pointer');
+            console.log('names: ' + want + ' live, ' + Object.keys(ptr.states).length + ' states, TX reads back and matches');
+          "
