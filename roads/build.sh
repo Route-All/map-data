@@ -3,6 +3,8 @@
 #   roads/build.sh                      all states, into roads/.build
 #   STATES="delaware maryland" roads/build.sh
 #   WORK=/somewhere KEEP_PBF=1 ...      keep the downloads and reuse them on re-runs
+#   STATES="..." NO_FINISH=1 roads/build.sh   one shard of the Roads workflow: the per-state work only (merge-shards.sh joins them)
+#   FINISH_ONLY=1 roads/build.sh               the finish steps alone, over a work folder merge-shards.sh assembled
 # Output: $WORK/tiles/<row>_<col>.bin and $WORK/build.json (and places, signals, road names). publish.mjs uploads them.
 # One state at a time, deleting each download when done, so it fits a GitHub runner's disk.
 set -euo pipefail
@@ -14,7 +16,7 @@ STATES=${STATES:-"alabama alaska arizona arkansas california colorado connecticu
   ohio oklahoma oregon pennsylvania rhode-island south-carolina south-dakota tennessee texas utah vermont virginia
   washington west-virginia wisconsin wyoming"}
 WORK=${WORK:-.build}
-rm -rf "$WORK/routed.jsonl" "$WORK/raw" "$WORK/raw2" "$WORK/tiles" "$WORK/tiles2" "$WORK/manifest2.json" "$WORK/sources.txt" "$WORK/build.json" "$WORK/pois-raw" "$WORK/pois" "$WORK/pois.json" "$WORK/extras.jsonl" "$WORK/signs.jsonl" "$WORK/weigh-station-gaps.geojson" "$WORK/signals-raw.csv" "$WORK/signals" "$WORK/signals.json" "$WORK/names" "$WORK/names.json" "$WORK/exits" "$WORK/frontage" "$WORK/frontage.json" "$WORK/milestones" "$WORK/mileposts" "$WORK/mileposts.json" "$WORK/ingest"
+[ -n "${FINISH_ONLY:-}" ] || rm -rf "$WORK/routed.jsonl" "$WORK/raw" "$WORK/raw2" "$WORK/tiles" "$WORK/tiles2" "$WORK/manifest2.json" "$WORK/sources.txt" "$WORK/build.json" "$WORK/pois-raw" "$WORK/pois" "$WORK/pois.json" "$WORK/extras.jsonl" "$WORK/signs.jsonl" "$WORK/weigh-station-gaps.geojson" "$WORK/signals-raw.csv" "$WORK/signals" "$WORK/signals.json" "$WORK/names" "$WORK/names.json" "$WORK/exits" "$WORK/frontage" "$WORK/frontage.json" "$WORK/milestones" "$WORK/mileposts" "$WORK/mileposts.json" "$WORK/ingest"
 mkdir -p "$WORK/pbf"
 # The tags the app reads plus v2's raw evidence (format/roadTile.mjs TAGS), and OSM's other names and numbers (tile.mjs OTHER_NAMES /
 # OTHER_REFS, indexed in v2). area_tags=false keeps closed ways
@@ -29,7 +31,7 @@ mkdir -p "$WORK/milestones"
 # Places (pois.mjs): the tags that say what a place is and what it offers a truck.
 echo '{"attributes":{"id":true},"linear_tags":false,"area_tags":true,"include_tags":["amenity","highway","name","brand","hgv","fuel","fuel:diesel","fuel:HGV_diesel","shower","showers","food","restaurant","opening_hours","phone","contact:phone","capacity:hgv","truck_wash","addr:housenumber","addr:street","addr:city"]}' > "$WORK/places.json"
 
-for state in $STATES; do
+for state in $([ -n "${FINISH_ONLY:-}" ] || echo $STATES); do
   start=$SECONDS
   pbf="$WORK/pbf/$state.osm.pbf"
   echo "== $state"
@@ -98,6 +100,7 @@ for state in $STATES; do
   echo "  $((SECONDS - start)) s"
 done
 
+[ -z "${NO_FINISH:-}" ] || exit 0
 node tile.mjs finish "$WORK"
 # Truck-stop chains, CAT Scales, truck washes and the DOT parking survey (extras.mjs), merged in by finish.
 node extras.mjs "$WORK"
