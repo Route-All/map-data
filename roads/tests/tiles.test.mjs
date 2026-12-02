@@ -197,4 +197,6 @@ test('ways-extra: US 59 on the unnumbered I-69 detour links at Nacogdoches (TxDO
   assert.ok(at(1078690678, { highway: 'trunk', ref: 'Loop 224' }, [[-94.67717, 31.57909], [-94.67839, 31.58024]]).v1.startsWith('1078690678\tLoop 224\t'));
   assert.ok(!(at(1078690680, { highway: 'trunk', ref: '' }, [[-94.67507, 31.57789], [-94.67669, 31.57867]]).v1 ?? '').includes('US 59'));
   assert.ok(!(at(1078690678, { highway: 'trunk' }, [[-94.67717, 31.57909], [-94.70, 31.60]]).v1 ?? '').includes('US 59'));
+  // Southbound: 1266780272, trunk, no ref (TxDOT US0059-RG).
+  assert.ok(at(1266780272, { highway: 'trunk', oneway: 'yes' }, [[-94.67904, 31.5818], [-94.67555, 31.57769]]).v1.startsWith('1266780272\tUS 59\t'));
 });
