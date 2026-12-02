@@ -73,6 +73,9 @@ jobs:
     strategy:
       # One shard's refused download must not cancel the other seven: re-run the failed shard (gh run rerun --failed) and the finish runs.
       fail-fast: false
+      # Geofabrik refuses GitHub runners when too many download at once (curl 7: shards 6 and 2 on 2026-12-02 with 8 at once);
+      # Ingest's fetch jobs run 3 at a time for the same reason. 8 shards in ~3 waves: ~70 min, then the finish.
+      max-parallel: 3
       matrix:
         include:
           - n: 1
