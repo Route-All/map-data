@@ -11,6 +11,8 @@ test('continuity: route numbers from refs and relations; other states, FM and bu
   assert.equal(routeOf('SH 21', 'TX'), 'TX 21');
   assert.equal(routeOf('FM 1960', 'TX'), null);
   assert.equal(routeOf('LA 1', 'TX'), null);
+  assert.equal(routeOf('M-22', 'MI'), 'MI 22');
+  assert.equal(routeOf('K 10', 'TX'), null);
   assert.deepEqual([...routesOf(['US 59;TX 21'], 'US:US|59|||north;US:US|59|Business||', 'TX')].sort(), ['TX 21', 'US 59']);
   assert.equal(dirOf({ highway: 'motorway' }), 1);
   assert.equal(dirOf({ highway: 'trunk', oneway: '-1' }), -1);

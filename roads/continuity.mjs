@@ -20,11 +20,14 @@ const NEAR_M = 3000; // loose ends further apart than this are separate stretche
 const MIN_GAP_M = 100; // shorter unnumbered paths are junction geometry (a roundabout, a turn across a median)
 const BRANCH_M = 40; // vertices walked back from a dead end looking for the fork it branched off (~1-2 km of road)
 
+/** States whose own routes are signed with one letter (M-22, K-10, N-2), as ingest.py NET. */
+const LETTER = { MI: 'M', KS: 'K', NE: 'N' };
 /** "US-59", "IH 0069", "SH 21" → "US 59", "I 69", "TX 21"; anything else (FM, Loop, BUS, other states) → null. */
 export function routeOf(ref, st) {
-  const m = /^(INTERSTATE|IH|I|USH|US|SH|SR|STATE HIGHWAY|[A-Z]{2})[\s-]*0*(\d+[A-Z]?)$/.exec(String(ref).trim().toUpperCase());
+  const m = /^(INTERSTATE|IH|I|USH|US|SH|SR|STATE HIGHWAY|[A-Z]{1,2})[\s-]*0*(\d+[A-Z]?)$/.exec(String(ref).trim().toUpperCase());
   if (!m) return null;
-  const p = { INTERSTATE: 'I', IH: 'I', I: 'I', USH: 'US', US: 'US', SH: st, SR: st, 'STATE HIGHWAY': st }[m[1]] ?? (m[1] === st ? st : null);
+  const p = { INTERSTATE: 'I', IH: 'I', I: 'I', USH: 'US', US: 'US', SH: st, SR: st, 'STATE HIGHWAY': st }[m[1]]
+    ?? (m[1] === st || m[1] === LETTER[st] ? st : null);
   return p && `${p} ${m[2]}`;
 }
 /** Route numbers of one way: its refs plus its route relations (`routes` tag: network|ref|modifier|role|direction;...). */
@@ -53,7 +56,7 @@ const may = (w, i, j) => (j > i ? w.dir >= 0 : w.dir <= 0);
  * shortest drivable path (one-way respected) to a nearby source runs over ways WITHOUT the number for at least
  * MIN_GAP_M is a gap: { route, from, to, straightM, pathM, unnumberedM, ways: [{ id, hw, routes }] }.
  */
-export function findGaps(ways) {
+export function findGaps(ways, ST = '') {
   const at = new Map();
   ways.forEach((w, wi) => w.coords.forEach((p, i) => { const k = key(p); (at.get(k) ?? at.set(k, []).get(k)).push([wi, i]); }));
   const byRoute = new Map();
@@ -98,7 +101,7 @@ export function findGaps(ways) {
       seen.add(k); edges(k);
       const ins = insAt.get(k), outs = outsAt.get(k);
       const back = (a, b) => a.to === b.to; // straight back to where it came from, on whichever piece (spans overlap)
-      for (const a of ins) if (!outs.some((b) => !back(a, b)) && !branch(k, true)) { sinks.push({ p, k, deg: a.deg, hw: ways[a.w].hw }); break; }
+      for (const a of ins) if (!outs.some((b) => !back(a, b)) && !branch(k, true)) { sinks.push({ p, k, deg: a.deg, hw: ways[a.w].hw, refs: ways[a.w].refs }); break; }
       for (const b of outs) if (!ins.some((a) => !back(a, b)) && !branch(k, false)) { sources.push({ p, k, deg: b.deg }); break; }
     });
     for (const s of sinks) {
@@ -117,8 +120,11 @@ export function findGaps(ways) {
       const off = best.steps.filter((x) => !numbered(x));
       const unnumberedM = off.reduce((t, x) => t + x.m, 0);
       if (unnumberedM < MIN_GAP_M) continue;
-      gaps.push({ route, hw: s.hw, from: s.p, to: best.o.p, straightM: Math.round(best.d), pathM: Math.round(best.pathM), unnumberedM: Math.round(unnumberedM),
-        path: off.map((x) => x.p), ways: [...new Set(off.map((x) => x.way))].map((w) => ({ id: ways[w].id, hw: ways[w].hw, routes: [...ways[w].routes] })) });
+      // The number as this state's map writes it (SR 60 or FL 60, M 22): the arriving way's own piece that reads as the route.
+      const refAs = (s.refs ?? []).flatMap((r) => String(r).split(';')).map((x) => x.trim()).find((x) => routeOf(x, ST) === route) ?? route;
+      gaps.push({ route, refAs, hw: s.hw, from: s.p, to: best.o.p, straightM: Math.round(best.d), pathM: Math.round(best.pathM), unnumberedM: Math.round(unnumberedM),
+        path: off.map((x) => x.p), ways: [...new Set(off.map((x) => x.way))].map((w) => ({ id: ways[w].id, hw: ways[w].hw, routes: [...ways[w].routes], refs: ways[w].refs ?? [],
+          coords: ways[w].coords.map(([lon, lat]) => [+lon.toFixed(5), +lat.toFixed(5)]) })) });
     }
   }
   return gaps;
@@ -190,7 +196,7 @@ export async function liveWays(st, [west, south, east, north], cache) {
       }
     }
   }
-  return [...byId.values()].map((w) => ({ id: w.id, hw: w.hw, dir: w.dir, coords: w.coords, routes: routesOf([...w.refs], w.routesTag, st) }));
+  return [...byId.values()].map((w) => ({ id: w.id, hw: w.hw, dir: w.dir, coords: w.coords, refs: [...w.refs], routes: routesOf([...w.refs], w.routesTag, st) }));
 }
 
 /**
@@ -238,7 +244,7 @@ if (process.argv[1]?.endsWith('continuity.mjs')) {
   const [st, box, out, dotFile] = process.argv.slice(2);
   if (!st || !box) throw new Error('usage: node continuity.mjs <ST> <west,south,east,north> [out.json] [dot.jsonl]');
   const ways = await liveWays(st, box.split(',').map(Number), path.join(import.meta.dirname, '.build/continuity-cache'));
-  const gaps = findGaps(ways).sort((a, b) => b.unnumberedM - a.unnumberedM);
+  const gaps = findGaps(ways, st).sort((a, b) => b.unnumberedM - a.unnumberedM);
   const routes = new Set(ways.flatMap((w) => [...w.routes]));
   if (dotFile) {
     dotShare(gaps, fs.readFileSync(dotFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l)), st);

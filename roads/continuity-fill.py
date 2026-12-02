@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Fills for the confirmed route-number gaps continuity-all.py found: ways-extra.json entries that give each gap way its route's
+number, so the next roads build (tile.mjs) and road-name index (names.py) carry it to the router.
+
+  python3 continuity-fill.py <continuity out dir> [ways-extra.json]     prints a per-state count; rewrites ways-extra.json
+
+A way gets the number only when
+  - its gap is confirmed (continuity.mjs: the DOT's line along >= 80% of it, the same kind of road as the route);
+  - the way ITSELF lies along the DOT's line for that route: >= 80% of its own vertices within 35 m (a cross street the gap path
+    clips gets nothing);
+  - OSM today still has it with the highway class the tiles had, and it is not already in ways-extra.json.
+Each entry pins `when` to the way's class and to OSM's own ref if it has one (then `set` appends to it), and its box is the
+ways' own extent plus ~50 m, as ways-extra.json requires. Way tags come from the OSM API (read only, batched, paced).
+"""
+import json, math, os, re, sys, time, urllib.request
+from collections import defaultdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DOT_M, SHARE = 25, 0.9  # Gaige's ways were within 23 m; 35 m let a neighbouring freeway through (I 5 / Colorado St Fwy Ext, Google check 12-02)
+RANKS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified']
+rank = lambda hw: RANKS.index(hw.replace('_link', '')) if hw.replace('_link', '') in RANKS else 9
+SECONDARY = {'NC': 1000, 'VA': 600, 'HI': 1000}  # HI: 4-digit numbers are internal route ids, not signed
+UA = {'User-Agent': 'RouteAll road data (continuity-fill.py)'}
+
+
+def route_of(ref, st):  # continuity.mjs routeOf, for the DOT's printed numbers ("US-59", "SH-21", "M-22")
+    import re
+    m = re.match(r'^(INTERSTATE|IH|I|USH|US|SH|SR|STATE HIGHWAY|[A-Z]{1,2})[\s-]*0*(\d+[A-Z]?)$', str(ref).strip().upper())
+    if not m:
+        return None
+    p = {'INTERSTATE': 'I', 'IH': 'I', 'I': 'I', 'USH': 'US', 'US': 'US', 'SH': st, 'SR': st, 'STATE HIGHWAY': st}.get(m[1])
+    if p is None and m[1] in (st, {'MI': 'M', 'KS': 'K', 'NE': 'N'}.get(st)):
+        p = st
+    return p and f'{p} {m[2]}'
+
+
+def seg_m(p, a, b):
+    kx = 111320 * math.cos(math.radians(p[1])); ky = 111320
+    px, py, ax, ay, bx, by = p[0] * kx, p[1] * ky, a[0] * kx, a[1] * ky, b[0] * kx, b[1] * ky
+    dx, dy = bx - ax, by - ay
+    t = max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / ((dx * dx + dy * dy) or 1)))
+    return math.hypot(px - ax - t * dx, py - ay - t * dy)
+
+
+def dot_index(path, st):
+    grid = defaultdict(list)
+    for line in open(path):
+        d = json.loads(line); r = route_of(d['printed'].replace('-', ' '), st)
+        if not r:
+            continue
+        pts = [(x, y) for y, x in d['pts']]
+        for a, b in zip(pts, pts[1:]):
+            for la in range(math.floor((min(a[1], b[1]) - 5e-4) * 100), math.floor((max(a[1], b[1]) + 5e-4) * 100) + 1):
+                for lo in range(math.floor((min(a[0], b[0]) - 5e-4) * 100), math.floor((max(a[0], b[0]) + 5e-4) * 100) + 1):
+                    grid[(r, la, lo)].append((a, b))
+    return grid
+
+
+def share(grid, route, coords):
+    near = sum(1 for x, y in coords if any(seg_m((x, y), a, b) <= DOT_M for a, b in grid.get((route, math.floor(y * 100), math.floor(x * 100)), ())))
+    return near / len(coords) if coords else 0
+
+
+def osm_tags(ids):
+    out = {}
+    ids = sorted(ids)
+    for i in range(0, len(ids), 200):
+        url = 'https://api.openstreetmap.org/api/0.6/ways.json?ways=' + ','.join(map(str, ids[i:i + 200]))
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+                    for e in json.load(r)['elements']:
+                        out[e['id']] = e.get('tags', {})
+                break
+            except Exception as ex:  # a deleted way 404s the batch: fetch that batch one by one
+                if getattr(ex, 'code', None) == 404:
+                    for w in ids[i:i + 200]:
+                        try:
+                            with urllib.request.urlopen(urllib.request.Request(f'https://api.openstreetmap.org/api/0.6/way/{w}.json', headers=UA), timeout=60) as r:
+                                out[w] = json.load(r)['elements'][0].get('tags', {})
+                        except Exception:
+                            pass
+                        time.sleep(0.5)
+                    break
+                time.sleep(5 * (attempt + 1))
+        time.sleep(1)
+    return out
+
+
+def main():
+    src = sys.argv[1]
+    target = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'ways-extra.json')
+    extra = json.load(open(target))
+    taken = {int(w) for e in extra['entries'] for w in e['ways']}
+    want = {}  # way id -> {st, hw, coords, add: {route: refAs}, dot: 'DOT source'}
+    for f in sorted(os.listdir(src)):
+        if not (len(f) == 7 and f.endswith('.json') and f[:2].isupper()):
+            continue
+        st = f[:2]
+        gaps = [g for g in json.load(open(os.path.join(src, f)))['gaps'] if g.get('confirmed')]
+        if not gaps:
+            continue
+        grid = dot_index(os.path.join(src, f'{st}-dot.jsonl'), st)
+        for g in gaps:
+            # Only a hole in line with the route: short, nearly straight between the numbered ends (a frontage or a loop through an
+            # interchange is neither; Google check 12-02: US 380 University Dr frontage, I 5 onto the Colorado St Fwy Ext).
+            if g['unnumberedM'] > 1500 or g['pathM'] > 1.25 * max(g['straightM'], 1):
+                continue
+            # A gap of ramps alone is an interchange (TX 183 / TX 360 at DFW, Google check 12-02): no fill.
+            if all(w['hw'].endswith('_link') for w in g['ways']):
+                continue
+            for w in g['ways']:
+                wid = int(w['id'])
+                if w['hw'].endswith('_link'):  # ramps: where the Google check found the wrong fills (interchanges); OSM leaves ramps unnumbered
+                    continue
+                # Plain numbers only: a lettered route (US 13A, I 35E) is written differently from state to state (US 13 Alt).
+                # NC's SR 1000+ and VA's SR 600+ are unsigned secondary-road numbers (OSM unsigned_ref; names.py reads them), not signed routes.
+                pre, num = g['route'].split()
+                if num.isdigit() and (int(num) == 0 or (pre == st and int(num) >= SECONDARY.get(st, 10**9))):
+                    continue
+                # Each way the same kind of road as the route where it broke off (never a freeway's frontage road, a step down or more).
+                if rank(w['hw']) != rank(g.get('hw') or w['hw']):  # the same class as the numbered road it continues
+                    continue
+                freeway = g['route'].startswith('I ') or rank(g.get('hw') or 'x') <= 1  # an Interstate, or the route is a freeway here
+                if rank(w['hw']) > rank(g.get('hw') or w['hw']) + 1 or (freeway and rank(w['hw']) > 1):
+                    continue
+                if not g['route'].split()[1].isdigit() or wid in taken or g['route'] in w['routes'] or share(grid, g['route'], w['coords']) < SHARE:
+                    continue
+                e = want.setdefault(wid, {'st': st, 'hw': w['hw'], 'coords': w['coords'], 'add': {}})
+                e['add'][g['route']] = g.get('refAs') or g['route']
+    tags = osm_tags(want)
+    groups = defaultdict(list)
+    for wid, e in want.items():
+        t = tags.get(wid)
+        if t is None or t.get('highway') != e['hw']:
+            continue  # deleted or reclassed since the build: the next audit sees it fresh
+        own = [x.strip() for x in (t.get('ref') or '').split(';') if x.strip()]
+        # A frontage road is beside the route, never on it (TX 183 Airport Fwy, US 380 University Dr: Google check 12-02).
+        if t.get('frontage_road') == 'yes' or (rank(e['hw']) > 1 and re.search(r'\b(Fwy|Freeway|Expressway|Expwy|Frontage|Service Rd)\b', t.get('name', ''), re.I)):
+            continue
+        if own:  # a way OSM already numbers is a concurrency for the router's aliases, not a hole (MN: MnDOT's I-494 on I-694, Google check 12-02)
+            continue
+        # OSM's own variant of the same number (SR 112 Toll, I 30 TEXpress, US 77 Alt) is deliberate (toll or managed lanes): leave it.
+        num = lambda r: r.split()[-1]
+        add = [v for r, v in sorted(e['add'].items()) if all(route_of(x, e['st']) != r for x in own) and not any(num(r) in re.findall(r'\d+[A-Z]?', x) for x in own)]
+        if not add:
+            continue
+        when = {'highway': e['hw'], **({'ref': t['ref']} if own else {})}
+        groups[(e['st'], json.dumps(when, sort_keys=True), ';'.join(own + add))].append((wid, e['coords']))
+    made = defaultdict(int)
+    for (st, when, ref), ws in sorted(groups.items()):
+        xs = [x for _, c in ws for x, _ in c]; ys = [y for _, c in ws for _, y in c]
+        extra['entries'].append({'state': st, 'set': {'ref': ref}, 'when': json.loads(when),
+                                 'box': [round(min(ys) - 5e-4, 5), round(min(xs) - 5e-4, 5), round(max(ys) + 5e-4, 5), round(max(xs) + 5e-4, 5)],
+                                 'ways': sorted(w for w, _ in ws),
+                                 'source': f"{st} DOT route network (dot-recipes/{st}.json): the DOT's line for {ref.split(';')[-1]} lies within {DOT_M} m of at "
+                                           f"least {int(SHARE * 100)}% of every listed way, where OSM's numbered ways for it stop and restart (route-continuity "
+                                           f"audit, continuity.mjs, 2026-12-02); OSM gives them no such number, so a route walk saw an unnumbered stretch"})
+        made[st] += len(ws)
+    with open(target, 'w') as out:  # one entry per line: a reviewable diff for a few thousand entries
+        out.write('{\n  "about": ' + json.dumps(extra['about']) + ',\n  "entries": [\n')
+        out.write(',\n'.join('    ' + json.dumps(e) for e in extra['entries']) + '\n  ]\n}\n')
+    for st in sorted(made):
+        print(st, made[st], 'ways')
+    print('total', sum(made.values()), 'ways in', len(groups), 'entries')
+
+
+if __name__ == '__main__':
+    main()
