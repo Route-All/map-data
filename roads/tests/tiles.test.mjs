@@ -187,3 +187,14 @@ test('ways-extra: a value `when` pins is replaced, only while OSM still has it (
   // A key `when` does not pin is still never written over OSM's value (NC: OSM's own name wins).
   assert.ok(at(44012812, { highway: 'trunk', name: 'Gold Rock Road' }, [[-77.8198, 36.06283], [-77.82131, 36.06343]]).v1.includes('Gold Rock Road'));
 });
+
+test('ways-extra: US 59 on the unnumbered I-69 detour links at Nacogdoches (TxDOT inventory, app trip 4bf59dff)', () => {
+  const at = (id, tags, coordinates) => toLine({ type: 'Feature', geometry: { type: 'LineString', coordinates }, properties: { '@id': id, ...tags } });
+  // OSM 1078690680: trunk_link, no ref; 1078690678: trunk, fut_ref only. TxDOT: US 59 Grade Separated Connector / US0059-LG.
+  assert.ok(at(1078690680, { highway: 'trunk_link', oneway: 'yes' }, [[-94.67507, 31.57789], [-94.67669, 31.57867]]).v1.startsWith('1078690680\tUS 59\t'));
+  assert.ok(at(1078690678, { highway: 'trunk', fut_ref: 'TX 21;Loop 224' }, [[-94.67717, 31.57909], [-94.67839, 31.58024]]).v1.startsWith('1078690678\tUS 59\t'));
+  // OSM's own ref wins; another class or outside the box keeps OSM's tags.
+  assert.ok(at(1078690678, { highway: 'trunk', ref: 'Loop 224' }, [[-94.67717, 31.57909], [-94.67839, 31.58024]]).v1.startsWith('1078690678\tLoop 224\t'));
+  assert.ok(!(at(1078690680, { highway: 'trunk', ref: '' }, [[-94.67507, 31.57789], [-94.67669, 31.57867]]).v1 ?? '').includes('US 59'));
+  assert.ok(!(at(1078690678, { highway: 'trunk' }, [[-94.67717, 31.57909], [-94.70, 31.60]]).v1 ?? '').includes('US 59'));
+});
