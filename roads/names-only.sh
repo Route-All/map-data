@@ -4,7 +4,10 @@
 # (2026-12-02, map-data#57). Then: KIND=names node publish.mjs (the Names workflow).
 set -euo pipefail
 cd "$(dirname "$0")"
-eval "$(sed -n '/^STATES=/,/"}$/p' build.sh)"  # build.sh's own state list
+# build.sh's own state list: only its STATES=... block, refused unless that block is a few lines ending in "} (never the rest of build.sh).
+states_block=$(sed -n '/^STATES=/,/"}$/p' build.sh)
+[ "$(printf '%s\n' "$states_block" | wc -l)" -le 8 ] && [[ "$states_block" == *'"}' ]] || { echo "names-only: cannot read STATES from build.sh" >&2; exit 1; }
+eval "$states_block"
 WORK=${WORK:-.build}
 rm -rf "$WORK/names" "$WORK/names.json" "$WORK/ingest"
 mkdir -p "$WORK/pbf"
