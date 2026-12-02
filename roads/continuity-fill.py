@@ -6,7 +6,7 @@ number, so the next roads build (tile.mjs) and road-name index (names.py) carry 
 
 A way gets the number only when
   - its gap is confirmed (continuity.mjs: the DOT's line along >= 80% of it, the same kind of road as the route);
-  - the way ITSELF lies along the DOT's line for that route: >= 80% of its own vertices within 35 m (a cross street the gap path
+  - the way ITSELF lies along the DOT's line for that route: >= 90% of its own vertices within 25 m (a cross street the gap path
     clips gets nothing);
   - OSM today still has it with the highway class the tiles had, and it is not already in ways-extra.json.
 Each entry pins `when` to the way's class and to OSM's own ref if it has one (then `set` appends to it), and its box is the
@@ -19,6 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DOT_M, SHARE = 25, 0.9  # Gaige's ways were within 23 m; 35 m let a neighbouring freeway through (I 5 / Colorado St Fwy Ext, Google check 12-02)
 RANKS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified']
 rank = lambda hw: RANKS.index(hw.replace('_link', '')) if hw.replace('_link', '') in RANKS else 9
+# Inventory numbers a DOT keeps on roads that are signed otherwise (Fable review 12-02): VA 48 = Blue Ridge Parkway / Skyline Drive.
+SKIP_ROUTES = {'VA 48'}
 SECONDARY = {'NC': 1000, 'VA': 600, 'HI': 1000}  # HI: 4-digit numbers are internal route ids, not signed
 UA = {'User-Agent': 'RouteAll road data (continuity-fill.py)'}
 
@@ -101,16 +103,19 @@ def main():
         if not gaps:
             continue
         grid = dot_index(os.path.join(src, f'{st}-dot.jsonl'), st)
-        for g in gaps:
+        for gi, g in enumerate(gaps):
             # Only a hole in line with the route: short, nearly straight between the numbered ends (a frontage or a loop through an
             # interchange is neither; Google check 12-02: US 380 University Dr frontage, I 5 onto the Colorado St Fwy Ext).
-            if g['unnumberedM'] > 1500 or g['pathM'] > 1.25 * max(g['straightM'], 1):
+            if g['route'] in SKIP_ROUTES or len(g['ways']) > 10 or g['unnumberedM'] > 1500 or g['pathM'] > 1.25 * max(g['straightM'], 1):
                 continue
             # A gap of ramps alone is an interchange (TX 183 / TX 360 at DFW, Google check 12-02): no fill.
             if all(w['hw'].endswith('_link') for w in g['ways']):
                 continue
             for w in g['ways']:
                 wid = int(w['id'])
+                # The tiles already number it with a variant of this number (I 5S on the Colorado St Fwy Ext, Fable review 12-02).
+                if any(g['route'].split()[1] in re.findall(r'\d+', r) for r in w.get('refs', [])):
+                    continue
                 if w['hw'].endswith('_link'):  # ramps: where the Google check found the wrong fills (interchanges); OSM leaves ramps unnumbered
                     continue
                 # Plain numbers only: a lettered route (US 13A, I 35E) is written differently from state to state (US 13 Alt).
@@ -126,13 +131,13 @@ def main():
                     continue
                 if not g['route'].split()[1].isdigit() or wid in taken or g['route'] in w['routes'] or share(grid, g['route'], w['coords']) < SHARE:
                     continue
-                e = want.setdefault(wid, {'st': st, 'hw': w['hw'], 'coords': w['coords'], 'add': {}})
+                e = want.setdefault(wid, {'st': st, 'hw': w['hw'], 'coords': w['coords'], 'add': {}, 'gap': f'{st}{gi}'})
                 e['add'][g['route']] = g.get('refAs') or g['route']
     tags = osm_tags(want)
     groups = defaultdict(list)
     for wid, e in want.items():
         t = tags.get(wid)
-        if t is None or t.get('highway') != e['hw']:
+        if t is None or t.get('highway') != e['hw'] or 'no' in (t.get('hgv'), t.get('motor_vehicle'), t.get('access')):
             continue  # deleted or reclassed since the build: the next audit sees it fresh
         own = [x.strip() for x in (t.get('ref') or '').split(';') if x.strip()]
         # A frontage road is beside the route, never on it (TX 183 Airport Fwy, US 380 University Dr: Google check 12-02).
@@ -146,9 +151,9 @@ def main():
         if not add:
             continue
         when = {'highway': e['hw'], **({'ref': t['ref']} if own else {})}
-        groups[(e['st'], json.dumps(when, sort_keys=True), ';'.join(own + add))].append((wid, e['coords']))
+        groups[(e['st'], e['gap'], json.dumps(when, sort_keys=True), ';'.join(own + add))].append((wid, e['coords']))  # one entry per gap: a tight box
     made = defaultdict(int)
-    for (st, when, ref), ws in sorted(groups.items()):
+    for (st, _gap, when, ref), ws in sorted(groups.items()):
         xs = [x for _, c in ws for x, _ in c]; ys = [y for _, c in ws for _, y in c]
         extra['entries'].append({'state': st, 'set': {'ref': ref}, 'when': json.loads(when),
                                  'box': [round(min(ys) - 5e-4, 5), round(min(xs) - 5e-4, 5), round(max(ys) + 5e-4, 5), round(max(xs) + 5e-4, 5)],
