@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeIdrive, normalizeMdt, normalizeHdot, wzdxSources, normalizeWzdx, refreshEvents } from '../events.mjs';
+import { normalizeIdrive, normalizeMdt, normalizeHdot, normalizeNm, wzdxSources, normalizeWzdx, refreshEvents } from '../events.mjs';
 import { memoryStore } from '../store.mjs';
 
 const AR_LANES = { id: 'ar-lane-closures', name: 'Arkansas DOT (IDrive Arkansas)' };
@@ -86,4 +86,26 @@ test('one source failing (network error, bad JSON, a throwing reader) never stop
   assert.equal(feeds['ar-full-closures'].status, 'fresh');
   for (const id of ['nmroads', 'mdt-construction', 'hidot']) assert.notEqual(feeds[id].status, 'fresh', id);
   assert.ok(result.count >= 2);
+});
+
+test('New Mexico: its full and seasonal closures are kept as closures, alerts are not, and "northbound, southbound" means both', () => {
+  const src = { id: 'nmroads', name: 'New Mexico DOT (NMRoads)' };
+  const f = (event_type, direction = 'northbound, southbound') => ({ id: event_type, properties: { core_details: { event_type, direction, road_names: ['NM-539'], description: 'Closed' } },
+    geometry: { type: 'LineString', coordinates: [[-107.9, 36.9], [-107.9, 36.95]] } });
+  const c = normalizeNm(f('Closure'), src);
+  assert.equal(c.type, 'closure');
+  assert.equal(c.impact, 'all-lanes-closed');
+  assert.equal(c.dir, null);
+  assert.equal(normalizeNm(f('Seasonal Closure'), src).type, 'closure');
+  assert.equal(normalizeNm(f('Alert'), src), null);
+  assert.equal(normalizeNm(f('work-zone', 'eastbound'), src).dir, 'eastbound');
+});
+
+test('Arkansas: all lanes closed without alternating flow is a closure; a null feature is skipped, not thrown', () => {
+  const r = normalizeIdrive(arFeature({ alternating_direction: false }), AR_LANES);
+  assert.equal(r.impact, 'all-lanes-closed');
+  assert.equal(r.type, 'closure');
+  assert.equal(normalizeIdrive(null, AR_LANES), null);
+  assert.equal(normalizeMdt(null, {}), null);
+  assert.equal(normalizeHdot(null, { id: 'hidot' }), null);
 });

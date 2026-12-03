@@ -61,7 +61,7 @@ const HDOT_QUERY = new URLSearchParams({
   outSR: '4326', resultRecordCount: String(HDOT_PAGE_SIZE), f: 'geojson',
 });
 const PUBLIC_ROADWORK = [
-  { id: 'nmroads', name: 'New Mexico DOT (NMRoads)', state: 'new-mexico', url: 'https://nmroads.com/nmroads.json', normalize: normalizeWzdx },
+  { id: 'nmroads', name: 'New Mexico DOT (NMRoads)', state: 'new-mexico', url: 'https://nmroads.com/nmroads.json', normalize: normalizeNm },
   { id: 'ar-full-closures', name: 'Arkansas DOT (IDrive Arkansas)', state: 'arkansas', url: `${IDRIVE}/closures.geojson`, normalize: normalizeIdrive },
   { id: 'ar-lane-closures', name: 'Arkansas DOT (IDrive Arkansas)', state: 'arkansas', url: `${IDRIVE}/laneclosures.geojson`, normalize: normalizeIdrive },
   { id: 'mdt-construction', name: 'Montana DOT', state: 'montana', url: 'https://mt.cdn.iteris-atis.com/geojson/icons/metadata/icons.construction.geojson', normalize: normalizeMdt },
@@ -140,7 +140,8 @@ export function normalizeWzdx(feature, source) {
   return {
     id: `${source.id}:${feature.id ?? p.id ?? `${line[0]}`}`,
     type: p.vehicle_impact === 'all-lanes-closed' ? 'closure' : 'work_zone',
-    road, dir: core.direction && core.direction !== 'unknown' ? core.direction : null,
+    // A direction listing several ('northbound, southbound', New Mexico) means both: no single direction.
+    road, dir: core.direction && core.direction !== 'unknown' && !String(core.direction).includes(',') ? core.direction : null,
     desc: clip(String(core.description ?? '').trim()),
     impact, lanes: null,
     from, to, src: source.name, lon: line[0][0], lat: line[0][1], line: line.length > 1 ? line : null,
@@ -287,7 +288,7 @@ function idriveTime(value, endOfDay = false) {
 }
 
 function publicRoadworkEvent(feature, source, { key, road, dir, desc, impact = null, from, to, upd, place }) {
-  const line = linePoints(feature.geometry);
+  const line = linePoints(feature?.geometry);
   if (key == null || !line.length) return null;
   const closed = impact === 'all-lanes-closed' || impact === 'ramp-closed';
   return {
@@ -298,21 +299,31 @@ function publicRoadworkEvent(feature, source, { key, road, dir, desc, impact = n
   };
 }
 
+// NMRoads is WZDx-shaped, but its full road closures carry event_type 'Closure' / 'Seasonal Closure' (not WZDx): read them as
+// closed work zones. Its weather and other alerts stay out.
+export function normalizeNm(feature, source) {
+  const p = feature?.properties ?? {};
+  const t = (p.core_details ?? p).event_type;
+  if (t !== 'Closure' && t !== 'Seasonal Closure') return normalizeWzdx(feature, source);
+  return normalizeWzdx({ ...feature, properties: { ...p, vehicle_impact: 'all-lanes-closed', core_details: { ...(p.core_details ?? {}), event_type: 'work-zone' } } }, source);
+}
+
 const AR_ROUTE_PREFIX = { Interstate: 'I', US: 'US', State: 'AR' };
 export function normalizeIdrive(feature, source) {
-  const p = feature.properties ?? {};
+  const p = feature?.properties ?? {};
   const fullClosure = source.id === 'ar-full-closures';
   if (!fullClosure && p.closure_type !== 'lane_closure') return null;
   const road = p.short_route_name || [AR_ROUTE_PREFIX[p.route_type], p.route].filter(Boolean).join(' ');
   const impact = fullClosure ? 'all-lanes-closed'
     : p.restriction_only === true ? 'all-lanes-open'
     : p.alternating_direction === true ? 'alternating-one-way'
+    : p.lanes_closed === 'All' ? 'all-lanes-closed'
     : p.lanes_closed && p.lanes_closed !== 'All' && !/^(?:Left |Right )?Shoulder$/i.test(p.lanes_closed) ? 'some-lanes-closed' : null;
   const desc = [
     p.max_width_load_string && `Maximum width ${p.max_width_load_string}`,
     p.vertical_clearance_string && `Vertical clearance ${p.vertical_clearance_string}`,
     p.effective_dates_name && p.closure_hours ? `${p.effective_dates_name}, ${p.closure_hours}` : p.closure_hours,
-    p.description?.trim(), p.travel_impact, p.detour_info,
+    String(p.description ?? '').trim(), p.travel_impact, p.detour_info,
   ].filter(Boolean).join(' · ');
   return publicRoadworkEvent(feature, source, {
     key: p.gid ?? p.id, road, dir: cardinalDirection(p.travel_direction_name), desc, impact,
@@ -333,9 +344,9 @@ function mdtTime(report, label) {
 }
 
 export function normalizeMdt(feature, source) {
-  const p = feature.properties ?? {};
-  const coordinates = feature.geometry?.coordinates;
-  if (p.category !== 'cnstr' || feature.geometry?.type !== 'Point' || !Array.isArray(coordinates)) return null;
+  const p = feature?.properties ?? {};
+  const coordinates = feature?.geometry?.coordinates;
+  if (p.category !== 'cnstr' || feature?.geometry?.type !== 'Point' || !Array.isArray(coordinates)) return null;
   // MDT publishes the longitude and latitude as strings.
   const geometry = { type: 'Point', coordinates: coordinates.map((value) => String(value ?? '').trim() ? Number(value) : NaN) };
   const report = String(p.enhanced_report ?? '');
@@ -348,7 +359,7 @@ export function normalizeMdt(feature, source) {
 }
 
 export function normalizeHdot(feature, source) {
-  const p = feature.properties ?? {};
+  const p = feature?.properties ?? {};
   if (!Number.isFinite(p.beginDate) || !Number.isFinite(p.enDate) || p.beginDate >= p.enDate) return null;
   const impact = p.ClosureSide === 'Full' ? (p.CloseFact === 'Ramp' ? 'ramp-closed' : 'all-lanes-closed')
     : p.CloseFact === 'Lane' ? 'some-lanes-closed' : null;
@@ -364,7 +375,8 @@ export function normalizeHdot(feature, source) {
 const asArray = (j, id) => { if (!Array.isArray(j)) throw new Error(`${id}: not a list`); return j; };
 function geojsonRows(body, source, normalize) {
   const features = asArray(body?.features, source.id);
-  if (source.limit && features.length >= source.limit) throw new Error(`${source.id}: feature service reached its record limit`);
+  // An ArcGIS service flags a truncated page itself; the record limit is the backstop if it ever stops saying so.
+  if (body?.properties?.exceededTransferLimit || body?.exceededTransferLimit || (source.limit && features.length >= source.limit)) throw new Error(`${source.id}: feature service reached its record limit`);
   return features.map((feature) => normalize(feature, source));
 }
 
