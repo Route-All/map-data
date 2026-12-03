@@ -278,6 +278,8 @@ const KEY_HEADER = {
   ordot: (key) => ({ 'Ocp-Apim-Subscription-Key': key }),
   massdot__cwz: (key) => ({ authorization: `Bearer ${key}` }),
   mdot_4: (key) => ({ api_key: key }),
+  // NYSDOT's CARS API: the key is the Basic Authentication string its API console generates (USDOT's key instructions).
+  nysdot: (key) => ({ authorization: `Basic ${key}` }),
 };
 // Feeds whose registry URL has no placeholder for the key: the query parameter it goes in (NCDOT's DriveNC is an Arcadis
 // 511 site, which answers "Invalid Key" without `key=`).
