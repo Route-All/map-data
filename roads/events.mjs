@@ -40,10 +40,10 @@ const EXTRA_WZDX = [
 ];
 // States whose 511 site runs on Arcadis' platform. Their keyless /api/wzdx answers an empty feed (the state has not turned
 // WZDx export on, 2026-12-03), so these are read from the platform's developer API, one free key per site
-// (`/api/v2/get/event`, 10 calls a minute). A site with no key in ROADWORK_KEYS (id → key) is skipped.
+// (`/api/v2/get/event`, 10 calls a minute). A site with no key in ROADWORK_KEYS (id → key) is skipped. 511PA issues no keys:
+// PennDOT's feed is its RCRS API, granted by request form (2026-12-03), and needs its own reader.
 export const ARCADIS_511 = [
   { id: 'ga511', name: 'Georgia DOT (511GA)', state: 'georgia', host: 'https://511ga.org' },
-  { id: 'pa511', name: 'PennDOT (511PA)', state: 'pennsylvania', host: 'https://www.511pa.com' },
   { id: 'ctroads', name: 'Connecticut DOT (CTroads)', state: 'connecticut', host: 'https://ctroads.org' },
   { id: 'udot511', name: 'Utah DOT (UDOT Traffic)', state: 'utah', host: 'https://udottraffic.utah.gov' },
   { id: 'la511', name: 'Louisiana DOTD (511LA)', state: 'louisiana', host: 'https://www.511la.org' },
