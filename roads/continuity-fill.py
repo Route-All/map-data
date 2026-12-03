@@ -45,13 +45,14 @@ UA = {'User-Agent': 'RouteAll road data (continuity-fill.py)'}
 
 def route_of(ref, st):  # continuity.mjs routeOf, for the DOT's printed numbers ("US-59", "SH-21", "M-22")
     import re
-    m = re.match(r'^(INTERSTATE|IH|I|USH|US|SH|SR|STATE HIGHWAY|[A-Z]{1,2})[\s-]*0*(\d+[A-Z]?)$', str(ref).strip().upper())
-    if not m:
+    m = re.match(r'^(INTERSTATE|IH|I|USH|US|SH|SR|STATE HIGHWAY|[A-Z]{1,2})[\s-]*0*(\d+)([A-Z]?)(?:[\s-]+(BUSINESS|BUS|ALTERNATE|ALT|BYPASS|BYP|TRUCK|TRK|SPUR|LOOP|CONNECTOR|CONN))?$', str(ref).strip().upper())
+    if not m or (m[3] and m[4]):
         return None
+    VARIANT = {'BUSINESS': 'B', 'BUS': 'B', 'ALTERNATE': 'A', 'ALT': 'A', 'BYPASS': 'Y', 'BYP': 'Y', 'TRUCK': 'T', 'TRK': 'T', 'SPUR': 'S', 'LOOP': 'L', 'CONNECTOR': 'C', 'CONN': 'C'}
     p = {'INTERSTATE': 'I', 'IH': 'I', 'I': 'I', 'USH': 'US', 'US': 'US', 'SH': st, 'SR': st, 'STATE HIGHWAY': st}.get(m[1])
     if p is None and m[1] in (st, {'MI': 'M', 'KS': 'K', 'NE': 'N'}.get(st)):
         p = st
-    return p and f'{p} {m[2]}'
+    return p and f"{p} {m[2]}{m[3] or (VARIANT[m[4]] if m[4] else '')}"
 
 
 def seg_m(p, a, b):

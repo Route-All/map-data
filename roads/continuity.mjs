@@ -22,13 +22,18 @@ const BRANCH_M = 40; // vertices walked back from a dead end looking for the for
 
 /** States whose own routes are signed with one letter (M-22, K-10, N-2), as ingest.py NET. */
 const LETTER = { MI: 'M', KS: 'K', NE: 'N' };
-/** "US-59", "IH 0069", "SH 21" → "US 59", "I 69", "TX 21"; anything else (FM, Loop, BUS, other states) → null. */
+/** A route's variant written as a word ("US 95 ALT", "US 20 Business", relation modifier "Alternate") is the lettered route the DOTs
+ *  print ("US-95A", "US-20B"): one route, not two (ChatGPT review of the audit, 2026-12-02: 53 false holes from worded refs). */
+export const VARIANT = { BUSINESS: 'B', BUS: 'B', ALTERNATE: 'A', ALT: 'A', BYPASS: 'Y', BYP: 'Y', TRUCK: 'T', TRK: 'T', SPUR: 'S', LOOP: 'L', CONNECTOR: 'C', CONN: 'C' };
+/** "US-59", "IH 0069", "SH 21", "US 95 ALT" → "US 59", "I 69", "TX 21", "US 95A"; anything else (FM, Loop 224, other states) → null. */
 export function routeOf(ref, st) {
-  const m = /^(INTERSTATE|IH|I|USH|US|SH|SR|STATE HIGHWAY|[A-Z]{1,2})[\s-]*0*(\d+[A-Z]?)$/.exec(String(ref).trim().toUpperCase());
+  const m = /^(INTERSTATE|IH|I|USH|US|SH|SR|STATE HIGHWAY|[A-Z]{1,2})[\s-]*0*(\d+)([A-Z]?)(?:[\s-]+(BUSINESS|BUS|ALTERNATE|ALT|BYPASS|BYP|TRUCK|TRK|SPUR|LOOP|CONNECTOR|CONN))?$/
+    .exec(String(ref).trim().toUpperCase());
   if (!m) return null;
   const p = { INTERSTATE: 'I', IH: 'I', I: 'I', USH: 'US', US: 'US', SH: st, SR: st, 'STATE HIGHWAY': st }[m[1]]
     ?? (m[1] === st || m[1] === LETTER[st] ? st : null);
-  return p && `${p} ${m[2]}`;
+  if (m[3] && m[4]) return null; // "US 13A Business": a variant of a variant, rare enough to leave alone
+  return p && `${p} ${m[2]}${m[3] || (m[4] ? VARIANT[m[4]] : '')}`;
 }
 /** Route numbers of one way: its refs plus its route relations (`routes` tag: network|ref|modifier|role|direction;...). */
 export function routesOf(refs, routesTag, st) {
@@ -36,9 +41,11 @@ export function routesOf(refs, routesTag, st) {
   for (const r of refs) for (const piece of String(r).split(';')) { const x = routeOf(piece, st); if (x) out.add(x); }
   for (const rel of String(routesTag ?? '').split(';').filter(Boolean)) {
     const [network, ref, modifier] = rel.split('|');
-    if (modifier) continue; // BUS / BYP / ALT are other routes
     const pre = network === 'US:I' ? 'I' : network === 'US:US' ? 'US' : network === `US:${st}` ? st : null;
-    if (pre && ref) { const x = routeOf(`${pre} ${ref}`, st); if (x) out.add(x); }
+    // A modifier (Business, Alternate, ...) is its own lettered route; an unknown one is skipped.
+    const word = modifier ? String(modifier).trim().toUpperCase() : '';
+    if (word && !VARIANT[word]) continue;
+    if (pre && ref) { const x = routeOf(`${pre} ${ref}${word ? ' ' + word : ''}`, st); if (x) out.add(x); }
   }
   return out;
 }
@@ -243,7 +250,7 @@ function pointSegmentM(p, a, b) {
 if (process.argv[1]?.endsWith('continuity.mjs')) {
   const [st, box, out, dotFile] = process.argv.slice(2);
   if (!st || !box) throw new Error('usage: node continuity.mjs <ST> <west,south,east,north> [out.json] [dot.jsonl]');
-  const ways = await liveWays(st, box.split(',').map(Number), path.join(import.meta.dirname, '.build/continuity-cache'));
+  const ways = await liveWays(st, box.split(',').map(Number), path.join(import.meta.dirname, process.env.TILE_CACHE || '.build/continuity-cache'));
   const gaps = findGaps(ways, st).sort((a, b) => b.unnumberedM - a.unnumberedM);
   const routes = new Set(ways.flatMap((w) => [...w.routes]));
   if (dotFile) {
