@@ -60,12 +60,19 @@ const HDOT_QUERY = new URLSearchParams({
   outFields: 'OBJECTID,globalid,Route,RoadName,direct,CloseFact,ClosureSide,beginDate,enDate,EditDate,Island,DirPRemarks,Remarks',
   outSR: '4326', resultRecordCount: String(HDOT_PAGE_SIZE), f: 'geojson',
 });
+const TDOT_EVENTS = 'https://spatial.tdot.tn.gov/arcgis/rest/services/Smartway/Smartway_Events/MapServer/0/query';
+const TDOT_QUERY = new URLSearchParams({ where: "EVENT_TYPE = 'Operations'", outFields: '*', outSR: '4326', resultRecordCount: '2000', f: 'geojson' });
 const PUBLIC_ROADWORK = [
   { id: 'nmroads', name: 'New Mexico DOT (NMRoads)', state: 'new-mexico', url: 'https://nmroads.com/nmroads.json', normalize: normalizeNm },
   { id: 'ar-full-closures', name: 'Arkansas DOT (IDrive Arkansas)', state: 'arkansas', url: `${IDRIVE}/closures.geojson`, normalize: normalizeIdrive },
   { id: 'ar-lane-closures', name: 'Arkansas DOT (IDrive Arkansas)', state: 'arkansas', url: `${IDRIVE}/laneclosures.geojson`, normalize: normalizeIdrive },
   { id: 'mdt-construction', name: 'Montana DOT', state: 'montana', url: 'https://mt.cdn.iteris-atis.com/geojson/icons/metadata/icons.construction.geojson', normalize: normalizeMdt },
   { id: 'hidot', name: 'Hawaii DOT', state: 'hawaii', url: `${HDOT_SECTIONS}?${HDOT_QUERY}`, normalize: normalizeHdot, limit: HDOT_PAGE_SIZE },
+  // TDOT's public SmartWay layer: road work ('Operations') as points, keyless. Partial until TDOT's OpenData key (`tdot`) comes.
+  { id: 'tdot-smartway', name: 'Tennessee DOT (SmartWay)', state: 'tennessee', url: `${TDOT_EVENTS}?${TDOT_QUERY}`, normalize: normalizeTdot, limit: 2000 },
+  // 511SC publishes construction as Iteris icons, like Montana's, in Eastern time and with no category field.
+  { id: 'sc511-construction', name: 'South Carolina DOT (511SC)', state: 'south-carolina', url: 'https://sc.cdn.iteris-atis.com/geojson/icons/metadata/icons.construction.geojson',
+    normalize: normalizeMdt, zone: 'America/New_York', anyCategory: true },
 ];
 // RouteAll is US-only (owner, 2026-11-26): nothing outside the US is published. The registry's `state`
 // field names a feed's jurisdiction ("texas", "New Hampshire, Vermont, Maine"). A feed it does not place
@@ -269,6 +276,8 @@ const DIRECTIONS = {
 const cardinalDirection = (value) => DIRECTIONS[String(value ?? '').trim().toLowerCase()] ?? null;
 const ARKANSAS_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', timeZoneName: 'longOffset' });
 const MONTANA_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', timeZoneName: 'longOffset' });
+const ZONES = new Map();
+const zoneTime = (zone) => (zone ? ZONES.get(zone) ?? ZONES.set(zone, new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' })).get(zone) : MONTANA_TIME);
 
 // These sources publish local wall time. Resolve the UTC offset at the event date, including daylight saving.
 function localTime(iso, zone) {
@@ -333,28 +342,53 @@ export function normalizeIdrive(feature, source) {
   });
 }
 
-function mdtTime(report, label) {
+function mdtTime(report, label, zone = MONTANA_TIME) {
   const pattern = new RegExp(`${label} Date:\\s*(?:&nbsp;\\s*)*(\\d{1,2})/(\\d{1,2})/(\\d{4})\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s+(AM|PM)`, 'i');
   const value = pattern.exec(report);
   if (!value) return null;
   const [, month, day, year, hour, minute, second = '00', meridiem] = value;
   const hour24 = Number(hour) % 12 + (meridiem.toUpperCase() === 'PM' ? 12 : 0);
   const pad = (part) => String(part).padStart(2, '0');
-  return localTime(`${year}-${pad(month)}-${pad(day)}T${pad(hour24)}:${minute}:${second}`, MONTANA_TIME);
+  return localTime(`${year}-${pad(month)}-${pad(day)}T${pad(hour24)}:${minute}:${second}`, zone);
 }
 
 export function normalizeMdt(feature, source) {
   const p = feature?.properties ?? {};
   const coordinates = feature?.geometry?.coordinates;
-  if (p.category !== 'cnstr' || feature?.geometry?.type !== 'Point' || !Array.isArray(coordinates)) return null;
+  if ((!source.anyCategory && p.category !== 'cnstr') || feature?.geometry?.type !== 'Point' || !Array.isArray(coordinates)) return null;
   // MDT publishes the longitude and latitude as strings.
   const geometry = { type: 'Point', coordinates: coordinates.map((value) => String(value ?? '').trim() ? Number(value) : NaN) };
   const report = String(p.enhanced_report ?? '');
   const desc = String(p.report ?? p.headline ?? '').replace(/<[^>]+>|&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim();
   return publicRoadworkEvent({ geometry }, source, {
     key: p.event_id, road: p.route, dir: cardinalDirection(p.dir), desc,
-    from: mdtTime(report, 'Start'), to: mdtTime(report, 'End'),
+    from: mdtTime(report, 'Start', zoneTime(source.zone)), to: mdtTime(report, 'End', zoneTime(source.zone)),
     upd: Number.isFinite(p.last_update) ? p.last_update * 1000 : null, place: p.location_description,
+  });
+}
+
+/**
+ * One TDOT SmartWay 'Operations' point → an event row. Both directions' lane text decide the impact (HAS_CLOSURE does not:
+ * it is set on lane closures too): "all lanes blocked" / "<Dir> closed" is closed, unless the notice says flagging or one lane,
+ * which is alternating one-way; "lane (of N lanes) blocked" is some lanes closed; shoulders, ramps or "no lanes blocked" is none.
+ * The road is only in DESCRIPTION ("Interstate 24 EB in Coffee County - ..."). Dates are epoch ms.
+ */
+const TN_ROAD = /^(Interstate|State Route|US Highway|U\.S\. Highway|US)\s+(\d+\w?)/i;
+export function normalizeTdot(feature, source) {
+  const p = feature?.properties ?? {};
+  if (p.EVENT_TYPE !== 'Operations' || p.ID == null) return null;
+  const sides = [p.VEHICLE_IMPACT, p.OPPOSITE_VEHICLE_IMPACT].map((v) => String(v ?? ''));
+  const text = String(p.DESCRIPTION ?? '').trim();
+  const closed = sides.some((v) => /\ball lanes blocked\b|^\w+bound closed\b/i.test(v));
+  const lanes = sides.some((v) => /\blanes? \(of \d+ lanes\) blocked/i.test(v));
+  const impact = closed ? (/flagg|1 lane|one lane|alternat/i.test(text) ? 'alternating-one-way' : 'all-lanes-closed') : lanes ? 'some-lanes-closed' : null;
+  const m = TN_ROAD.exec(text);
+  const road = m ? (/^interstate/i.test(m[1]) ? `I-${m[2]}` : /^state/i.test(m[1]) ? `SR-${m[2]}` : `US-${m[2]}`) : null;
+  const num = (v) => (Number.isFinite(v) && v > 0 ? v : null);
+  return publicRoadworkEvent(feature, source, {
+    key: p.ID, road, dir: cardinalDirection(p.CD_DIRECTION),
+    desc: p.EVENT_SUBTYPE && !text.includes(p.EVENT_SUBTYPE) ? `${p.EVENT_SUBTYPE} · ${text}` : text, impact,
+    from: num(p.START_DATE), to: num(p.END_DATE), upd: num(p.REVISED_DATE), place: p.COUNTY_NAME && `${p.COUNTY_NAME} County`,
   });
 }
 
