@@ -77,6 +77,9 @@ test('wzdxSources puts each keyed feed\'s key where that feed expects it', () =>
   assert.equal(out.ncdot.url, 'https://nc.example/wzdx?key=k1');
   assert.deepEqual(out.nysdot.headers, { authorization: 'Basic b64' });
   assert.equal(out.wydot, undefined);
+  const wy = wzdxSources([keyed('wydot', 'https://sdx.example/api/wz/cwz-feed?postalAbbreviation=wy')], { wydot: 'k2' })[0];
+  assert.deepEqual(wy.headers, { apikey: 'k2' });
+  assert.equal(wy.url, 'https://sdx.example/api/wz/cwz-feed?postalAbbreviation=wy');
 });
 
 test('a null latitude, a missing ID or a half-null end point never places an event on the equator', () => {
@@ -100,4 +103,22 @@ test('a keyed feed that fails never writes its key into the public manifest', as
   const text = [...store.objects.values()].map((b) => b.toString('utf8')).join('\n');
   assert.match(text, /\*\*\*/, 'the masked error is in the manifest');
   assert.ok(!text.includes(secret) && !text.includes(encodeURIComponent(secret)));
+});
+
+test('an SDX 400 "returned no features" is a fresh empty feed; any other 400 keeps the last snapshot', async () => {
+  const { refreshEvents } = await import('../events.mjs');
+  const { memoryStore } = await import('../store.mjs');
+  const run = async (body) => {
+    const store = memoryStore();
+    const reg = [{ feedname: 'wydot', issuingorganization: 'WYDOT', state: 'wyoming', url: { url: 'https://sdx.example/api/wz/cwz-feed?postalAbbreviation=wy' }, active: true, needapikey: true }];
+    const fetchImpl = async (url) => String(url).includes('69qe-yiui') ? new Response(JSON.stringify(reg), { status: 200 })
+      : String(url).includes('sdx.example') ? new Response(body, { status: 400 }) : new Response('[]', { status: 200 });
+    await refreshEvents(store, { fetchImpl, keys: { wydot: 'k' } });
+    const cur = await store.getJson('events/v2/current.json');
+    return (await store.getJson(cur.manifest)).feeds.wydot;
+  };
+  const empty = await run('{"errors":{"postalAbbreviation":["The value of WY returned no features."]}}');
+  assert.equal(empty.status, 'fresh');
+  assert.equal(empty.count, 0);
+  assert.notEqual((await run('bad request')).status, 'fresh');
 });
