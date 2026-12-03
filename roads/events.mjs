@@ -265,7 +265,16 @@ async function getBody(url, fetchImpl, seen = null, extraHeaders = {}) {
   if (seen?.modified) headers['if-modified-since'] = seen.modified;
   const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(25_000) });
   if (res.status === 304) return { unchanged: true, stamp: seen };
+  // Trihydro SDX (Wyoming) answers 400 "…returned no features." when the state has no work zones: that is a fresh, empty
+  // feed, not a failure, or old events would be kept and freshness would alert every 3 h.
+  if (res.status === 400) {
+    const text = await res.text();
+    if (/returned no features/i.test(text)) return { json: { type: 'FeatureCollection', features: [] }, stamp: { etag: null, modified: null, hash: sha256(new TextEncoder().encode(text)) } };
+    throw new Error('HTTP 400');
+  }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  // ponytail: SDX pages with X-Continuation-Token; only the first page is read. Warn so a truncated feed is seen.
+  if (res.headers.get('x-continuation-token')) console.log(`::warning::road work ${new URL(url).host}: more pages exist (X-Continuation-Token); only the first was read`);
   let bytes = new Uint8Array(await res.arrayBuffer());
   const stamp = { etag: res.headers.get('etag'), modified: res.headers.get('last-modified'), hash: sha256(bytes) };
   if (seen?.hash && seen.hash === stamp.hash) return { unchanged: true, stamp };
@@ -284,7 +293,6 @@ const KEY_HEADER = {
   // NYSDOT's CARS API: the key is the Basic Authentication string its API console generates (USDOT's key instructions).
   nysdot: (key) => ({ authorization: `Basic ${key}` }),
   // Trihydro's SDX (Wyoming's CWZ feed) takes the key in an `apikey` header; Bearer and x-api-key answer 401 (checked 12-03).
-  // ponytail: first page only; SDX pages with an X-Continuation-Token header, which WY did not send (19 features). Follow it if a page comes back full.
   wydot: (key) => ({ apikey: key }),
 };
 // Feeds whose registry URL has no placeholder for the key: the query parameter it goes in (NCDOT's DriveNC is an Arcadis
