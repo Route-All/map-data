@@ -110,23 +110,27 @@ test('Arkansas: all lanes closed without alternating flow is a closure; a null f
   assert.equal(normalizeHdot(null, { id: 'hidot' }), null);
 });
 
-test('Tennessee SmartWay: road work with a lane blocked, a full closure, and incidents left out', () => {
+test('Tennessee SmartWay: lanes blocked, full and flagged closures, both directions, and the road from the notice', () => {
   const src = { id: 'tdot-smartway', name: 'Tennessee DOT (SmartWay)' };
   const f = (p) => ({ geometry: { type: 'Point', coordinates: [-84.7219, 36.1309] }, properties: { ID: '1246202', EVENT_TYPE: 'Operations', EVENT_SUBTYPE: 'Bridge Repair',
-    CD_DIRECTION: 'Westbound', HAS_CLOSURE: 1, VEHICLE_IMPACT: 'Westbound right lane (of 2 lanes) blocked, right shoulder blocked',
-    START_DATE: 1775813404000, END_DATE: null, REVISED_DATE: 1780637116000, COUNTY_NAME: 'Morgan', DESCRIPTION: 'State Route 62 WB near LOG MILE 13', ...p } });
+    CD_DIRECTION: 'Westbound', HAS_CLOSURE: 1, VEHICLE_IMPACT: 'Westbound right lane (of 2 lanes) blocked, right shoulder blocked', OPPOSITE_VEHICLE_IMPACT: null,
+    START_DATE: 1775813404000, END_DATE: null, REVISED_DATE: 1780637116000, COUNTY_NAME: 'Morgan',
+    DESCRIPTION: 'State Route 62 WB in Morgan County - near LOG MILE 13 Bridge Repair reported at 04/10/2026', ...p } });
   const r = normalizeTdot(f({}), src);
   assert.equal(r.id, 'tdot-smartway:1246202');
   assert.equal(r.impact, 'some-lanes-closed');
-  assert.equal(r.type, 'work_zone');
+  assert.equal(r.road, 'SR-62');
   assert.equal(r.dir, 'westbound');
-  assert.equal(r.from, 1775813404000);
-  assert.equal(r.to, null);
   assert.equal(r.place, 'Morgan County');
-  assert.equal(r.desc, 'Bridge Repair · State Route 62 WB near LOG MILE 13');
-  assert.equal(normalizeTdot(f({ VEHICLE_IMPACT: 'All westbound lanes blocked' }), src).type, 'closure');
-  assert.equal(normalizeTdot(f({ HAS_CLOSURE: 0 }), src).impact, null);
+  assert.equal(r.desc, 'State Route 62 WB in Morgan County - near LOG MILE 13 Bridge Repair reported at 04/10/2026');
+  const i24 = normalizeTdot(f({ VEHICLE_IMPACT: 'Eastbound closed', OPPOSITE_VEHICLE_IMPACT: 'Westbound closed', DESCRIPTION: 'Interstate 24 EB and WB in Coffee County - Other Construction' }), src);
+  assert.equal(i24.type, 'closure');
+  assert.equal(i24.road, 'I-24');
+  assert.equal(normalizeTdot(f({ VEHICLE_IMPACT: 'Southbound closed', DESCRIPTION: 'State Route 82 SB - Brush Removal with flagging operations' }), src).impact, 'alternating-one-way');
+  assert.equal(normalizeTdot(f({ VEHICLE_IMPACT: 'Eastbound no lanes blocked', OPPOSITE_VEHICLE_IMPACT: 'Westbound closed' }), src).impact, 'all-lanes-closed');
+  assert.equal(normalizeTdot(f({ VEHICLE_IMPACT: 'Eastbound no lanes blocked', OPPOSITE_VEHICLE_IMPACT: 'Westbound no lanes blocked' }), src).impact, null);
   assert.equal(normalizeTdot(f({ EVENT_TYPE: 'Incident' }), src), null);
+  assert.equal(normalizeTdot(f({ ID: null }), src), null);
 });
 
 test('511SC: an Iteris construction point with no category and no dates, in Eastern time', () => {

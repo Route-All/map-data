@@ -367,16 +367,27 @@ export function normalizeMdt(feature, source) {
   });
 }
 
-/** One TDOT SmartWay 'Operations' point → an event row. Its lane text decides closure vs. lanes closed; dates are epoch ms. */
+/**
+ * One TDOT SmartWay 'Operations' point → an event row. Both directions' lane text decide the impact (HAS_CLOSURE does not:
+ * it is set on lane closures too): "all lanes blocked" / "<Dir> closed" is closed, unless the notice says flagging or one lane,
+ * which is alternating one-way; "lane (of N lanes) blocked" is some lanes closed; shoulders, ramps or "no lanes blocked" is none.
+ * The road is only in DESCRIPTION ("Interstate 24 EB in Coffee County - ..."). Dates are epoch ms.
+ */
+const TN_ROAD = /^(Interstate|State Route|US Highway|U\.S\. Highway|US)\s+(\d+\w?)/i;
 export function normalizeTdot(feature, source) {
   const p = feature?.properties ?? {};
-  if (p.EVENT_TYPE !== 'Operations') return null;
-  const lanes = String(p.VEHICLE_IMPACT ?? '');
-  const impact = p.HAS_CLOSURE !== 1 ? null : /\ball (?:\w+ )?lanes?\b[^,]*\b(?:blocked|closed)/i.test(lanes) ? 'all-lanes-closed' : 'some-lanes-closed';
+  if (p.EVENT_TYPE !== 'Operations' || p.ID == null) return null;
+  const sides = [p.VEHICLE_IMPACT, p.OPPOSITE_VEHICLE_IMPACT].map((v) => String(v ?? ''));
+  const text = String(p.DESCRIPTION ?? '').trim();
+  const closed = sides.some((v) => /\ball lanes blocked\b|^\w+bound closed\b/i.test(v));
+  const lanes = sides.some((v) => /\blanes? \(of \d+ lanes\) blocked/i.test(v));
+  const impact = closed ? (/flagg|1 lane|one lane|alternat/i.test(text) ? 'alternating-one-way' : 'all-lanes-closed') : lanes ? 'some-lanes-closed' : null;
+  const m = TN_ROAD.exec(text);
+  const road = m ? (/^interstate/i.test(m[1]) ? `I-${m[2]}` : /^state/i.test(m[1]) ? `SR-${m[2]}` : `US-${m[2]}`) : null;
   const num = (v) => (Number.isFinite(v) && v > 0 ? v : null);
   return publicRoadworkEvent(feature, source, {
-    key: p.ID ?? p.OBJECTID, road: p.CD_ROAD_NAMES, dir: cardinalDirection(p.CD_DIRECTION),
-    desc: [p.EVENT_SUBTYPE, String(p.DESCRIPTION ?? '').trim()].filter(Boolean).join(' · '), impact,
+    key: p.ID, road, dir: cardinalDirection(p.CD_DIRECTION),
+    desc: p.EVENT_SUBTYPE && !text.includes(p.EVENT_SUBTYPE) ? `${p.EVENT_SUBTYPE} · ${text}` : text, impact,
     from: num(p.START_DATE), to: num(p.END_DATE), upd: num(p.REVISED_DATE), place: p.COUNTY_NAME && `${p.COUNTY_NAME} County`,
   });
 }
