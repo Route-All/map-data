@@ -283,6 +283,9 @@ const KEY_HEADER = {
   mdot_4: (key) => ({ api_key: key }),
   // NYSDOT's CARS API: the key is the Basic Authentication string its API console generates (USDOT's key instructions).
   nysdot: (key) => ({ authorization: `Basic ${key}` }),
+  // Trihydro's SDX (Wyoming's CWZ feed) takes the key in an `apikey` header; Bearer and x-api-key answer 401 (checked 12-03).
+  // ponytail: first page only; SDX pages with an X-Continuation-Token header, which WY did not send (19 features). Follow it if a page comes back full.
+  wydot: (key) => ({ apikey: key }),
 };
 // Feeds whose registry URL has no placeholder for the key: the query parameter it goes in (NCDOT's DriveNC is an Arcadis
 // 511 site, which answers "Invalid Key" without `key=`).

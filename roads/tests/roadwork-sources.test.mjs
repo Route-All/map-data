@@ -77,6 +77,9 @@ test('wzdxSources puts each keyed feed\'s key where that feed expects it', () =>
   assert.equal(out.ncdot.url, 'https://nc.example/wzdx?key=k1');
   assert.deepEqual(out.nysdot.headers, { authorization: 'Basic b64' });
   assert.equal(out.wydot, undefined);
+  const wy = wzdxSources([keyed('wydot', 'https://sdx.example/api/wz/cwz-feed?postalAbbreviation=wy')], { wydot: 'k2' })[0];
+  assert.deepEqual(wy.headers, { apikey: 'k2' });
+  assert.equal(wy.url, 'https://sdx.example/api/wz/cwz-feed?postalAbbreviation=wy');
 });
 
 test('a null latitude, a missing ID or a half-null end point never places an event on the equator', () => {
