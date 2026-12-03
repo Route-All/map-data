@@ -75,6 +75,7 @@ test('continuity: worded variants read as the lettered route; relation modifiers
   assert.equal(routeOf('US 20 Business', 'IL'), 'US 20B');
   assert.equal(routeOf('PA 54 Alternate', 'PA'), 'PA 54A');
   assert.equal(routeOf('US 58 BYP', 'VA'), 'US 58Y');
+  assert.equal(routeOf('US 1 TRK', 'NC'), 'US 1T');
   assert.equal(routeOf('Loop 224', 'TX'), null);
   assert.deepEqual([...routesOf([], 'US:US|20|Business||', 'IL')], ['US 20B']);
   assert.deepEqual([...routesOf([], 'US:US|20|Scenic||', 'IL')], []);
