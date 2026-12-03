@@ -51,6 +51,22 @@ export const ARCADIS_511 = [
 ];
 // Alabama DOT's ALGO Traffic: keyless JSON of its traffic events, roadwork among them (not WZDx).
 const ALGO = { id: 'algo', name: 'Alabama DOT (ALGO Traffic)', state: 'alabama', url: 'https://api.algotraffic.com/v4.0/TrafficEvents' };
+const IDRIVE = 'https://layers.idrivearkansas.com';
+const HDOT_SECTIONS = 'https://services.arcgis.com/HQ0xoN0EzDPBOEci/arcgis/rest/services/Lane_Closure_WFL1_View_NoEd/FeatureServer/0/query';
+const HDOT_PAGE_SIZE = 2000;
+const HDOT_QUERY = new URLSearchParams({
+  // The public map filters on Active and DIRPInfo. Keep enough future work for the display window to roll if a refresh fails.
+  where: "Active = 1 AND DIRPInfo = 'Yes' AND beginDate <> enDate AND enDate >= CURRENT_TIMESTAMP AND beginDate <= CURRENT_TIMESTAMP + INTERVAL '2' DAY",
+  outFields: 'OBJECTID,globalid,Route,RoadName,direct,CloseFact,ClosureSide,beginDate,enDate,EditDate,Island,DirPRemarks,Remarks',
+  outSR: '4326', resultRecordCount: String(HDOT_PAGE_SIZE), f: 'geojson',
+});
+const PUBLIC_ROADWORK = [
+  { id: 'nmroads', name: 'New Mexico DOT (NMRoads)', state: 'new-mexico', url: 'https://nmroads.com/nmroads.json', normalize: normalizeNm },
+  { id: 'ar-full-closures', name: 'Arkansas DOT (IDrive Arkansas)', state: 'arkansas', url: `${IDRIVE}/closures.geojson`, normalize: normalizeIdrive },
+  { id: 'ar-lane-closures', name: 'Arkansas DOT (IDrive Arkansas)', state: 'arkansas', url: `${IDRIVE}/laneclosures.geojson`, normalize: normalizeIdrive },
+  { id: 'mdt-construction', name: 'Montana DOT', state: 'montana', url: 'https://mt.cdn.iteris-atis.com/geojson/icons/metadata/icons.construction.geojson', normalize: normalizeMdt },
+  { id: 'hidot', name: 'Hawaii DOT', state: 'hawaii', url: `${HDOT_SECTIONS}?${HDOT_QUERY}`, normalize: normalizeHdot, limit: HDOT_PAGE_SIZE },
+];
 // RouteAll is US-only (owner, 2026-11-26): nothing outside the US is published. The registry's `state`
 // field names a feed's jurisdiction ("texas", "New Hampshire, Vermont, Maine"). A feed it does not place
 // ("n/a", "nps") is checked event by event against the Census state lines this repo publishes, before
@@ -108,8 +124,7 @@ export const inWindow = (r, now) => (r.to === null || r.to >= now) && (r.placed 
 /**
  * One WZDx v4 feature → an event row, whatever its dates (inWindow decides when it shows), or null
  * when it is finished, cancelled or a detour (the road it avoids is already shown). Work with every
- * lane open is kept: shoulder work and narrowed lanes still matter to an oversize load, and some
- * states (New Jersey) mark every zone so.
+ * lane open is kept: shoulder work and narrowed lanes still matter to an oversize load.
  */
 export function normalizeWzdx(feature, source) {
   const p = feature?.properties ?? {};
@@ -120,12 +135,15 @@ export function normalizeWzdx(feature, source) {
   const line = linePoints(feature.geometry);
   if (!line.length) return null;
   const road = (core.road_names ?? []).filter(Boolean).join(' / ') || null;
+  // NJIT marks even closures described in the notice as all-lanes-open. Show the notice without that label.
+  const impact = source.id === 'njdot' && p.vehicle_impact === 'all-lanes-open' ? null : impactCode(p.vehicle_impact);
   return {
     id: `${source.id}:${feature.id ?? p.id ?? `${line[0]}`}`,
     type: p.vehicle_impact === 'all-lanes-closed' ? 'closure' : 'work_zone',
-    road, dir: core.direction && core.direction !== 'unknown' ? core.direction : null,
+    // A direction listing several ('northbound, southbound', New Mexico) means both: no single direction.
+    road, dir: core.direction && core.direction !== 'unknown' && !String(core.direction).includes(',') ? core.direction : null,
     desc: clip(String(core.description ?? '').trim()),
-    impact: impactCode(p.vehicle_impact), lanes: null,
+    impact, lanes: null,
     from, to, src: source.name, lon: line[0][0], lat: line[0][1], line: line.length > 1 ? line : null,
     // When the state last changed this event, and where it is in words, for the detail sheet.
     upd: time(core.update_date ?? p.update_date), place: null,
@@ -242,8 +260,125 @@ export function normalizeAlgo(e) {
   };
 }
 
+const DIRECTIONS = {
+  n: 'northbound', nb: 'northbound', northbound: 'northbound',
+  s: 'southbound', sb: 'southbound', southbound: 'southbound',
+  e: 'eastbound', eb: 'eastbound', eastbound: 'eastbound',
+  w: 'westbound', wb: 'westbound', westbound: 'westbound',
+};
+const cardinalDirection = (value) => DIRECTIONS[String(value ?? '').trim().toLowerCase()] ?? null;
+const ARKANSAS_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', timeZoneName: 'longOffset' });
+const MONTANA_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', timeZoneName: 'longOffset' });
+
+// These sources publish local wall time. Resolve the UTC offset at the event date, including daylight saving.
+function localTime(iso, zone) {
+  const wall = time(`${iso}Z`);
+  if (wall === null) return null;
+  const offset = (utc) => zone.formatToParts(utc).find((part) => part.type === 'timeZoneName').value.slice(3);
+  const first = time(iso + offset(wall));
+  return time(iso + offset(first));
+}
+
+function idriveTime(value, endOfDay = false) {
+  if (typeof value !== 'string') return null;
+  const date = value.replace(' ', 'T');
+  const midnight = /^(\d{4}-\d{2}-\d{2})(?:T00:00:00)?$/.exec(date);
+  if (midnight) return localTime(midnight[1] + (endOfDay ? 'T23:59:59.999' : 'T00:00:00'), ARKANSAS_TIME);
+  return localTime(date, ARKANSAS_TIME);
+}
+
+function publicRoadworkEvent(feature, source, { key, road, dir, desc, impact = null, from, to, upd, place }) {
+  const line = linePoints(feature?.geometry);
+  if (key == null || !line.length) return null;
+  const closed = impact === 'all-lanes-closed' || impact === 'ramp-closed';
+  return {
+    id: `${source.id}:${key}`, type: closed ? 'closure' : 'work_zone',
+    road: road || null, dir, desc: clip(desc), impact, lanes: null,
+    from, to, src: source.name, lon: line[0][0], lat: line[0][1], line: line.length > 1 ? line : null,
+    upd, place: place || null,
+  };
+}
+
+// NMRoads is WZDx-shaped, but its full road closures carry event_type 'Closure' / 'Seasonal Closure' (not WZDx): read them as
+// closed work zones. Its weather and other alerts stay out.
+export function normalizeNm(feature, source) {
+  const p = feature?.properties ?? {};
+  const t = (p.core_details ?? p).event_type;
+  if (t !== 'Closure' && t !== 'Seasonal Closure') return normalizeWzdx(feature, source);
+  return normalizeWzdx({ ...feature, properties: { ...p, vehicle_impact: 'all-lanes-closed', core_details: { ...(p.core_details ?? {}), event_type: 'work-zone' } } }, source);
+}
+
+const AR_ROUTE_PREFIX = { Interstate: 'I', US: 'US', State: 'AR' };
+export function normalizeIdrive(feature, source) {
+  const p = feature?.properties ?? {};
+  const fullClosure = source.id === 'ar-full-closures';
+  if (!fullClosure && p.closure_type !== 'lane_closure') return null;
+  const road = p.short_route_name || [AR_ROUTE_PREFIX[p.route_type], p.route].filter(Boolean).join(' ');
+  const impact = fullClosure ? 'all-lanes-closed'
+    : p.restriction_only === true ? 'all-lanes-open'
+    : p.alternating_direction === true ? 'alternating-one-way'
+    : p.lanes_closed === 'All' ? 'all-lanes-closed'
+    : p.lanes_closed && p.lanes_closed !== 'All' && !/^(?:Left |Right )?Shoulder$/i.test(p.lanes_closed) ? 'some-lanes-closed' : null;
+  const desc = [
+    p.max_width_load_string && `Maximum width ${p.max_width_load_string}`,
+    p.vertical_clearance_string && `Vertical clearance ${p.vertical_clearance_string}`,
+    p.effective_dates_name && p.closure_hours ? `${p.effective_dates_name}, ${p.closure_hours}` : p.closure_hours,
+    String(p.description ?? '').trim(), p.travel_impact, p.detour_info,
+  ].filter(Boolean).join(' · ');
+  return publicRoadworkEvent(feature, source, {
+    key: p.gid ?? p.id, road, dir: cardinalDirection(p.travel_direction_name), desc, impact,
+    from: idriveTime(p.closure_starts) ?? (fullClosure ? time(p.date_closed?.replace(' at ', ' ')) : null),
+    to: idriveTime(p.closure_ends, true), upd: idriveTime(p.updated_date) ?? time(p.updated_at_time?.replace(' at ', ' ')),
+    place: p.county_name && `${p.county_name} County`,
+  });
+}
+
+function mdtTime(report, label) {
+  const pattern = new RegExp(`${label} Date:\\s*(?:&nbsp;\\s*)*(\\d{1,2})/(\\d{1,2})/(\\d{4})\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s+(AM|PM)`, 'i');
+  const value = pattern.exec(report);
+  if (!value) return null;
+  const [, month, day, year, hour, minute, second = '00', meridiem] = value;
+  const hour24 = Number(hour) % 12 + (meridiem.toUpperCase() === 'PM' ? 12 : 0);
+  const pad = (part) => String(part).padStart(2, '0');
+  return localTime(`${year}-${pad(month)}-${pad(day)}T${pad(hour24)}:${minute}:${second}`, MONTANA_TIME);
+}
+
+export function normalizeMdt(feature, source) {
+  const p = feature?.properties ?? {};
+  const coordinates = feature?.geometry?.coordinates;
+  if (p.category !== 'cnstr' || feature?.geometry?.type !== 'Point' || !Array.isArray(coordinates)) return null;
+  // MDT publishes the longitude and latitude as strings.
+  const geometry = { type: 'Point', coordinates: coordinates.map((value) => String(value ?? '').trim() ? Number(value) : NaN) };
+  const report = String(p.enhanced_report ?? '');
+  const desc = String(p.report ?? p.headline ?? '').replace(/<[^>]+>|&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim();
+  return publicRoadworkEvent({ geometry }, source, {
+    key: p.event_id, road: p.route, dir: cardinalDirection(p.dir), desc,
+    from: mdtTime(report, 'Start'), to: mdtTime(report, 'End'),
+    upd: Number.isFinite(p.last_update) ? p.last_update * 1000 : null, place: p.location_description,
+  });
+}
+
+export function normalizeHdot(feature, source) {
+  const p = feature?.properties ?? {};
+  if (!Number.isFinite(p.beginDate) || !Number.isFinite(p.enDate) || p.beginDate >= p.enDate) return null;
+  const impact = p.ClosureSide === 'Full' ? (p.CloseFact === 'Ramp' ? 'ramp-closed' : 'all-lanes-closed')
+    : p.CloseFact === 'Lane' ? 'some-lanes-closed' : null;
+  const remarks = [p.DirPRemarks?.trim(), p.Remarks?.trim()].filter(Boolean);
+  return publicRoadworkEvent(feature, source, {
+    key: p.globalid ?? p.OBJECTID, road: p.RoadName?.trim() || p.Route?.replace(/_[+-]$/, ''),
+    dir: cardinalDirection(p.direct), desc: [...new Set(remarks)].join(' · '), impact,
+    from: p.beginDate, to: p.enDate, upd: Number.isFinite(p.EditDate) ? p.EditDate : null, place: p.Island,
+  });
+}
+
 // A feed that answers 200 with something other than a list (an error object) keeps its last snapshot, not an empty one.
 const asArray = (j, id) => { if (!Array.isArray(j)) throw new Error(`${id}: not a list`); return j; };
+function geojsonRows(body, source, normalize) {
+  const features = asArray(body?.features, source.id);
+  // An ArcGIS service flags a truncated page itself; the record limit is the backstop if it ever stops saying so.
+  if (body?.properties?.exceededTransferLimit || body?.exceededTransferLimit || (source.limit && features.length >= source.limit)) throw new Error(`${source.id}: feature service reached its record limit`);
+  return features.map((feature) => normalize(feature, source));
+}
 
 /** The Arcadis 511 sites that have a key in `keys` (ROADWORK_KEYS), as sources. */
 export const arcadisSources = (keys = {}) => ARCADIS_511.filter((s) => keys[s.id]).map((s) => ({
@@ -309,7 +444,9 @@ export function wzdxSources(registry, keys = {}) {
   return registry.filter((r) => String(r.active) === 'true').flatMap((r) => {
     let url = r.url?.url ?? r.url;
     if (typeof url !== 'string' || !/^https:\/\//.test(url)) return [];
-    const base = { id: r.feedname, name: r.issuingorganization, state: r.state ?? null };
+    // NJIT serializes the entire GeoJSON as a JSON string for application/json. It sends the feature collection for text/plain.
+    const headers = r.feedname === 'njdot' ? { accept: 'text/plain' } : undefined;
+    const base = { id: r.feedname, name: r.issuingorganization, state: r.state ?? null, ...(headers && { headers }) };
     if (String(r.needapikey) !== 'true') return [{ ...base, url }];
     const key = keys[r.feedname];
     if (!key) return [];
@@ -548,7 +685,8 @@ export async function refreshEvents(store, { fetchImpl = fetch, now = Date.now()
 
   const registry = await loadRegistry(prev?.registry, ctx);
   const locate = await usLocator(fetchImpl);
-  const { kept, skipped } = usOnly(wzdxSources([...registry.rows, ...EXTRA_WZDX], keys));
+  // Use HDOT's current lane closure service in place of the registry's older Hawaii endpoint under the same ID.
+  const { kept, skipped } = usOnly(wzdxSources([...registry.rows, ...EXTRA_WZDX], keys).filter((source) => source.id !== 'hidot'));
   // A feed the registry does not place: its events outside the US are dropped before its snapshot is stored. With the
   // state lines unreadable it throws, so the feed is Retained on its last checked snapshot (freshness alerts at 24 h).
   const usFilter = (s) => async (rows) => {
@@ -560,10 +698,11 @@ export async function refreshEvents(store, { fetchImpl = fetch, now = Date.now()
     return us.rows;
   };
   const sources = [
-    ...kept.map((s) => ({ ...s, parse: (j) => (j.features ?? []).map((f) => normalizeWzdx(f, s)), ...(!usStateField(s.state) && { usFilter: usFilter(s) }) })),
+    ...kept.map((s) => ({ ...s, parse: (j) => geojsonRows(j, s, normalizeWzdx), ...(!usStateField(s.state) && { usFilter: usFilter(s) }) })),
     ...CALTRANS.map((url, i) => ({ id: `caltrans-d${i + 1}`, name: 'Caltrans', state: 'california', url, parse: (j) => (j.data ?? []).map((r) => normalizeCaltrans(r)) })),
     ...arcadisSources(keys),
     { ...ALGO, parse: (j) => asArray(j, ALGO.id).map((e) => normalizeAlgo(e)) },
+    ...PUBLIC_ROADWORK.map((source) => ({ ...source, parse: (j) => geojsonRows(j, source, source.normalize) })),
   ];
   // First v2 run: each feed's area from the v1 index's feedTiles, so a feed down today still
   // marks where it reports. A feed that has never reported anywhere has no area: it shows only in
