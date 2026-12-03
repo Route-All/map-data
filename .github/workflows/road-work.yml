@@ -9,6 +9,7 @@
 #   R2_S3_ENDPOINT
 #   R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY   R2 token: Object Read & Write, public tiles bucket only
 #   WZDX_KEYS (optional)   JSON of registry feed name → API key, for the feeds that need one
+#   ROADWORK_KEYS (optional) JSON, merged over WZDX_KEYS: keys added later (registry feeds, Arcadis 511 sites ga511, pa511, ...)
 #
 # Hourly in practice: GitHub ran the ':17' schedule only every 4-6.5 h (2026-10-30/31), so road work
 # went 6 h stale. Each run now waits for the next :17 and queues the next run itself with its own
@@ -66,6 +67,7 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           WZDX_KEYS: ${{ secrets.WZDX_KEYS }}
+          ROADWORK_KEYS: ${{ secrets.ROADWORK_KEYS }}
         run: node events.mjs
       - name: Queue the next hour
         if: ${{ !cancelled() }}

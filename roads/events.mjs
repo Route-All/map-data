@@ -38,6 +38,19 @@ const EXTRA_WZDX = [
   { feedname: 'az511', issuingorganization: 'Arizona DOT', url: 'https://az511.com/api/wzdx', state: 'arizona', active: 'true', needapikey: 'false' },
   { feedname: 'nvroads', issuingorganization: 'Nevada DOT', url: 'https://www.nvroads.com/api/wzdx', state: 'nevada', active: 'true', needapikey: 'false' },
 ];
+// States whose 511 site runs on Arcadis' platform. Their keyless /api/wzdx answers an empty feed (the state has not turned
+// WZDx export on, 2026-12-03), so these are read from the platform's developer API, one free key per site
+// (`/api/v2/get/event`, 10 calls a minute). A site with no key in ROADWORK_KEYS (id → key) is skipped.
+export const ARCADIS_511 = [
+  { id: 'ga511', name: 'Georgia DOT (511GA)', state: 'georgia', host: 'https://511ga.org' },
+  { id: 'pa511', name: 'PennDOT (511PA)', state: 'pennsylvania', host: 'https://www.511pa.com' },
+  { id: 'ctroads', name: 'Connecticut DOT (CTroads)', state: 'connecticut', host: 'https://ctroads.org' },
+  { id: 'udot511', name: 'Utah DOT (UDOT Traffic)', state: 'utah', host: 'https://udottraffic.utah.gov' },
+  { id: 'la511', name: 'Louisiana DOTD (511LA)', state: 'louisiana', host: 'https://www.511la.org' },
+  { id: 'ak511', name: 'Alaska DOT&PF (511AK)', state: 'alaska', host: 'https://511.alaska.gov' },
+];
+// Alabama DOT's ALGO Traffic: keyless JSON of its traffic events, roadwork among them (not WZDx).
+const ALGO = { id: 'algo', name: 'Alabama DOT (ALGO Traffic)', state: 'alabama', url: 'https://api.algotraffic.com/v4.0/TrafficEvents' };
 // RouteAll is US-only (owner, 2026-11-26): nothing outside the US is published. The registry's `state`
 // field names a feed's jurisdiction ("texas", "New Hampshire, Vermont, Maine"). A feed it does not place
 // ("n/a", "nps") is checked event by event against the Census state lines this repo publishes, before
@@ -156,6 +169,85 @@ export function normalizeCaltrans(record) {
   };
 }
 
+/** Google's encoded polyline (precision 5) → [lon, lat] points; [] when it does not decode. */
+export function decodePolyline(s) {
+  if (typeof s !== 'string' || !s) return [];
+  const out = [];
+  let i = 0, lat = 0, lon = 0;
+  const next = () => {
+    let shift = 0, result = 0, b;
+    do {
+      if (i >= s.length) throw new Error('truncated');
+      b = s.charCodeAt(i++) - 63; result |= (b & 0x1f) << shift; shift += 5;
+    } while (b >= 0x20);
+    return result & 1 ? ~(result >> 1) : result >> 1;
+  };
+  try {
+    while (i < s.length) { lat += next(); lon += next(); out.push([lon / 1e5, lat / 1e5]); }
+  } catch { return []; }
+  return out;
+}
+
+const ARCADIS_DIR = { northbound: 'northbound', southbound: 'southbound', eastbound: 'eastbound', westbound: 'westbound' };
+
+/**
+ * One Arcadis 511 event (`/api/v2/get/event`) → an event row, or null for anything but roadwork and closures. Its dates
+ * are Unix seconds; the line is its EncodedPolyline, else its two points.
+ */
+export function normalizeArcadis(e, source) {
+  if (!e || !['roadwork', 'closures'].includes(String(e.EventType))) return null;
+  const a = [Number(e.Longitude), Number(e.Latitude)];
+  if (!a.every(Number.isFinite) || !a[0] || Math.abs(a[0]) > 180 || Math.abs(a[1]) > 90) return null;
+  const z = [Number(e.LongitudeSecondary), Number(e.LatitudeSecondary)];
+  const poly = linePoints({ type: 'LineString', coordinates: decodePolyline(e.EncodedPolyline) });
+  const line = poly.length > 1 ? poly
+    : z.every(Number.isFinite) && z[0] && (z[0] !== a[0] || z[1] !== a[1]) ? [a, z].map(([x, y]) => [r5(x), r5(y)]) : null;
+  const sec = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) * 1000 : null);
+  const full = e.IsFullClosure === true || e.EventType === 'closures';
+  return {
+    id: `${source.id}:${e.ID}`, type: full ? 'closure' : 'work_zone',
+    road: String(e.RoadwayName ?? '').trim() || null,
+    dir: ARCADIS_DIR[String(e.DirectionOfTravel ?? '').toLowerCase()] ?? null,
+    desc: clip(String(e.Description ?? '').trim()),
+    impact: full ? 'all-lanes-closed' : null, lanes: null,
+    from: sec(e.StartDate), to: sec(e.PlannedEndDate), src: source.name, lon: r5(a[0]), lat: r5(a[1]), line,
+    upd: sec(e.LastUpdated), place: null,
+  };
+}
+
+const ALGO_DIR = { north: 'northbound', south: 'southbound', east: 'eastbound', west: 'westbound' };
+
+/**
+ * One ALGO Traffic event → an event row, or null for anything but active Roadwork. A zone whose every listed lane is
+ * open is kept as all-lanes-open (shoulder work still matters to a wide load), as WZDx feeds are.
+ */
+export function normalizeAlgo(e) {
+  if (!e || e.type !== 'Roadwork' || e.active === false) return null;
+  const s = e.startLocation ?? {}, t = e.endLocation ?? {};
+  const a = [Number(s.longitude), Number(s.latitude)], z = [Number(t.longitude), Number(t.latitude)];
+  if (!a.every(Number.isFinite) || !a[0] || Math.abs(a[0]) > 180 || Math.abs(a[1]) > 90) return null;
+  const line = z.every(Number.isFinite) && z[0] && (z[0] !== a[0] || z[1] !== a[1]) ? [a, z].map(([x, y]) => [r5(x), r5(y)]) : null;
+  const lanes = (e.laneDirections ?? []).flatMap((d) => d.lanes ?? []);
+  const closed = lanes.filter((l) => l.state && l.state !== 'Open').length;
+  const impact = lanes.length ? (closed === 0 ? 'all-lanes-open' : closed === lanes.length ? 'all-lanes-closed' : 'some-lanes-closed') : null;
+  const dirs = [...new Set((e.laneDirections ?? []).map((d) => ALGO_DIR[String(d.direction ?? '').toLowerCase()]).filter(Boolean))];
+  return {
+    id: `algo:${e.id}`, type: impact === 'all-lanes-closed' ? 'closure' : 'work_zone',
+    road: s.routeDesignator || s.displayRouteDesignator || null,
+    dir: dirs.length === 1 ? dirs[0] : null,
+    desc: clip([e.subTitle, e.description].map((x) => String(x ?? '').trim()).filter(Boolean).join(' — ')),
+    impact, lanes: null, from: time(e.start), to: time(e.end), src: ALGO.name, lon: r5(a[0]), lat: r5(a[1]), line,
+    upd: time(e.lastUpdatedAt),
+    place: [s.city, s.county ? `${s.county} County` : null].filter(Boolean).join(', ') || null,
+  };
+}
+
+/** The Arcadis 511 sites that have a key in `keys` (ROADWORK_KEYS), as sources. */
+export const arcadisSources = (keys = {}) => ARCADIS_511.filter((s) => keys[s.id]).map((s) => ({
+  id: s.id, name: s.name, state: s.state, url: `${s.host}/api/v2/get/event?key=${encodeURIComponent(keys[s.id])}&format=json`,
+  parse: (j) => (Array.isArray(j) ? j : []).map((e) => normalizeArcadis(e, s)),
+}));
+
 const publicRow = ({ placed, ...row }) => row;
 
 export const tileKey = (lat, lon) => `${Math.floor(lat * PER_DEGREE)}_${Math.floor(lon * PER_DEGREE)}`;
@@ -187,6 +279,9 @@ const KEY_HEADER = {
   massdot__cwz: (key) => ({ authorization: `Bearer ${key}` }),
   mdot_4: (key) => ({ api_key: key }),
 };
+// Feeds whose registry URL has no placeholder for the key: the query parameter it goes in (NCDOT's DriveNC is an Arcadis
+// 511 site, which answers "Invalid Key" without `key=`).
+const KEY_QUERY = { ncdot: 'key' };
 // The registry writes a keyed feed's URL with a placeholder where the key goes, or ends it with "=".
 const KEY_PLACEHOLDER = /INSERT[-_]API[-_]KEY(?:[-_]HERE)?|\[[^\]]*key[^\]]*\]|YOUR-[A-Z-]*API-KEY|%3ckey%3e|<key>/i;
 
@@ -203,7 +298,8 @@ export function wzdxSources(registry, keys = {}) {
     const key = keys[r.feedname];
     if (!key) return [];
     if (KEY_HEADER[r.feedname]) return [{ ...base, url, headers: KEY_HEADER[r.feedname](key) }];
-    if (KEY_PLACEHOLDER.test(url)) url = url.replace(KEY_PLACEHOLDER, encodeURIComponent(key));
+    if (KEY_QUERY[r.feedname]) url += `${url.includes('?') ? '&' : '?'}${KEY_QUERY[r.feedname]}=${encodeURIComponent(key)}`;
+    else if (KEY_PLACEHOLDER.test(url)) url = url.replace(KEY_PLACEHOLDER, encodeURIComponent(key));
     else if (/=$/.test(url)) url += encodeURIComponent(key);
     else return [];
     return [{ ...base, url }];
@@ -447,6 +543,8 @@ export async function refreshEvents(store, { fetchImpl = fetch, now = Date.now()
   const sources = [
     ...kept.map((s) => ({ ...s, parse: (j) => (j.features ?? []).map((f) => normalizeWzdx(f, s)), ...(!usStateField(s.state) && { usFilter: usFilter(s) }) })),
     ...CALTRANS.map((url, i) => ({ id: `caltrans-d${i + 1}`, name: 'Caltrans', state: 'california', url, parse: (j) => (j.data ?? []).map((r) => normalizeCaltrans(r)) })),
+    ...arcadisSources(keys),
+    { ...ALGO, parse: (j) => (Array.isArray(j) ? j : []).map((e) => normalizeAlgo(e)) },
   ];
   // First v2 run: each feed's area from the v1 index's feedTiles, so a feed down today still
   // marks where it reports. A feed that has never reported anywhere has no area: it shows only in
@@ -549,7 +647,9 @@ if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('events.mjs'))
   const dir = process.argv[2];
   const legacy = !dir && !process.env.R2_ACCESS_KEY_ID && process.env.CLOUDFLARE_API_TOKEN;
   const store = legacy ? restStore() : await openStore(dir);
-  const opts = { keys: process.env.WZDX_KEYS ? JSON.parse(process.env.WZDX_KEYS) : {}, rollback: process.env.ROLLBACK === '1' };
+  // WZDX_KEYS (registry feeds) and ROADWORK_KEYS (keys added since: more registry feeds, the Arcadis 511 sites), merged.
+  const json = (v) => (v ? JSON.parse(v) : {});
+  const opts = { keys: { ...json(process.env.WZDX_KEYS), ...json(process.env.ROADWORK_KEYS) }, rollback: process.env.ROLLBACK === '1' };
   const started = Date.now();
   if (legacy) console.log('LEGACY REST path: no lock and no clean-up. The public data repo publishes through R2_* instead.');
   const result = legacy ? await refreshEvents(store, { ...opts, gc: false })
