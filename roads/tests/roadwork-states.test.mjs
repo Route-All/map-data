@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeIdrive, normalizeMdt, normalizeHdot, normalizeNm, wzdxSources, normalizeWzdx, refreshEvents } from '../events.mjs';
+import { normalizeIdrive, normalizeMdt, normalizeHdot, normalizeNm, normalizeTdot, wzdxSources, normalizeWzdx, refreshEvents } from '../events.mjs';
 import { memoryStore } from '../store.mjs';
 
 const AR_LANES = { id: 'ar-lane-closures', name: 'Arkansas DOT (IDrive Arkansas)' };
@@ -108,4 +108,36 @@ test('Arkansas: all lanes closed without alternating flow is a closure; a null f
   assert.equal(normalizeIdrive(null, AR_LANES), null);
   assert.equal(normalizeMdt(null, {}), null);
   assert.equal(normalizeHdot(null, { id: 'hidot' }), null);
+});
+
+test('Tennessee SmartWay: road work with a lane blocked, a full closure, and incidents left out', () => {
+  const src = { id: 'tdot-smartway', name: 'Tennessee DOT (SmartWay)' };
+  const f = (p) => ({ geometry: { type: 'Point', coordinates: [-84.7219, 36.1309] }, properties: { ID: '1246202', EVENT_TYPE: 'Operations', EVENT_SUBTYPE: 'Bridge Repair',
+    CD_DIRECTION: 'Westbound', HAS_CLOSURE: 1, VEHICLE_IMPACT: 'Westbound right lane (of 2 lanes) blocked, right shoulder blocked',
+    START_DATE: 1775813404000, END_DATE: null, REVISED_DATE: 1780637116000, COUNTY_NAME: 'Morgan', DESCRIPTION: 'State Route 62 WB near LOG MILE 13', ...p } });
+  const r = normalizeTdot(f({}), src);
+  assert.equal(r.id, 'tdot-smartway:1246202');
+  assert.equal(r.impact, 'some-lanes-closed');
+  assert.equal(r.type, 'work_zone');
+  assert.equal(r.dir, 'westbound');
+  assert.equal(r.from, 1775813404000);
+  assert.equal(r.to, null);
+  assert.equal(r.place, 'Morgan County');
+  assert.equal(r.desc, 'Bridge Repair · State Route 62 WB near LOG MILE 13');
+  assert.equal(normalizeTdot(f({ VEHICLE_IMPACT: 'All westbound lanes blocked' }), src).type, 'closure');
+  assert.equal(normalizeTdot(f({ HAS_CLOSURE: 0 }), src).impact, null);
+  assert.equal(normalizeTdot(f({ EVENT_TYPE: 'Incident' }), src), null);
+});
+
+test('511SC: an Iteris construction point with no category and no dates, in Eastern time', () => {
+  const src = { id: 'sc511-construction', name: 'South Carolina DOT (511SC)', zone: 'America/New_York', anyCategory: true };
+  const r = normalizeMdt({ properties: { category: null, event_id: 'event_1181797', route: 'I-26', dir: 'E', headline: 'construction work',
+    location_description: 'I-26E: between Exit 44 and MM 47', last_update: null }, geometry: { type: 'Point', coordinates: [-81.902026, 34.618491] } }, src);
+  assert.equal(r.id, 'sc511-construction:event_1181797');
+  assert.equal(r.dir, 'eastbound');
+  assert.equal(r.road, 'I-26');
+  assert.equal(r.from, null);
+  assert.equal(r.desc, 'construction work');
+  const et = normalizeMdt({ properties: { event_id: 'x', enhanced_report: 'Start Date: 1/5/2027 6:00 AM' }, geometry: { type: 'Point', coordinates: [-81.9, 34.6] } }, src);
+  assert.equal(et.from, Date.parse('2027-01-05T11:00:00Z')); // 6:00 AM EST
 });
