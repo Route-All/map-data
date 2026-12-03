@@ -197,13 +197,13 @@ const ARCADIS_DIR = { northbound: 'northbound', southbound: 'southbound', eastbo
 export function normalizeArcadis(e, source) {
   if (!e || !['roadwork', 'closures'].includes(String(e.EventType))) return null;
   const a = [Number(e.Longitude), Number(e.Latitude)];
-  if (!a.every(Number.isFinite) || !a[0] || Math.abs(a[0]) > 180 || Math.abs(a[1]) > 90) return null;
+  if (!a.every(Number.isFinite) || !a[0] || !a[1] || Math.abs(a[0]) > 180 || Math.abs(a[1]) > 90 || e.ID == null) return null;
   const z = [Number(e.LongitudeSecondary), Number(e.LatitudeSecondary)];
   const poly = linePoints({ type: 'LineString', coordinates: decodePolyline(e.EncodedPolyline) });
   const line = poly.length > 1 ? poly
-    : z.every(Number.isFinite) && z[0] && (z[0] !== a[0] || z[1] !== a[1]) ? [a, z].map(([x, y]) => [r5(x), r5(y)]) : null;
+    : z.every(Number.isFinite) && z[0] && z[1] && (z[0] !== a[0] || z[1] !== a[1]) ? [a, z].map(([x, y]) => [r5(x), r5(y)]) : null;
   const sec = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) * 1000 : null);
-  const full = e.IsFullClosure === true || e.EventType === 'closures';
+  const full = typeof e.IsFullClosure === 'boolean' ? e.IsFullClosure : e.EventType === 'closures';
   return {
     id: `${source.id}:${e.ID}`, type: full ? 'closure' : 'work_zone',
     road: String(e.RoadwayName ?? '').trim() || null,
@@ -225,8 +225,8 @@ export function normalizeAlgo(e) {
   if (!e || e.type !== 'Roadwork' || e.active === false) return null;
   const s = e.startLocation ?? {}, t = e.endLocation ?? {};
   const a = [Number(s.longitude), Number(s.latitude)], z = [Number(t.longitude), Number(t.latitude)];
-  if (!a.every(Number.isFinite) || !a[0] || Math.abs(a[0]) > 180 || Math.abs(a[1]) > 90) return null;
-  const line = z.every(Number.isFinite) && z[0] && (z[0] !== a[0] || z[1] !== a[1]) ? [a, z].map(([x, y]) => [r5(x), r5(y)]) : null;
+  if (!a.every(Number.isFinite) || !a[0] || !a[1] || Math.abs(a[0]) > 180 || Math.abs(a[1]) > 90) return null;
+  const line = z.every(Number.isFinite) && z[0] && z[1] && (z[0] !== a[0] || z[1] !== a[1]) ? [a, z].map(([x, y]) => [r5(x), r5(y)]) : null;
   const lanes = (e.laneDirections ?? []).flatMap((d) => d.lanes ?? []);
   const closed = lanes.filter((l) => l.state && l.state !== 'Open').length;
   const impact = lanes.length ? (closed === 0 ? 'all-lanes-open' : closed === lanes.length ? 'all-lanes-closed' : 'some-lanes-closed') : null;
@@ -242,10 +242,13 @@ export function normalizeAlgo(e) {
   };
 }
 
+// A feed that answers 200 with something other than a list (an error object) keeps its last snapshot, not an empty one.
+const asArray = (j, id) => { if (!Array.isArray(j)) throw new Error(`${id}: not a list`); return j; };
+
 /** The Arcadis 511 sites that have a key in `keys` (ROADWORK_KEYS), as sources. */
 export const arcadisSources = (keys = {}) => ARCADIS_511.filter((s) => keys[s.id]).map((s) => ({
   id: s.id, name: s.name, state: s.state, url: `${s.host}/api/v2/get/event?key=${encodeURIComponent(keys[s.id])}&format=json`,
-  parse: (j) => (Array.isArray(j) ? j : []).map((e) => normalizeArcadis(e, s)),
+  parse: (j) => asArray(j, s.id).map((e) => normalizeArcadis(e, s)),
 }));
 
 const publicRow = ({ placed, ...row }) => row;
@@ -397,7 +400,7 @@ async function putObject(store, text, known) {
  * the bytes changed, reloaded when they did not, and last run's when the fetch failed (keeping the
  * old validation time). No snapshot at all → Unavailable with no rows.
  */
-async function refreshFeed(source, prev, { store, known, now, fetchImpl }) {
+async function refreshFeed(source, prev, { store, known, now, fetchImpl, secrets = [] }) {
   const attempt = { name: source.name, lastAttemptAt: iso(now) };
   // Last run's snapshot → { rows, fix } (`fix`: state fields to replace). A feed the US filter applies to whose snapshot
   // was stored before it ran (no `usChecked`) is filtered now and stored again; with the state lines unreadable that
@@ -430,7 +433,8 @@ async function refreshFeed(source, prev, { store, known, now, fetchImpl }) {
       normalizedObjectKey: await putObject(store, JSON.stringify(rows), known), ...(source.usFilter && { usChecked: true }),
       validators: { etag: body.stamp.etag, modified: body.stamp.modified }, total: rows.length, bbox: bboxOf(rows) } };
   } catch (e) {
-    const error = String(e.message ?? e).slice(0, 120);
+    // An error can quote a key (a header value fetch rejects); the manifest is public, so every key is masked first.
+    const error = secrets.reduce((m, k) => m.split(k).join('***'), String(e.message ?? e)).slice(0, 120);
     try {
       const { rows, fix } = await snapshot(prev?.normalizedObjectKey);
       return { rows, state: { ...prev, ...fix, ...attempt, status: 'retained', coverage: 'partial', error } };
@@ -527,7 +531,9 @@ export async function refreshEvents(store, { fetchImpl = fetch, now = Date.now()
   const prev = pointer && (await store.getJson(pointer.manifest));
   if (pointer && !prev) console.log(`  ${pointer.manifest} is missing: every feed is fetched afresh`);
   if (prev && now <= Date.parse(prev.builtAt) && !rollback) throw new Error(`refusing to publish ${iso(now)} over the newer ${prev.builtAt}; ROLLBACK=1 to go back`);
-  const ctx = { store, known: new Set(prev ? referencedKeys(prev) : []), now, fetchImpl };
+  const secrets = Object.values(keys).filter((k) => typeof k === 'string' && k.length > 3)
+    .flatMap((k) => [k, encodeURIComponent(k)]);
+  const ctx = { store, known: new Set(prev ? referencedKeys(prev) : []), now, fetchImpl, secrets };
 
   const registry = await loadRegistry(prev?.registry, ctx);
   const locate = await usLocator(fetchImpl);
@@ -546,7 +552,7 @@ export async function refreshEvents(store, { fetchImpl = fetch, now = Date.now()
     ...kept.map((s) => ({ ...s, parse: (j) => (j.features ?? []).map((f) => normalizeWzdx(f, s)), ...(!usStateField(s.state) && { usFilter: usFilter(s) }) })),
     ...CALTRANS.map((url, i) => ({ id: `caltrans-d${i + 1}`, name: 'Caltrans', state: 'california', url, parse: (j) => (j.data ?? []).map((r) => normalizeCaltrans(r)) })),
     ...arcadisSources(keys),
-    { ...ALGO, parse: (j) => (Array.isArray(j) ? j : []).map((e) => normalizeAlgo(e)) },
+    { ...ALGO, parse: (j) => asArray(j, ALGO.id).map((e) => normalizeAlgo(e)) },
   ];
   // First v2 run: each feed's area from the v1 index's feedTiles, so a feed down today still
   // marks where it reports. A feed that has never reported anywhere has no area: it shows only in
@@ -650,8 +656,18 @@ if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('events.mjs'))
   const legacy = !dir && !process.env.R2_ACCESS_KEY_ID && process.env.CLOUDFLARE_API_TOKEN;
   const store = legacy ? restStore() : await openStore(dir);
   // WZDX_KEYS (registry feeds) and ROADWORK_KEYS (keys added since: more registry feeds, the Arcadis 511 sites), merged.
-  const json = (v) => (v ? JSON.parse(v) : {});
-  const opts = { keys: { ...json(process.env.WZDX_KEYS), ...json(process.env.ROADWORK_KEYS) }, rollback: process.env.ROLLBACK === '1' };
+  // A malformed secret must not stop the publish: it is ignored with a warning, and the other feeds go on.
+  const json = (name) => {
+    try {
+      const v = JSON.parse(process.env[name] || '{}');
+      if (v && typeof v === 'object' && !Array.isArray(v)) return v;
+    } catch {}
+    console.log(`::warning::${name} is not a JSON object of feed id to key; its keyed feeds are skipped`);
+    return {};
+  };
+  const opts = { keys: { ...json('WZDX_KEYS'), ...json('ROADWORK_KEYS') }, rollback: process.env.ROLLBACK === '1' };
+  // GitHub masks the whole secret, not the keys inside it: mask each one so no log line can print it.
+  for (const k of Object.values(opts.keys)) if (typeof k === 'string' && k) console.log(`::add-mask::${k}`);
   const started = Date.now();
   if (legacy) console.log('LEGACY REST path: no lock and no clean-up. The public data repo publishes through R2_* instead.');
   const result = legacy ? await refreshEvents(store, { ...opts, gc: false })

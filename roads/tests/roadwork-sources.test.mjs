@@ -25,7 +25,7 @@ test('normalizeArcadis keeps roadwork and closures only, with seconds turned int
   assert.deepEqual(r.line, [[-72.68, 41.76], [-72.6, 41.8]]);
   assert.equal(normalizeArcadis(arcadis({ EventType: 'accidentsAndIncidents' }), CT), null);
   assert.equal(normalizeArcadis(arcadis({ Longitude: 0 }), CT), null);
-  const c = normalizeArcadis(arcadis({ EventType: 'closures', LongitudeSecondary: -72.68, LatitudeSecondary: 41.76 }), CT);
+  const c = normalizeArcadis(arcadis({ EventType: 'closures', IsFullClosure: true, LongitudeSecondary: -72.68, LatitudeSecondary: 41.76 }), CT);
   assert.equal(c.type, 'closure');
   assert.equal(c.impact, 'all-lanes-closed');
   assert.equal(c.line, null);
@@ -77,4 +77,27 @@ test('wzdxSources puts each keyed feed\'s key where that feed expects it', () =>
   assert.equal(out.ncdot.url, 'https://nc.example/wzdx?key=k1');
   assert.deepEqual(out.nysdot.headers, { authorization: 'Basic b64' });
   assert.equal(out.wydot, undefined);
+});
+
+test('a null latitude, a missing ID or a half-null end point never places an event on the equator', () => {
+  assert.equal(normalizeArcadis(arcadis({ Latitude: null }), CT), null);
+  assert.equal(normalizeArcadis(arcadis({ ID: undefined }), CT), null);
+  assert.equal(normalizeArcadis(arcadis({ LatitudeSecondary: null }), CT).line, null);
+  assert.equal(normalizeAlgo(algo([], { startLocation: { longitude: -86.8, latitude: null } })), null);
+  assert.equal(normalizeArcadis(arcadis({ EventType: 'closures', IsFullClosure: false }), CT).type, 'work_zone');
+});
+
+test('a keyed feed that fails never writes its key into the public manifest', async () => {
+  const { refreshEvents } = await import('../events.mjs');
+  const { memoryStore } = await import('../store.mjs');
+  const store = memoryStore();
+  const secret = 'S3CRET-key/x';
+  const fetchImpl = async (url) => {
+    if (String(url).includes('ctroads')) throw new Error(`bad request to ${url} with ${secret}`);
+    return new Response('[]', { status: 200 });
+  };
+  await refreshEvents(store, { fetchImpl, keys: { ctroads: secret } });
+  const text = [...store.objects.values()].map((b) => b.toString('utf8')).join('\n');
+  assert.match(text, /\*\*\*/, 'the masked error is in the manifest');
+  assert.ok(!text.includes(secret) && !text.includes(encodeURIComponent(secret)));
 });
