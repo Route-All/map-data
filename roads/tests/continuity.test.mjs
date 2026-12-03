@@ -6,14 +6,14 @@ import { findGaps, dotShare, confirmed, routeOf, routesOf, dirOf } from '../cont
 const m = (x, y) => [-94.68 + x / (111_320 * Math.cos((31.58 * Math.PI) / 180)), 31.58 + y / 111_320];
 const way = (id, hw, routes, pts, dir = 1) => ({ id, hw, dir, routes: new Set(routes), coords: pts.map(([x, y]) => m(x, y)) });
 
-test('continuity: route numbers from refs and relations; other states, FM and business routes are not the route', () => {
+test('continuity: route numbers from refs and relations; other states and FM are not the route, Business is its own route', () => {
   assert.equal(routeOf('IH 0069', 'TX'), 'I 69');
   assert.equal(routeOf('SH 21', 'TX'), 'TX 21');
   assert.equal(routeOf('FM 1960', 'TX'), null);
   assert.equal(routeOf('LA 1', 'TX'), null);
   assert.equal(routeOf('M-22', 'MI'), 'MI 22');
   assert.equal(routeOf('K 10', 'TX'), null);
-  assert.deepEqual([...routesOf(['US 59;TX 21'], 'US:US|59|||north;US:US|59|Business||', 'TX')].sort(), ['TX 21', 'US 59']);
+  assert.deepEqual([...routesOf(['US 59;TX 21'], 'US:US|59|||north;US:US|59|Business||', 'TX')].sort(), ['TX 21', 'US 59', 'US 59B']); // Business is its own lettered route
   assert.equal(dirOf({ highway: 'motorway' }), 1);
   assert.equal(dirOf({ highway: 'trunk', oneway: '-1' }), -1);
   assert.equal(dirOf({ highway: 'trunk' }), 0);
@@ -66,4 +66,17 @@ test('continuity: a way numbered by spans at both ends but not in the middle has
   const full = (y0, y1, routes) => way('w', 'trunk', routes, [[0, y0], [0, 700], [0, 1200], [0, y1]].filter(([, y]) => y >= y0 && y <= y1), 0);
   const gaps = findGaps([full(0, 2000, []), full(0, 700, ['US 59']), full(1200, 2000, ['US 59'])]);
   assert.ok(gaps.some((g) => g.route === 'US 59' && g.unnumberedM === 500), JSON.stringify(gaps.map((g) => [g.route, g.unnumberedM])));
+});
+
+// ChatGPT review of the audit (2026-12-02): a route variant written as a word is the lettered route, so "US 95 ALT" beside "US 95A"
+// is one route, not a hole.
+test('continuity: worded variants read as the lettered route; relation modifiers too', () => {
+  assert.equal(routeOf('US 95 ALT', 'NV'), 'US 95A');
+  assert.equal(routeOf('US 20 Business', 'IL'), 'US 20B');
+  assert.equal(routeOf('PA 54 Alternate', 'PA'), 'PA 54A');
+  assert.equal(routeOf('US 58 BYP', 'VA'), 'US 58Y');
+  assert.equal(routeOf('US 1 TRK', 'NC'), 'US 1T');
+  assert.equal(routeOf('Loop 224', 'TX'), null);
+  assert.deepEqual([...routesOf([], 'US:US|20|Business||', 'IL')], ['US 20B']);
+  assert.deepEqual([...routesOf([], 'US:US|20|Scenic||', 'IL')], []);
 });
