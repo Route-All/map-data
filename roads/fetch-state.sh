@@ -12,7 +12,16 @@ if ! get --retry 30 --retry-delay 60 --retry-max-time $((WAIT * 60)) -o .build/p
   # Geofabrik refuses some runners' addresses outright (curl 7 in under a second). OpenStreetMap France mirrors some states by region
   # (2026-11-30: CA CO FL GA IL MI NY NC TX VA): taken only if its data is at most 3 days old. Else this job fails and fetch-again tries
   # Geofabrik from another runner.
-  echo "::warning::Geofabrik refused $ST; trying the OpenStreetMap France mirror"
+  # Our own copy first (cache-extracts.mjs, kept by every night's successful fetches): the filtered extract, at most 3 days old.
+  cached=https://tiles.routeall.app/osm-cache/$ST-hw.pbf
+  modified=$(curl -fsSI -A "RouteAll roads build" "$cached" 2>/dev/null | tr -d '\r' | sed -n 's/^[Ll]ast-[Mm]odified: //p' || true)
+  if [ -n "$modified" ] && [ $(( $(date -u +%s) - $(date -u -d "$modified" +%s 2>/dev/null || echo 0) )) -le $((3 * 86400)) ] \
+     && get --retry 3 --retry-delay 20 -o .build/hw.pbf "$cached" && osmium fileinfo .build/hw.pbf >/dev/null; then
+    echo "::warning::Geofabrik refused $ST; using our cached extract of $modified"
+    python3 tiger.py "$ST" .build/tiger
+    exit 0
+  fi
+  echo "::warning::Geofabrik refused $ST and no fresh cached extract; trying the OpenStreetMap France mirror"
   got=
   for region in us-northeast us-south us-midwest us-west; do
     if get --retry 3 --retry-delay 20 -o .build/pbf/state.osm.pbf "https://download.openstreetmap.fr/extracts/north-america/$region/$name-latest.osm.pbf"; then got=$region; break; fi
