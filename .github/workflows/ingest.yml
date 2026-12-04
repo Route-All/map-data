@@ -13,7 +13,7 @@
 # `from_run` (a run id): publish that run's per-state files without fetching or ingesting again (minutes, not hours), only when that run
 # was built from the very commit being dispatched.
 #
-# Secrets (only on the publish job): R2_S3_ENDPOINT, R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (Object Read & Write, public tiles bucket only),
+# Secrets (only on the publish and cache-extracts jobs): R2_S3_ENDPOINT, R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (Object Read & Write, public tiles bucket only),
 # CLOUDFLARE_PURGE_TOKEN.
 
 name: Ingest
@@ -221,8 +221,15 @@ jobs:
           ST: ${{ matrix.st }}
         run: |
           mkdir -p .build/nad
-          code=$(curl -sS -A 'RouteAll roads build' --retry 3 -o ".build/nad/$ST.csv.gz" -w '%{http_code}' "https://tiles.routeall.app/nad/r24/$ST.csv.gz" || true)
-          if [ "$code" != 200 ]; then rm -f ".build/nad/$ST.csv.gz"; echo "::warning::no NAD file for $ST (HTTP $code)"; fi
+          # A download cut off mid-transfer still answers 200 (12-04: NE MN OR WI MT failed on "Compressed file ended" with intact R2
+          # copies): keep a file only once it gunzips whole, else try again.
+          for try in 1 2 3 4 5; do
+            code=$(curl -sS -A 'RouteAll roads build' --retry 3 -o ".build/nad/$ST.csv.gz" -w '%{http_code}' "https://tiles.routeall.app/nad/r24/$ST.csv.gz" || true)
+            if [ "$code" != 200 ]; then rm -f ".build/nad/$ST.csv.gz"; echo "::warning::no NAD file for $ST (HTTP $code)"; break; fi
+            if gzip -t ".build/nad/$ST.csv.gz" 2>/dev/null; then break; fi
+            echo "::warning::NAD file for $ST was truncated (try $try); downloading again"; rm -f ".build/nad/$ST.csv.gz"; sleep $((try * 15))
+          done
+          if [ ! -f ".build/nad/$ST.csv.gz" ] && [ "${code:-}" = 200 ]; then echo "::error::NAD file for $ST truncated 5 times"; exit 1; fi
 
       - name: Ingest ${{ matrix.st }}
         env:
@@ -241,6 +248,42 @@ jobs:
             roads/.build/ingest-out/${{ matrix.st }}.json.gz
             roads/.build/ingest-out/${{ matrix.st }}.coverage.json
           retention-days: 7
+
+  # Every state fetched tonight, filtered, to our own copy (osm-cache/<ST>-hw.pbf in the tiles bucket): fetch-state.sh falls back to it
+  # when Geofabrik refuses a runner. Runs even when some fetches failed, so the states that did download stay fresh.
+  cache-extracts:
+    needs: [fetch, fetch-again]
+    if: ${{ !cancelled() && inputs.from_run == '' && inputs.fetch_from == '' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm ci --omit=dev
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: pbf-*
+          path: roads/.build/cache-in
+
+      - name: Cache the extracts
+        env:
+          R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: node cache-extracts.mjs .build/cache-in
 
   summary:
     needs: state
