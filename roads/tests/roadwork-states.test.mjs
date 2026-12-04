@@ -161,4 +161,13 @@ test('Michigan: the RIDE URL asks for its one row, the key goes in api_key, and 
   const f = (await store.getJson(cur.manifest)).feeds.mdot_4;
   assert.equal(f.status, 'fresh');
   assert.equal(f.count, 1);
+  // Its publish time is read from the unwrapped collection's feed_info.
+  const fc2 = { ...fc, road_event_feed_info: { update_date: '2026-12-04T00:00:00Z' } };
+  const store2 = memoryStore();
+  await refreshEvents(store2, { fetchImpl: async (url) => String(url).includes('69qe-yiui') ? new Response(JSON.stringify(reg)) : String(url).includes('ride.example') ? new Response(JSON.stringify([fc2])) : new Response('[]'), keys: { mdot_4: 'k3' } });
+  const c2 = await store2.getJson('events/v2/current.json');
+  assert.equal((await store2.getJson(c2.manifest)).feeds.mdot_4.sourcePublishedAt, '2026-12-04T00:00:00.000Z');
+  // No limit in the registry URL: one is added.
+  const [m2] = wzdxSources([{ ...reg[0], url: { url: 'https://ride.example/api/v1/q?_format=json' } }], { mdot_4: 'k3' });
+  assert.equal(m2.url, 'https://ride.example/api/v1/q?_format=json&limit=1');
 });
