@@ -408,6 +408,8 @@ export function normalizeHdot(feature, source) {
 // A feed that answers 200 with something other than a list (an error object) keeps its last snapshot, not an empty one.
 const asArray = (j, id) => { if (!Array.isArray(j)) throw new Error(`${id}: not a list`); return j; };
 function geojsonRows(body, source, normalize) {
+  // A feed that wraps its FeatureCollection in a one-element list (MDOT RIDE: "the WZDx object is contained within a single element array").
+  if (Array.isArray(body) && body.length === 1 && Array.isArray(body[0]?.features)) body = body[0];
   const features = asArray(body?.features, source.id);
   // An ArcGIS service flags a truncated page itself; the record limit is the backstop if it ever stops saying so.
   if (body?.properties?.exceededTransferLimit || body?.exceededTransferLimit || (source.limit && features.length >= source.limit)) throw new Error(`${source.id}: feature service reached its record limit`);
@@ -484,7 +486,9 @@ export function wzdxSources(registry, keys = {}) {
     if (String(r.needapikey) !== 'true') return [{ ...base, url }];
     const key = keys[r.feedname];
     if (!key) return [];
-    if (KEY_HEADER[r.feedname]) return [{ ...base, url, headers: KEY_HEADER[r.feedname](key) }];
+    // MDOT RIDE answers HTTP 500 to the registry's `limit=200` and returns the whole WZDx feed as its one row: ask for that row.
+    if (r.feedname === 'mdot_4') url = url.replace(/\/\/api\//, '/api/').replace(/([?&])limit=\d+/, '$1limit=1');
+    if (KEY_HEADER[r.feedname]) return [{ ...base, url, headers: { ...base.headers, ...KEY_HEADER[r.feedname](key) } }];
     if (KEY_QUERY[r.feedname]) url += `${url.includes('?') ? '&' : '?'}${KEY_QUERY[r.feedname]}=${encodeURIComponent(key)}`;
     else if (KEY_PLACEHOLDER.test(url)) url = url.replace(KEY_PLACEHOLDER, encodeURIComponent(key));
     else if (/=$/.test(url)) url += encodeURIComponent(key);

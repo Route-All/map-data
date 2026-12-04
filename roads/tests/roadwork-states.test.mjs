@@ -145,3 +145,20 @@ test('511SC: an Iteris construction point with no category and no dates, in East
   const et = normalizeMdt({ properties: { event_id: 'x', enhanced_report: 'Start Date: 1/5/2027 6:00 AM' }, geometry: { type: 'Point', coordinates: [-81.9, 34.6] } }, src);
   assert.equal(et.from, Date.parse('2027-01-05T11:00:00Z')); // 6:00 AM EST
 });
+
+test('Michigan: the RIDE URL asks for its one row, the key goes in api_key, and the one-element list is unwrapped', async () => {
+  const reg = [{ feedname: 'mdot_4', issuingorganization: 'Michigan DOT', state: 'michigan', active: true, needapikey: true,
+    url: { url: 'https://ride.example//api/v1/organization/x/dataset/work_zone_information/query?limit=200&_format=json' } }];
+  const [mi] = wzdxSources(reg, { mdot_4: 'k3' });
+  assert.equal(mi.url, 'https://ride.example/api/v1/organization/x/dataset/work_zone_information/query?limit=1&_format=json');
+  assert.deepEqual(mi.headers, { api_key: 'k3' });
+  const store = memoryStore();
+  const fc = { type: 'FeatureCollection', features: [{ id: 'm1', properties: { core_details: { event_type: 'work-zone', road_names: ['I-75'], description: 'x' } },
+    geometry: { type: 'LineString', coordinates: [[-83.03, 42.36], [-83.02, 42.37]] } }] };
+  const fetchImpl = async (url) => String(url).includes('69qe-yiui') ? new Response(JSON.stringify(reg)) : String(url).includes('ride.example') ? new Response(JSON.stringify([fc])) : new Response('[]');
+  await refreshEvents(store, { fetchImpl, keys: { mdot_4: 'k3' } });
+  const cur = await store.getJson('events/v2/current.json');
+  const f = (await store.getJson(cur.manifest)).feeds.mdot_4;
+  assert.equal(f.status, 'fresh');
+  assert.equal(f.count, 1);
+});
