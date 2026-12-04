@@ -21,7 +21,7 @@ has (the live file is kept, and the run says so); and when the live build cannot
     mp      the value the permit prints: the posted marker number, with the DOT's decimal where it publishes one (SD's 53.29-style junction markers).
             SD's DUMMY markers and MnDOT's Theoretical posts are kept: they are the DOT's own reference points at measured places (SD 2860a6b0's
             "MP DEUEL 412.45" is a DUMMY marker at the MN line; a Theoretical post fills a gap in the post sequence), which permits print.
-    county  the county the DOT gives the marker, upper case ("BUTTE", "CUY", "085"); null where it gives none. RESTARTS_BY_COUNTY (KY, NV) restart
+    county  the county the DOT gives the marker, upper case ("BUTTE", "CUY", "085", MD's "BALTIMORE"); null where it gives none. RESTARTS_BY_COUNTY (KY, MD, NV) restart
             their posts in each county (KY-90 has a post 3 in counties 027 and 085, I-75 a post 1 in 008, 034 and 118), so there the county is part
             of the marker: a row with no county is left out and the file says "county_restarts": true. Everywhere else the posts run statewide
             (Ohio's SR 4 runs 0-10 in HAM, 11-37 in BUT ...) and the county is only a place name.
@@ -51,7 +51,7 @@ VARIANT = {'BYPASS': 'Bypass', 'BYP': 'Bypass', 'BUSINESS': 'Business', 'BUS': '
            'TRUCK': 'Truck', 'SPUR': 'Spur', 'LOOP': 'Loop', 'CONNECTOR': 'Connector'}
 PARSER = 2         # in every layer stamp: bump it when a row() changes, so the next run re-reads layers whose edit date did not move
 SHRINK = 0.9       # a state's new marker set must hold at least this share of its live file's, or the live file is kept
-RESTARTS_BY_COUNTY = {'KY', 'NV'}
+RESTARTS_BY_COUNTY = {'KY', 'MD', 'NV'}
 UNVERIFIED = 'unverified'
 
 def ref(kind, number, st):
@@ -92,6 +92,11 @@ def ia_own_post(a):
         return True
     return name.split('-', 1)[0].upper() == f"{a.get('OFFICIAL_ROUTE_NUMBER')}{a.get('OFFICIAL_ROUTE_DIRECTION') or ''}".upper()
 
+
+# MDOT SHA's county codes (the layer's COUNTY): permits print the county name ("US-40 MP Baltimore 16.06"); 24 is Baltimore City.
+MD_COUNTY = {1: 'ALLEGANY', 2: 'ANNE ARUNDEL', 3: 'BALTIMORE', 4: 'CALVERT', 5: 'CAROLINE', 6: 'CARROLL', 7: 'CECIL', 8: 'CHARLES',
+  9: 'DORCHESTER', 10: 'FREDERICK', 11: 'GARRETT', 12: 'HARFORD', 13: 'HOWARD', 14: 'KENT', 15: 'MONTGOMERY', 16: "PRINCE GEORGE'S",
+  17: "QUEEN ANNE'S", 18: "ST. MARY'S", 19: 'SOMERSET', 20: 'TALBOT', 21: 'WASHINGTON', 22: 'WICOMICO', 23: 'WORCESTER', 24: 'BALTIMORE CITY'}
 
 SOURCES = {
   'SD': {'layers': ['https://sdgis.sd.gov/dot/rest/services/TIM/DOT_MileageReferenceMarkers/FeatureServer/0'], 'where': "data_class='1'",
@@ -136,6 +141,15 @@ SOURCES = {
          'licence': 'MassDOT Mileposts; public domain, "can be used by anyone for any purpose" '
                     '(https://www.arcgis.com/home/item.html?id=003018d6231541809fbb482a9041207f)',
          'row': lambda a: (named(a['Route_ID'], 'MA'), num(a['Mile_Point']), None, text((a['Route_ID'] or '').split(' ')[-1]))},
+  # Maryland's mileage restarts in each county (ID_MP; STATE_MP is -1 on most rows): the county is part of the marker. Tenth-mile points plus the
+  # intersections between them, both carriageways (CARDINALITY 1 / 2). Mainline only: an MP_SUFFIX row (A, B, AL ...) is a ramp, old alignment
+  # or section of its own, left out rather than read as the route itself.
+  'MD': {'layers': ['https://maps.roads.maryland.gov/arcgis/rest/services/Milepoints/Milepoints_Maryland_MDOTSHA/MapServer/0'],
+         'where': "ID_PREFIX IN ('IS','US','MD') AND MP_SUFFIX IS NULL",
+         # Published public on MD iMAP, Maryland's open data portal (https://data.imap.maryland.gov, item 1ecab0a64d9b4eca8b3720260825861e);
+         # the item's only terms are an "AS IS", no-warranty disclaimer, with MDOT SHA credited as the source. No restriction on reuse.
+         'licence': 'MDOT SHA Mile Points (10th), MD iMAP item 1ecab0a64d9b4eca8b3720260825861e; ' + DISCLAIMER,
+         'row': lambda a: (ref(a['ID_PREFIX'], a['ID_RTE_NO'], 'MD'), num(a['ID_MP']), MD_COUNTY.get(a['COUNTY']), text(a['MP_DIRECTION']))},
   'MI': {'layers': ['https://gisagomdot.state.mi.us/arcgis/rest/services/MDOT/MdotMileMarker/FeatureServer/0'], 'where': '1=1',
          'licence': 'MDOT Mile Markers; public record, no restrictions on use, reproduction or distribution (State of Michigan terms, '
                     'https://www.arcgis.com/home/item.html?id=8b0bd0ebaaa84166b6715011a1bf90ac)',

@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 const DIR = path.join(import.meta.dirname, '..');
 // Real features of the DOTs' layers, as their query answers them (outSR 4326), unchanged: SD DOT Mileage Reference Markers (US-85 by Belle
 // Fourche, US-212 at the Minnesota line, US-14A), MnDOT Reference Posts (MN-65 posts 97-98 both directions, I-35E post 100), KYTC State Road
-// Milepoints (KY-90 post 3 in counties 85 and 27), ODOT State Mileposts (a multipoint), MDOT Mile Markers (M-59).
+// Milepoints (KY-90 post 3 in counties 85 and 27), ODOT State Mileposts (a multipoint), MDOT Mile Markers (M-59), MDOT SHA Mile Points (US-40).
 const SAMPLE = path.join(import.meta.dirname, 'mileposts-sample.json');
 const py = (code) => JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(DIR)}); import mileposts as M
 S = json.load(open(${JSON.stringify(SAMPLE)}))\n${code}`], { encoding: 'utf8', env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } }));
@@ -29,6 +29,10 @@ test('mileposts: each DOT layer read as our refs, the posted value, county and d
   assert.deepEqual(rows.KY.map((r) => [r[2], r[3], r[4]]).sort(), [['KY 90', 3, '027'], ['KY 90', 3, '085']]);
   assert.deepEqual(rows.OH, [[40.178836, -83.248004, 'US 33', 100, 'UNI', null, 'dot']]); // the first point of Ohio's multipoint
   assert.deepEqual(rows.MI.map((r) => r[2]), ['MI 59', 'MI 59']);
+  // MDOT SHA Mile Points: e2e-e1b34d35 ends "US-40 MP Baltimore 16.06", between Baltimore County's 16.0 and 16.1 on Pulaski Hwy. The county is
+  // named as permits print it; code 24 is Baltimore City, a county of its own (both carriageways of its US-40 point 1.0).
+  assert.deepEqual(rows.MD.map((r) => r.slice(2, 6)), [['US 40', 16, 'BALTIMORE', 'E'], ['US 40', 16.1, 'BALTIMORE', 'E'],
+    ['US 40', 1, 'BALTIMORE CITY', 'E'], ['US 40', 1, 'BALTIMORE CITY', 'W']]);
 });
 
 test('mileposts: route names and OSM milestone values', () => {
@@ -93,7 +97,7 @@ print(json.dumps(out))`);
 
 test('mileposts: every published source names a public-domain or open licence; unverified ones are not built', () => {
   const lic = py(`print(json.dumps({st: s['licence'] for st, s in M.SOURCES.items()}))`);
-  assert.deepEqual(Object.keys(lic).sort(), ['IA', 'ID', 'IN', 'KY', 'MA', 'MI', 'MN', 'MO', 'NC', 'ND', 'NV', 'OH', 'SD']);
+  assert.deepEqual(Object.keys(lic).sort(), ['IA', 'ID', 'IN', 'KY', 'MA', 'MD', 'MI', 'MN', 'MO', 'NC', 'ND', 'NV', 'OH', 'SD']);
   assert.deepEqual(Object.keys(lic).filter((st) => lic[st] === 'unverified').sort(), ['MO', 'NC', 'ND', 'NV']);
   for (const [st, l] of Object.entries(lic)) if (l !== 'unverified') assert.match(l, /public domain|CC0|CC BY 4\.0|open data|public information|no restrictions|Distribution Liability/, st);
   // An unverified layer is never fetched, and its state gets no DOT file.
