@@ -1,6 +1,6 @@
 {
  "state": "NM",
- "url": "https://services.arcgis.com/hOpd7wfnKm16p9D9/arcgis/rest/services/Routes1109/FeatureServer/0",
+ "url": "https://services.arcgis.com/hOpd7wfnKm16p9D9/arcgis/rest/services/Routes1202/FeatureServer/0",
  "where": "RouteGroup IN ('I','US','NM') AND ToDate IS NULL",
  "fields": "OBJECTID,RouteId,RouteGroup,RouteNumber",
  "printed": [
@@ -20,7 +20,7 @@
    "out": "NM-$1"
   }
  ],
- "notes": "NMDOT LRS Routes (Routes1109, Roads & Highways ARNOLD network); licence: item licenseInfo 'None', NMDOT disclaimer, credit 'NMDOT, Roadway Inventory Program'. RouteGroup I, US and NM, current rows (ToDate IS NULL), 500 route-level rows. RouteId = group + number + P/M (positive / minus roadbed of a divided road): the P/M is dropped. Concurrent pavement carries only the dominant route (I > BL > US > NM), so a US or NM route over an Interstate (US-85 on I-25) has no rows of its own here. Left out: BL business loops (NMDOT numbers them in their own series, BL11, BL13..., which does not name the parent route), STU unsigned state routes, LOC/FL local and federal-aid roads, FR frontage roads, IX/USX/NMX/BLX/FLX ramps, RAI/RAU/RAN rest areas, SP state park roads, AI alternative intersections.",
+ "notes": "NMDOT LRS Routes (Routes1202, Roads & Highways ARNOLD network); licence: item licenseInfo 'None', NMDOT disclaimer, credit 'NMDOT, Roadway Inventory Program'. RouteGroup I, US and NM, current rows (ToDate IS NULL), 500 route-level rows. RouteId = group + number + P/M (positive / minus roadbed of a divided road): the P/M is dropped. Concurrent pavement carries only the dominant route (I > BL > US > NM), so a US or NM route over an Interstate (US-85 on I-25) has no rows of its own here. Left out: BL business loops (NMDOT numbers them in their own series, BL11, BL13..., which does not name the parent route), STU unsigned state routes, LOC/FL local and federal-aid roads, FR frontage roads, IX/USX/NMX/BLX/FLX ramps, RAI/RAU/RAN rest areas, SP state park roads, AI alternative intersections.",
  "tested": {
   "rows": 500,
   "sample": [
