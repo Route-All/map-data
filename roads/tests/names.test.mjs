@@ -515,7 +515,7 @@ test('names: an unsigned_ref number is a hidden alias, an old_ref number never (
   assert.equal(idx.hidden['SR 45'], undefined);
 });
 
-test('names: an ingest number on a way hides no alias and makes no frontage (regression triage 2026-12-01, AR e694af56 / TN k-61322d43)', () => {
+test('names: an ingest number on a way hides no alias and makes no frontage (regression triage 2026-12-01, an AR trip / a TN trip)', () => {
   // I-57 at Bradford, AR: one carriageway is "I 57", the other only "US 67"; the US 67 relation over both gave the alias US 67 = I 57. The
   // ingest numbered the I 57 carriageway "US 67" too, and the alias went (240 -> 15 squares), so the walk lost I-57 for 4.3 mi.
   // Kingston, TN: the ingest gave West Race Street (US 70) TN 1, and beside I-40's lanes it became TN 1's frontage.

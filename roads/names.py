@@ -30,7 +30,7 @@ MAIN = re.compile(r'^(motorway|trunk)$')
 FRONTAGE_WORDS = re.compile(r'\b(frontage|service\s+(road|rd))\b', re.I)
 # Not read as frontage (map-gaps, 2026-11-14, AWS against the same OSM): frontage_road=yes alone (20,271 TX ways: 7 of 84 permits worse,
 # map-gaps-app-1114171546-2), nor an "Access Road" in another name tag (Amarillo's East Interstate Drive, name_1 "Interstate Highway 40 Access
-# Road": it fixed TX e9327b90's IH-40 SFR/NFR rows but 2 of 84 got worse, map-gaps-app-1114172722-4: Fort Worth / Mansfield for 9c37e1c8).
+# Road": it fixed a TX trip's IH-40 SFR/NFR rows but 2 of 84 got worse, map-gaps-app-1114172722-4: Fort Worth / Mansfield).
 CELL = 0.0015  # ~150 m
 # Every tag a road's name is kept in. v1 read the first five; the rest (TIGER's name_1 / name_2, reg_name, short_name, name:en ...) and a
 # relation's own names are v2, and from those a name that only restates a designation ("STATE ROUTE 103", "NH RT 140", "I 95 (MA)") is left
@@ -57,14 +57,14 @@ def refs_of(t):
     return [r.strip() for r in (t.get('ref') or '').split(';') if r.strip()]
 # OSM's own refs, without the numbers the ingest joined to `ref` (below). Aliases and frontage read these: a way the ingest numbered "I 57;US 67"
 # is still the US 67 relation's concurrency with I 57, and Arkansas lost its US 67 = I 57 alias at Bradford (240 -> 15 squares) when the ingest
-# numbers hid it, and gained main streets as frontage (TN's West Race Street as TN 1's). Regression triage 2026-12-01: AR e694af56 / 37b694a8.
+# numbers hid it, and gained main streets as frontage (TN's West Race Street as TN 1's). Regression triage 2026-12-01: 2 AR trips.
 def own_refs(t):
     return refs_of({'ref': t['osm:ref']}) if 'osm:ref' in t else refs_of(t)
 
 # Other numbers the same pavement is printed as: renumbered (old_ref), being renumbered (fut_ref), the DOT's own (official_ref), unsigned.
 # Only a value shaped like one ref: OSM also keeps histories there ("FM 157 (old Loop 496 (old US 287))", "US-12, US-191"), which no permit prints.
 # A state DOT's own number for a road, on no sign, which its permits print: New York's reference routes ("NY-953B" on Strunk Road, Jamestown:
-# NY 3389b254; OSM nysdot_ref "953B"), PennDOT's quadrant routes ("SR-4017" on Snyder Road, Lancaster County: PA 72dacb4a; OSM ref:penndot
+# an NY trip; OSM nysdot_ref "953B"), PennDOT's quadrant routes ("SR-4017" on Snyder Road, Lancaster County: a PA trip; OSM ref:penndot
 # "SR4017" / "SR 0230", on ~53,000 ways). Read as "NY 953B" / "SR 4017" (no leading zero), and like unsigned_ref otherwise.
 STATE_DOT_REF = {'nysdot_ref': 'NY', 'ref:penndot': 'SR'}
 OTHER_REF_KEYS = ('old_ref', 'fut_ref', 'official_ref', 'unsigned_ref') + tuple(STATE_DOT_REF)
