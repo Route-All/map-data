@@ -158,7 +158,7 @@ test('a route crossing a state line is placed on the line, in each direction it 
   assert.deepEqual(table([...shortB.crossings, ...joins([...fwdA.ends, ...shortB.ends])]).map((c) => [c.from, c.to, c.ref]), [['MS', 'AL', '22']]);
 });
 
-test('ways-extra: a DOT name on an unnamed OSM way, by id, only where OSM has none (NC SR-1544 at I-95 exit 145, app trip c45df15b)', () => {
+test('ways-extra: a DOT name on an unnamed OSM way, by id, only where OSM has none (NC SR-1544 at I-95 exit 145)', () => {
   const nc = (id, tags) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[-77.8198, 36.06283], [-77.82131, 36.06343]] }, properties: { '@id': id, ...tags } });
   // OSM way 44012812: trunk, unsigned_ref SR 1544, no name. NCDOT: SR-1544 "N Halifax Rd".
   const named = toLine(nc(44012812, { highway: 'trunk', unsigned_ref: 'SR 1544' }));
@@ -174,7 +174,7 @@ test('ways-extra: a DOT name on an unnamed OSM way, by id, only where OSM has no
   assert.ok(!at(44012812, { highway: 'trunk', ref: 'NC 4' }, [[-77.82131, 36.06343], [-77.8198, 36.06283], [-77.81467, 36.06083]]).v1.includes('North Halifax Road'));
 });
 
-test('ways-extra: a value `when` pins is replaced, only while OSM still has it (IL 26 on IL 64, app trip 0cb1a4cf)', () => {
+test('ways-extra: a value `when` pins is replaced, only while OSM still has it (IL 26 on IL 64)', () => {
   const at = (id, tags, coordinates) => toLine({ type: 'Feature', geometry: { type: 'LineString', coordinates }, properties: { '@id': id, ...tags } });
   // IDOT: IL 26 and IL 64 share the 0.5 mi at -89.5877 (Ogle County); OSM refs it "IL 64" only.
   const il = [[-89.58763, 42.04792], [-89.58772, 42.05477]];
@@ -188,7 +188,7 @@ test('ways-extra: a value `when` pins is replaced, only while OSM still has it (
   assert.ok(at(44012812, { highway: 'trunk', name: 'Gold Rock Road' }, [[-77.8198, 36.06283], [-77.82131, 36.06343]]).v1.includes('Gold Rock Road'));
 });
 
-test('ways-extra: US 59 on the unnumbered I-69 detour links at Nacogdoches (TxDOT inventory, app trip 4bf59dff)', () => {
+test('ways-extra: US 59 on the unnumbered I-69 detour links at Nacogdoches (TxDOT inventory)', () => {
   const at = (id, tags, coordinates) => toLine({ type: 'Feature', geometry: { type: 'LineString', coordinates }, properties: { '@id': id, ...tags } });
   // OSM 1078690680: trunk_link, no ref; 1078690678: trunk, fut_ref only. TxDOT: US 59 Grade Separated Connector / US0059-LG.
   assert.ok(at(1078690680, { highway: 'trunk_link', oneway: 'yes' }, [[-94.67507, 31.57789], [-94.67669, 31.57867]]).v1.startsWith('1078690680\tUS 59\t'));
@@ -201,7 +201,7 @@ test('ways-extra: US 59 on the unnumbered I-69 detour links at Nacogdoches (TxDO
   assert.ok(at(1266780272, { highway: 'trunk', oneway: 'yes' }, [[-94.67904, 31.5818], [-94.67555, 31.57769]]).v1.startsWith('1266780272\tUS 59\t'));
 });
 
-test('ways-extra: NC 74 beside I 74 on the Winston-Salem Northern Beltway (NCDOT permits print NC-74, app trip 540022f2)', () => {
+test('ways-extra: NC 74 beside I 74 on the Winston-Salem Northern Beltway (NCDOT permits print NC-74)', () => {
   const at = (id, tags, coordinates) => toLine({ type: 'Feature', geometry: { type: 'LineString', coordinates }, properties: { '@id': id, ...tags } });
   // OSM 760686457: the eastbound beltway from US-52, motorway, ref I 74 only.
   const eb = [[-80.31015, 36.21828], [-80.29878, 36.20519]];

@@ -30,7 +30,7 @@ for _f in filter(None, os.environ.get('CONFIRMED', '').split(',')):
             CONFIRMED.add(_r['id'])
 REST = REST or bool(CONFIRMED)
 PIN_M = 600
-DOT_M, SHARE = 25, 0.9  # Gaige's ways were within 23 m; 35 m let a neighbouring freeway through (I 5 / Colorado St Fwy Ext, Google check 12-02)
+DOT_M, SHARE = 25, 0.9  # The detour's ways were within 23 m; 35 m let a neighbouring freeway through (I 5 / Colorado St Fwy Ext, Google check 12-02)
 if CONFIRMED:  # Google settled the route: the DOT test only picks which ways of the hole are on it
     DOT_M, SHARE = 35, 0.6
 RANKS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified']

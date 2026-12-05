@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Route-number continuity for every state (continuity.mjs), one at a time: the state DOT's lines (dot.py, the state's recipe;
-Texas with its connector roadbeds, which carry detours such as Gaige's US 59), the box they span, then the walk over the live
+Texas with its connector roadbeds, which carry detours such as US 59 at Nacogdoches), the box they span, then the walk over the live
 tiles. Writes <out>/<ST>.json, <ST>-dot.jsonl and summary.json; prints one line per state.
 
   python3 continuity-all.py <out dir> [ST ...]      all 51 by default; a state whose DOT layer fails is listed, the rest carry on

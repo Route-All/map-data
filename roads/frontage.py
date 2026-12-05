@@ -22,7 +22,7 @@ nothing at all (Dumas's US-287 west frontage south of Birch Ave). Guessing front
               frontage onto the main lanes), the first id touching this way.
     coords    [lng, lat, lng, lat, ...] at 5 decimals, the road tiles' precision, so the app needs no tile read for them.
 
-Thresholds (tuned on TX 769864f9, 83f18fb6, a3d27124, bb3f006b, c528e998, cce0eeff, dc0178eb, e9327b90; see demo()):
+Thresholds (tuned on 8 TX trips; see demo()):
   NEAR_M     a sample counts when a main-lane segment lies within this, ...
   PARALLEL   ... running within this many degrees of the sample's own segment (either way);
   SHARE      and the way counts when this share of its length (and at least MIN_M) does.
@@ -224,7 +224,7 @@ def judge(mains, t, nodes, coords):
                 kind = 'both' if low == 0 else ('on' if (first == n0) == (low == 1) else 'off')
                 ramps.append([chain, kind])
     # Beside two parallel freeways (Houston's BW 8 free lanes and the SHT toll lanes 30 m apart), the way is filed under the nearer one only,
-    # and a row printing the other found a hole in its frontage (TX 9b04f47c / c929d5a5: way 143346235 under SHT, its ramp onto BW 8, the
+    # and a row printing the other found a hole in its frontage (2 TX trips: way 143346235 under SHT, its ramp onto BW 8, the
     # SL-8 SFR row ending short of IH-45). The other is listed too where the way connects to it: by its own ref, or a ramp onto its main lanes.
     reached = {k for chain, _ in ramps for end in mains.links[chain[-1]][:2] for k in mains.node_keys.get(end, ())}
     others = [k for k in near_by if k != refs and near_by[k] >= MIN_M and (own & set(k.split(';')) or k in reached)]

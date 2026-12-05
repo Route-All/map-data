@@ -30,7 +30,7 @@ MAIN = re.compile(r'^(motorway|trunk)$')
 FRONTAGE_WORDS = re.compile(r'\b(frontage|service\s+(road|rd))\b', re.I)
 # Not read as frontage (map-gaps, 2026-11-14, AWS against the same OSM): frontage_road=yes alone (20,271 TX ways: 7 of 84 permits worse,
 # map-gaps-app-1114171546-2), nor an "Access Road" in another name tag (Amarillo's East Interstate Drive, name_1 "Interstate Highway 40 Access
-# Road": it fixed TX e9327b90's IH-40 SFR/NFR rows but 2 of 84 got worse, map-gaps-app-1114172722-4: Fort Worth / Mansfield for 9c37e1c8).
+# Road": it fixed a TX trip's IH-40 SFR/NFR rows but 2 of 84 got worse, map-gaps-app-1114172722-4: Fort Worth / Mansfield).
 CELL = 0.0015  # ~150 m
 # Every tag a road's name is kept in. v1 read the first five; the rest (TIGER's name_1 / name_2, reg_name, short_name, name:en ...) and a
 # relation's own names are v2, and from those a name that only restates a designation ("STATE ROUTE 103", "NH RT 140", "I 95 (MA)") is left
@@ -57,14 +57,14 @@ def refs_of(t):
     return [r.strip() for r in (t.get('ref') or '').split(';') if r.strip()]
 # OSM's own refs, without the numbers the ingest joined to `ref` (below). Aliases and frontage read these: a way the ingest numbered "I 57;US 67"
 # is still the US 67 relation's concurrency with I 57, and Arkansas lost its US 67 = I 57 alias at Bradford (240 -> 15 squares) when the ingest
-# numbers hid it, and gained main streets as frontage (TN's West Race Street as TN 1's). Regression triage 2026-12-01: AR e694af56 / 37b694a8.
+# numbers hid it, and gained main streets as frontage (TN's West Race Street as TN 1's). Regression triage 2026-12-01: 2 AR trips.
 def own_refs(t):
     return refs_of({'ref': t['osm:ref']}) if 'osm:ref' in t else refs_of(t)
 
 # Other numbers the same pavement is printed as: renumbered (old_ref), being renumbered (fut_ref), the DOT's own (official_ref), unsigned.
 # Only a value shaped like one ref: OSM also keeps histories there ("FM 157 (old Loop 496 (old US 287))", "US-12, US-191"), which no permit prints.
 # A state DOT's own number for a road, on no sign, which its permits print: New York's reference routes ("NY-953B" on Strunk Road, Jamestown:
-# NY 3389b254; OSM nysdot_ref "953B"), PennDOT's quadrant routes ("SR-4017" on Snyder Road, Lancaster County: PA 72dacb4a; OSM ref:penndot
+# an NY trip; OSM nysdot_ref "953B"), PennDOT's quadrant routes ("SR-4017" on Snyder Road, Lancaster County: a PA trip; OSM ref:penndot
 # "SR4017" / "SR 0230", on ~53,000 ways). Read as "NY 953B" / "SR 4017" (no leading zero), and like unsigned_ref otherwise.
 STATE_DOT_REF = {'nysdot_ref': 'NY', 'ref:penndot': 'SR'}
 OTHER_REF_KEYS = ('old_ref', 'fut_ref', 'official_ref', 'unsigned_ref') + tuple(STATE_DOT_REF)
@@ -285,7 +285,7 @@ def off_old(x, cells):
 
 # A retired number on a road with no number now, far from any road that carries the number today: a state route handed to a city, which the
 # state's permits still print. Clovis, NM: Brady Avenue, Thomas Street and Dr Martin Luther King Jr Boulevard are old_ref "NM 270", NMDOT
-# prints "NM-270" for them (trip dd62f70e) and New Mexico has no NM 270 now. Read as an unsigned number: the street's names carry it. Within
+# prints "NM-270" for them and New Mexico has no NM 270 now. Read as an unsigned number: the street's names carry it. Within
 # FAR squares of the number's pavement today it is the old alignment beside the new road, as before: left out.
 FAR = 50  # grid squares, ~35 mi
 live_far = defaultdict(set)
@@ -341,7 +341,7 @@ for t, coords in ways.values():
                         unsigned[u].add(n.strip().upper())
 
 # A county's number the map keeps only as another name: Wallahatchie Road, Montgomery County, AL is name_1 "County Road 83" and Old Carter Hill
-# Road "County Road 85" (TIGER's second name), neither with a ref, and ALDOT prints "CO RD 83", "CO RD 85" (app trip 93a7830d). Read as an unsigned
+# Road "County Road 85" (TIGER's second name), neither with a ref, and ALDOT prints "CO RD 83", "CO RD 85". Read as an unsigned
 # number: the street's name carries "CR 83". Only a way with no ref (beside a ref, TIGER's name_1 often names ANOTHER route on the pavement), and
 # not one already named for a county number (the app reads that name itself). build.sh keeps these ways whatever their class.
 COUNTY_NAME = re.compile(r'(?:COUNTY|CO\.?|CNTY) (?:ROAD|RD|HIGHWAY|HWY|ROUTE|RTE) (\d+[A-Z]?)')
@@ -356,7 +356,7 @@ for t, coords in ways.values():
                 add_name(nm, f'CR {m.group(1)}', cells_of(coords))
                 unsigned[f'CR {m.group(1)}'].add(nm)
 
-# A bypass the route itself now runs on: WYDOT prints Douglas's west bypass "WY-59 BY PASS" (app trip d40b2cbf); OSM refs it plain "WY 59" (the
+# A bypass the route itself now runs on: WYDOT prints Douglas's west bypass "WY-59 BY PASS"; OSM refs it plain "WY 59" (the
 # road through town is old_ref WY 59) and only TIGER's name remembers it, "State Highway 59 (Bypass)". Such a way is "<its ref> Bypass" too:
 # only the ref whose number TIGER's bypass name carries, and never a ref that is already a bypass, business or other lesser route.
 TIGER_BYPASS = re.compile(r'.*?\b(\d+[A-Z]?) \(Bypass\)', re.I)
@@ -410,7 +410,7 @@ for t, members in relations:
                 add_name(n, ref, cells_of(coords))
 
 # A numbered street's other name runs as far as the road does. OSM tags "111th Street" as the alt_name of Hassert Boulevard (CH 66, Will County,
-# IL) on the mile east of Book Road only; the permits print "111th St" for all of it to IL-59 (app trip 32591c0f). The ways of one name and one
+# IL) on the mile east of Book Road only; the permits print "111th St" for all of it to IL-59. The ways of one name and one
 # ref that join end to end are one road: a numbered-street name any of them carries in another name tag is carried by all of them. Only a
 # numbered street ("111TH STREET", "WEST 79TH STREET"): a grid street keeps its number for its length, a bridge's memorial name does not.
 NUMBERED_STREET = re.compile(r'\b\d+(?:ST|ND|RD|TH)\b')

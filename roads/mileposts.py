@@ -2,7 +2,7 @@
 """
 Mileposts: the mile markers / reference posts state DOTs publish as open data, one file per state, so the app can place a permit end printed only
 as a milepost ("END ON US-85 AT MP BUTTE 53.29", "END ON MN-65 AT MP 97.28"): the road tiles carry no mileposts, and those ends were held for a
-person (SD 3336a14e, 2860a6b0, MN 0d5ddd02, 2026-11-27).
+person (2 SD trips, an MN trip, 2026-11-27).
   python3 mileposts.py <work>                      every state in SOURCES, plus OSM milestones build.sh left in <work>/milestones
   python3 mileposts.py <work> --states SD,MN       only these states (a local copy for the bench)
 It writes <work>/mileposts/<ST>.json.gz (gzip, mtime 0, so an unchanged state is byte-identical) and <work>/mileposts.json, the index publish.mjs
@@ -19,7 +19,7 @@ has (the live file is kept, and the run says so); and when the live build cannot
             SD's suffixed highways as SDDOT prints them ("US 16B" business, "I 90L" loop, "I 90P" spur), NC's "US 70 Bypass", ND's "ND 200A". ID's
             business loops / spurs and ID's equation points are left out; a county road or an unknown prefix (OSM "CR 12", KY parkways) names none.
     mp      the value the permit prints: the posted marker number, with the DOT's decimal where it publishes one (SD's 53.29-style junction markers).
-            SD's DUMMY markers and MnDOT's Theoretical posts are kept: they are the DOT's own reference points at measured places (SD 2860a6b0's
+            SD's DUMMY markers and MnDOT's Theoretical posts are kept: they are the DOT's own reference points at measured places (an SD trip's
             "MP DEUEL 412.45" is a DUMMY marker at the MN line; a Theoretical post fills a gap in the post sequence), which permits print.
     county  the county the DOT gives the marker, upper case ("BUTTE", "CUY", "085"); null where it gives none. RESTARTS_BY_COUNTY (KY, NV) restart
             their posts in each county (KY-90 has a post 3 in counties 027 and 085, I-75 a post 1 in 008, 034 and 118), so there the county is part
