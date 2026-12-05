@@ -16,13 +16,13 @@ S = json.load(open(${JSON.stringify(SAMPLE)}))\n${code}`], { encoding: 'utf8', e
 const rows = py(`print(json.dumps({st: M.rows(st, f) for st, f in S.items()}))`);
 
 test('mileposts: each DOT layer read as our refs, the posted value, county and direction', () => {
-  // SD 3336a14e ends "US-85 AT MP BUTTE 53.29": the markers 53.24 and 53.69 either side, on both carriageways and the undivided centre line.
+  // an SD trip ends "US-85 AT MP BUTTE 53.29": the markers 53.24 and 53.69 either side, on both carriageways and the undivided centre line.
   assert.deepEqual(rows.SD.filter((r) => r[2] === 'US 85').map((r) => [r[2], r[3], r[4], r[5]]).sort((a, b) => a[1] - b[1] || String(a[3]).localeCompare(String(b[3]))),
     [['US 85', 53.24, 'BUTTE', 'N'], ['US 85', 53.24, 'BUTTE', 'S'], ['US 85', 53.69, 'BUTTE', 'N'], ['US 85', 53.69, 'BUTTE', null], ['US 85', 53.69, 'BUTTE', 'S']]);
-  // SD 2860a6b0 ends "US-212 AT MP DEUEL 412.45": SD DOT's own marker 412.45, at the line; highway "014A" is US-14A.
+  // an SD trip ends "US-212 AT MP DEUEL 412.45": SD DOT's own marker 412.45, at the line; highway "014A" is US-14A.
   assert.deepEqual(rows.SD.find((r) => r[2] === 'US 212'), [44.936051, -96.451921, 'US 212', 412.45, 'DEUEL', null, 'dot']);
   assert.deepEqual(rows.SD.find((r) => r[2] === 'US 14A').slice(2, 5), ['US 14A', 41.95, 'LAWRENCE']);
-  // MN 0d5ddd02 ends "MN-65 AT MP 97.28": MnDOT's posts 97 and 98, one per direction (I increasing, D decreasing); I-35E keeps its letter.
+  // an MN trip ends "MN-65 AT MP 97.28": MnDOT's posts 97 and 98, one per direction (I increasing, D decreasing); I-35E keeps its letter.
   assert.deepEqual(rows.MN.filter((r) => r[2] === 'MN 65').map((r) => [r[3], r[5]]).sort(), [[97, 'D'], [97, 'I'], [98, 'D'], [98, 'I']]);
   assert.deepEqual([...new Set(rows.MN.filter((r) => r[3] === 100).map((r) => r[2]))], ['I 35E']);
   // Kentucky's milepoints restart in each county: the county number is kept with the marker.

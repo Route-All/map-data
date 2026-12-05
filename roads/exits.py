@@ -6,7 +6,7 @@ same input as names.py:
 and it writes <out dir>/<ST>.json.gz (gzip, mtime 0, so an unchanged state is byte-identical).
 
 Why (2026-11-15): permits print the exit to leave a freeway by ("Take Exit #97 To US-70"), and the road tiles carry no exit numbers, so the app's
-walk picked an exit by printed miles alone: NC 16ed9e62 left I-95 by exit 95, 2.3 mi past the printed exit 97. tags-filter keeps the tagged nodes
+walk picked an exit by printed miles alone: an NC trip left I-95 by exit 95, 2.3 mi past the printed exit 97. tags-filter keeps the tagged nodes
 of the ways it keeps, so the junction nodes of names.py's motorway / trunk ways are in its input already.
 
   exits: [lat, lng, ref, heading, to, main way ids, main ref, ramp way ids, old ref?], one per junction node with a ref (old ref only where OSM tags one):
