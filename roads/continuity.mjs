@@ -1,7 +1,7 @@
 // Route-number continuity: where a signed route's number drops off the map for a stretch that traffic still drives.
 // A router following a permit's "US 59" needs every way along it to carry US 59; one unnumbered stretch (a construction
 // detour, a connector, a ramp the route runs over) fails the whole row. The completeness audit counted numbers added,
-// never breaks (Gaige, TX trip 4bf59dff 2026-12-02: US 59 north at the Loop 224 / I-69 detour in Nacogdoches, 729 m).
+// never breaks (a TX trip, 2026-12-02: US 59 north at the Loop 224 / I-69 detour in Nacogdoches, 729 m).
 //
 //   node continuity.mjs <ST> <west,south,east,north> [out.json] [dot.jsonl]   (dot.jsonl: dot.py's lines, to confirm each gap)
 //
@@ -86,7 +86,7 @@ export function findGaps(ways, ST = '') {
       insAt.set(k, ins); outsAt.set(k, outs);
     };
     // A dead end the route forked off shortly before (a ramp that carries the number, a frontage stub) is a side branch: the
-    // route went on along the other fork, if that fork is a main road (a ramp-only fork is how detours run, Gaige's US 59). Walks back (for a source: forward) up to BRANCH_M looking for that fork.
+    // route went on along the other fork, if that fork is a main road (a ramp-only fork is how detours run, US 59 at Nacogdoches). Walks back (for a source: forward) up to BRANCH_M looking for that fork.
     const branch = (k0, back) => {
       const stack = [[k0, null, 0]], done = new Set();
       while (stack.length) {

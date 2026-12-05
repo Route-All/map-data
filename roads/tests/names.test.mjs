@@ -283,7 +283,7 @@ test('names: a retired state number far from any road carrying it today names it
   assert.deepEqual(decode(sd.aliases['US 16B']['US 16 Truck']), ['4405:-10316']);
   assert.ok(sd.names['ELK VALE ROAD']['US 16B']);
   assert.equal(sd.names['FAR AWAY ROAD']['US 16B'], undefined);
-  // NM 9 east of the Luna county line is OSM's "A003 County Road" with no ref (app trip 416a9284: 36.8 mi read as off the permit). Only in its box.
+  // NM 9 east of the Luna county line is OSM's "A003 County Road" with no ref (a driver's trip: 36.8 mi read as off the permit). Only in its box.
   const nm9 = run('new-mexico', [
     way(1, { highway: 'secondary', name: 'A003 County Road' }, line(-107.297, -106.685, 31.79)),
     way(2, { highway: 'secondary', name: 'A003 County Road' }, line(-108.20, -108.15, 32.50)),
@@ -293,7 +293,7 @@ test('names: a retired state number far from any road carrying it today names it
   assert.ok(squares.includes('3179:-10700') && !squares.some((c) => c.startsWith('3250:')));
 });
 
-test('names: a numbered street named in alt_name on part of a road names the whole joined road of that name and ref (app trip 32591c0f)', () => {
+test('names: a numbered street named in alt_name on part of a road names the whole joined road of that name and ref', () => {
   // Nodes shared end to end: Hassert Boulevard (CH 66) from IL-59 east; only the east way says alt_name 111th Street. A Hassert way that
   // does not join them, and a memorial alt_name, are left alone.
   const w = (id, tags, nodes) => `w${id} v1 dV c0 t2026-01-01T00:00:00Z i0 u T${Object.entries(tags).map(([k, v]) => `${k}=${String(v).replace(/ /g, '%20%')}`).join(',')} N${nodes.map(([n, x, y]) => `n${n}x${x}y${y}`).join(',')}`;
@@ -315,7 +315,7 @@ test('names: a county number kept as another name, a bypass only TIGER remembers
   const run = (state, opl) => { const work = fs.mkdtempSync(path.join(os.tmpdir(), 'names-'));
     execFileSync('python3', [path.join(DIR, 'names.py'), state, path.join(work, 'names')], { input: opl.join('\n') + '\n' });
     return JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(work, 'names', fs.readdirSync(path.join(work, 'names'))[0])))); };
-  // Montgomery County, AL (app trip 93a7830d): Wallahatchie Road is name_1 "County Road 83", no ref, residential. A way that has a ref keeps
+  // Montgomery County, AL: Wallahatchie Road is name_1 "County Road 83", no ref, residential. A way that has a ref keeps
   // TIGER's other county number out, and a way already named for its county number is the app's to read.
   const al = run('alabama', [
     way(1, { highway: 'residential', name: 'Wallahatchie Road', name_1: 'County Road 83' }, line(-86.1025, -86.0468, 32.305)),
@@ -325,7 +325,7 @@ test('names: a county number kept as another name, a bypass only TIGER remembers
   assert.deepEqual(al.unsigned, { 'CR 83': ['WALLAHATCHIE ROAD'] });
   assert.ok(decode(al.names['WALLAHATCHIE ROAD']['CR 83']).includes('3230:-8611'));
   assert.equal(al.names['VAUGHN ROAD']['CR 12'], undefined);
-  // Douglas, WY (app trip d40b2cbf): the west bypass is ref "WY 59", TIGER "State Highway 59 (Bypass)". WY 59 elsewhere is not a bypass, and
+  // Douglas, WY: the west bypass is ref "WY 59", TIGER "State Highway 59 (Bypass)". WY 59 elsewhere is not a bypass, and
   // TIGER's bypass of another number, or on a route that is already a lesser one, ties nothing.
   const wy = run('wyoming', [
     way(1, { highway: 'trunk', ref: 'WY 59', name: 'State Highway 59', 'tiger:name_base': 'State Highway 59 (Bypass):State Highway 93' }, line(-105.4066, -105.3750, 42.775)),
@@ -348,7 +348,7 @@ test('names: hand-kept DOT numbers on named streets with no ref, only in their b
   const run = (state, opl) => { const work = fs.mkdtempSync(path.join(os.tmpdir(), 'names-'));
     execFileSync('python3', [path.join(DIR, 'names.py'), state, path.join(work, 'names')], { input: opl.join('\n') + '\n' });
     return JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(work, 'names', fs.readdirSync(path.join(work, 'names'))[0])))); };
-  // PA trip 41f03819: PennDOT's SR 3093 is OSM's "Old 119" and SR 3095 "Technology Drive" near Scottdale; an "Old 119" elsewhere is not.
+  // A PA trip: PennDOT's SR 3093 is OSM's "Old 119" and SR 3095 "Technology Drive" near Scottdale; an "Old 119" elsewhere is not.
   const pa = run('pennsylvania', [
     way(1, { highway: 'secondary', name: 'Old 119' }, line(-79.5818, -79.5677, 40.1830)),
     way(2, { highway: 'secondary', name: 'Technology Drive' }, line(-79.5818, -79.5790, 40.1950)),
@@ -362,7 +362,7 @@ test('names: hand-kept DOT numbers on named streets with no ref, only in their b
   assert.ok(decode(pa.names['OLD 119']['SR 3093']).includes('4018:-7957'));
   assert.ok(!decode(pa.names['OLD 119']['SR 3093']).some((c) => c.startsWith('4040:')));
   assert.ok(!decode(pa.names['TECHNOLOGY DRIVE']['SR 3095']).some((c) => c.startsWith('4045:')));
-  // TX trip 3f0684fe: TxDOT prints US0059 for North Temple Drive (BU 59-H) at FM 2497, Diboll; only that 0.6 mi, never the rest of Temple Drive.
+  // A TX trip: TxDOT prints US0059 for North Temple Drive (BU 59-H) at FM 2497, Diboll; only that 0.6 mi, never the rest of Temple Drive.
   const tx = run('texas', [
     way(1, { highway: 'primary', name: 'North Temple Drive' }, line(-94.7787, -94.7768, 31.2010)),
     way(2, { highway: 'primary', name: 'North Temple Drive' }, line(-94.7820, -94.7810, 31.1870)),
@@ -370,7 +370,7 @@ test('names: hand-kept DOT numbers on named streets with no ref, only in their b
   assert.deepEqual(tx.unsigned['US 59'], ['NORTH TEMPLE DRIVE']);
   assert.ok(decode(tx.names['NORTH TEMPLE DRIVE']['US 59']).includes('3120:-9478'));
   assert.ok(!decode(tx.names['NORTH TEMPLE DRIVE']['US 59']).some((c) => c.startsWith('3118:')));
-  // PA trip ee191c34: PennDOT's SR 2004 runs on from Freedom Crider Rd as Crows Run Rd to PA 65 at Conway; a Crows Run Road elsewhere is not it.
+  // A PA trip: PennDOT's SR 2004 runs on from Freedom Crider Rd as Crows Run Rd to PA 65 at Conway; a Crows Run Road elsewhere is not it.
   const pa2004 = run('pennsylvania', [
     way(1, { highway: 'primary', name: 'Crows Run Road' }, line(-80.2440, -80.2262, 40.6760)),
     way(2, { highway: 'residential', name: 'Crows Run Road' }, line(-80.10, -80.09, 40.75)),
@@ -404,7 +404,7 @@ test('names: PA SR 2004 entry is a no-op once OSM tags ref:penndot SR 2004 (chan
   assert.deepEqual(tagged, runWithout('SR 2004', 'pennsylvania', opl));
 });
 
-test('names: IL 26 on the IL 64 overlap, ways-extra ref = what OSM now tags, inert after (app trip 0cb1a4cf)', () => {
+test('names: IL 26 on the IL 64 overlap, ways-extra ref = what OSM now tags, inert after', () => {
   // Live OSM: the three overlap ways have no `name` (TIGER's only in tiger:name_base) and are members of US:IL 26 (1618727) and
   // US:IL 64 (112042). Before 2026-11-27 they were ref "IL 64"; now "IL 26;IL 64".
   const tiger = { 'tiger:name_base': 'Il Route 26', 'tiger:county': 'Ogle, IL' };

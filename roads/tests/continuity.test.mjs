@@ -19,7 +19,7 @@ test('continuity: route numbers from refs and relations; other states and FM are
   assert.equal(dirOf({ highway: 'trunk' }), 0);
 });
 
-// Gaige (TX 4bf59dff, 2026-12-02): US 59 north leaves its numbered ways onto a ramp-and-trunk detour with no number and comes
+// A TX trip (2026-12-02): US 59 north leaves its numbered ways onto a ramp-and-trunk detour with no number and comes
 // back 700 m on. The southbound side stays numbered the whole way.
 const detour = () => [
   way('nb1', 'trunk', ['US 59'], [[0, 0], [0, 500]]),

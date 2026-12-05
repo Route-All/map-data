@@ -83,7 +83,7 @@ for state in $([ -n "${FINISH_ONLY:-}" ] || echo $STATES); do
   # residential. Mount Pleasant Road in Mount Joy Township is SR 4010 (ref:penndot, way 11949186) and residential, so the permit that starts on
   # "SR 4010" (PA 72dacb4a) found no name for it. Pennsylvania 2026-11-15: 237 more names, 11 more unsigned numbers; New York none.
   # ...and a way of any class whose other name is a county's number (names.py COUNTY_NAME): Wallahatchie Road, Montgomery County, AL is
-  # residential with name_1 "County Road 83", and ALDOT prints "CO RD 83" (app trip 93a7830d).
+  # residential with name_1 "County Road 83", and ALDOT prints "CO RD 83".
   osmium tags-filter "$pbf" w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,unclassified \
     w/ref:penndot w/nysdot_ref 'w/alt_name=County*' 'w/name_1=County*' 'w/name_2=County*' r/route=road -o "$WORK/names.pbf" --overwrite
   osmium add-locations-to-ways "$WORK/names.pbf" -f opl -o - | INGEST_DIR="$WORK/ingest" python3 names.py "$state" "$WORK/names"
