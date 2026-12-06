@@ -171,3 +171,12 @@ test('Michigan: the RIDE URL asks for its one row, the key goes in api_key, and 
   const [m2] = wzdxSources([{ ...reg[0], url: { url: 'https://ride.example/api/v1/q?_format=json' } }], { mdot_4: 'k3' });
   assert.equal(m2.url, 'https://ride.example/api/v1/q?_format=json&limit=1');
 });
+
+test('a TxDOT notice is published as plain lines, never with its <br/> tags', () => {
+  // Live txdot_v4_2 closure, 2026-12-04 (US0059 northbound).
+  const description = '- Alternating lanes closed.<br/>- Daytime closure only.<br/>- Motorists should expect delays.<br/><br/><br/>Mill and Inlay';
+  const feat = { id: '38c35477-a568-5c56-a3f2-a54fca7b4b25', properties: { core_details: { description, road_names: ['US0059'], direction: 'northbound' }, vehicle_impact: 'all-lanes-closed' },
+    geometry: { type: 'LineString', coordinates: [[-94.3, 31.5], [-94.3, 31.6]] } };
+  assert.equal(normalizeWzdx(feat, { id: 'txdot_v4_2', name: 'Texas DOT' }).desc,
+    '- Alternating lanes closed.\n- Daytime closure only.\n- Motorists should expect delays.\nMill and Inlay');
+});

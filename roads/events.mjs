@@ -99,8 +99,30 @@ const AHEAD_MS = 24 * HOUR;
 const MAX_POINTS = 40;
 
 const r5 = (x) => Math.round(x * 1e5) / 1e5;
-// Long descriptions end on a whole word with an ellipsis, never mid-word.
-const clip = (text, max = 280) => (!text ? null : text.length <= max ? text : `${text.slice(0, max).replace(/\s+\S*$/, '')}…`);
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+/**
+ * A state's notice as plain lines (the app's feedText, services/roadEvents.ts). TxDOT's WZDx text is HTML ("- Alternating
+ * lanes closed.<br/>- Daytime closure only."): <br> and block ends become line breaks, other tags go, entities are
+ * decoded after the tags are gone (so "&lt;b&gt;" stays the text "<b>"), blank lines and runs of spaces collapse.
+ */
+export function feedText(raw) {
+  if (!raw) return null;
+  const text = String(raw)
+    .replace(/<br\s*\/?>|<\/(?:p|div|li|tr|h[1-6])\s*>/gi, '\n')
+    .replace(/<\/?[a-z][^>]*>|<!--[\s\S]*?-->/gi, '')
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+      const code = e[0] !== '#' ? null : e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      if (code === null) return ENTITIES[e.toLowerCase()] ?? m;
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+    })
+    .split('\n').map((l) => l.replace(/[ \t\u00a0]+/g, ' ').trim()).filter(Boolean).join('\n');
+  return text || null;
+}
+// Plain text first; long descriptions then end on a whole word with an ellipsis, never mid-word.
+const clip = (raw, max = 280) => {
+  const text = feedText(raw);
+  return !text ? null : text.length <= max ? text : `${text.slice(0, max).replace(/\s+\S*$/, '')}…`;
+};
 const time = (s) => { const t = Date.parse(s ?? ''); return Number.isFinite(t) ? t : null; };
 
 /** Points of any WZDx geometry, thinned to at most MAX_POINTS for the map's line. */
