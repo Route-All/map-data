@@ -237,15 +237,29 @@ def _edits(a, b, most):
     return row[-1] <= most
 
 
+# Long forms of a network word, read before the generic words go: "Farm to Market Road 365" is FM 365, "Interstate 10" I 10.
+_LONG_NET = [(r'^(?:FARM\s+TO\s+MARKET|FARM-TO-MARKET|FM)(?:\s+(?:ROAD|RD))?\s+', 'FM '),
+             (r'^(?:RANCH\s+TO\s+MARKET|RANCH-TO-MARKET|RANCH\s+(?:ROAD|RD)|RM|RR)(?:\s+(?:ROAD|RD))?\s+', 'RM '),
+             (r'^(?:INTERSTATE|IH)(?:\s+(?:HIGHWAY|HWY|ROUTE|RTE))?\s+', 'I '),
+             (r'^(?:PARISH)\s+(?:ROAD|RD|HIGHWAY|HWY|ROUTE|RTE)\s+', 'PR '),
+             (r'^(?:COUNTY|CO)\s+(?:ROAD|RD|HIGHWAY|HWY|ROUTE|RTE|TRUNK)\s+', 'CR '),
+             (r'^(?:STATE|ST|SR|SH)(?:\s+(?:ROAD|RD|HIGHWAY|HWY|ROUTE|RTE))?\s+(?=\d)', '{state} '),
+             (r'^(?:HIGHWAY|HWY|ROUTE|RTE)\s+(?=\d+[A-Z]?$)', '{state} ')]
+
+
 def route_ids(st, text):
     """The routes an old_ref or a name states, as 'network|number|variant': "US-90", "US Highway 90" -> US|90|; TX "SH 87", "State Highway 87"
-    -> TX|87|; OH "SR 5", AR "Hwy 5" -> the state's own; "County Road 15" and "Avenue 90" name no state or US route (CO|15|, AVE|90|)."""
+    -> TX|87|; OH "SR 5", AR "Hwy 5", FL "State Road 15" -> the state's own; "Farm to Market Road 365" FM|365|, "Ranch Road 12" / "RR 12"
+    RM|12|, "Interstate 10" I|10|, "County Road 90" CR|90|. "Road 5" and "Avenue 90" name no route (ROAD|5|, AVENUE|90|)."""
     out = set()
     for r in text.split(';'):
-        r = ' '.join(re.sub(r'\b(?:HIGHWAY|HWY|ROUTE|RTE|ROAD|RD)\b', ' ', r.upper()).split())
-        r = re.sub(r'^(?:STATE|ST|SR|SH)\s+(?=\d)', STATE_NET.get(st, st) + ' ', r)
-        if re.fullmatch(r'\d+[A-Z]?', r):
-            r = f'{STATE_NET.get(st, st)} {r}'
+        r = ' '.join(r.upper().replace('-', ' ').split())
+        for pat, net in _LONG_NET:
+            r2 = re.sub(pat, net.format(state=STATE_NET.get(st, st)), r)
+            if r2 != r:
+                r = r2
+                break
+        r = ' '.join(re.sub(r'\b(?:HIGHWAY|HWY|ROUTE|RTE)\b', ' ', r).split())  # "US Highway 90", "US Route 1"
         p = r and ref_parts(ref_key(map_ref(st, r) or r))
         if p:
             out.add('|'.join(p))
