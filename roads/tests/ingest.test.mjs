@@ -319,14 +319,32 @@ src = [{'src': 'dot', 'srcId': 'a', 'names': [], 'refs': ['US 90'], 'coords': li
   assert.deepEqual(by[2].refs, ['US 90']);
 });
 
+test('ingest: a retired number stays out when only an old name says it, and old_ref matches in any spelling (Fable review of #85)', () => {
+  // "Old Highway 90" and old_name are the retired route, not the road today; "US Highway 90" and TX's "SH 87" are the same old_ref spelled
+  // otherwise. Each way has its own DOT line; none may take the number back.
+  const w = (i, tags, y) => `(${i}, ${JSON.stringify(tags).replace(/"/g, "'")}, line((0, ${y}), (1000, ${y})))`;
+  const d = (i, ref, y) => `{'src': 'dot', 'srcId': '${i}', 'names': [], 'refs': ['${ref}'], 'coords': line((0, ${y + 2}), (1000, ${y + 2}))}`;
+  const r = conflate('TX', [-94.1, 30.08], `osm = [${w(1, { highway: 'primary', name: 'Old Highway 90', old_ref: 'US 90' }, 0)},
+       ${w(2, { highway: 'primary', name: 'Old US 90', old_ref: 'US 90' }, 600)},
+       ${w(3, { highway: 'primary', name: 'Park Street', old_name: 'US Highway 90', old_ref: 'US 90' }, 1200)},
+       ${w(4, { highway: 'primary', name: 'Pearl Street', old_ref: 'US Highway 90' }, 1800)},
+       ${w(5, { highway: 'primary', name: 'Wall Street', old_ref: 'SH 87' }, 2400)}]
+src = [${d('a', 'US 90', 0)}, ${d('b', 'US 90', 600)}, ${d('c', 'US 90', 1200)}, ${d('d', 'US 90', 1800)}, ${d('e', 'TX 87', 2400)}]`);
+  const by = Object.fromEntries(r.ways.map((e) => [e.way, e]));
+  for (const way of [1, 2, 3, 4, 5]) assert.ok(!(by[way]?.refs ?? []).length, `way ${way}: ${by[way]?.refs}`);
+});
+
 test('ingest: a ramp along a numbered DOT line never takes the number (MoPac to US 183 South, way 148902256)', () => {
   const r = conflate('TX', [-97.73, 30.38], `osm = [(1, {'highway': 'motorway'}, line((0, 0), (2000, 0))),
-       (2, {'highway': 'motorway_link'}, line((200, 400), (1200, 400)))]  # the ramp's own line, which TxDOT also draws as US 183
+       (2, {'highway': 'motorway_link'}, line((200, 400), (1200, 400))),  # the ramp's own line, which TxDOT also draws as US 183
+       (3, {'highway': 'motorway_link', 'name': 'Exit 183'}, line((200, 800), (1200, 800)))]  # a name with the number is not the route
 src = [{'src': 'dot', 'srcId': 'us183', 'names': [], 'refs': ['US 183'], 'coords': line((0, 2), (2000, 2))},
-       {'src': 'dot', 'srcId': 'us183r', 'names': [], 'refs': ['US 183'], 'coords': line((200, 402), (1200, 402))}]`);
+       {'src': 'dot', 'srcId': 'us183r', 'names': [], 'refs': ['US 183'], 'coords': line((200, 402), (1200, 402))},
+       {'src': 'dot', 'srcId': 'us183x', 'names': [], 'refs': ['US 183'], 'coords': line((200, 802), (1200, 802))}]`);
   const by = Object.fromEntries(r.ways.map((e) => [e.way, e]));
   assert.deepEqual(by[1].refs, ['US 183']);
   assert.equal(by[2], undefined);
+  assert.ok(!(by[3]?.refs ?? []).length, `exit ramp: ${by[3]?.refs}`);
 });
 
 test('ingest: an Interstate line drawn off for half a frontage road never numbers it (tertiary: guarded, needs 80%)', () => {

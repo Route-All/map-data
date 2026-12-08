@@ -46,6 +46,8 @@ of the above (finish_ways new_why; coverage.json `refused_by_rule` counts what e
   1 a number only where its line runs along ALONG_ALL (80%) of the way, same bearing (unless OSM's own name says the number: County Road 88);
   2 never a number that contradicts OSM's own: the same number as another variant (US 62 onto US 62B), a plain number of a network the way
     carries only as a variant (US 412 onto it), another county number;
+    nor a number OSM marks retired on the way (old_ref, any spelling) unless a current name says it (not old_name, not "Old Highway 90"),
+    nor any route number on a ramp (*_link) unless the ramp's own ref says it (MoPac's ramp to US 183 is not US 183);
   3 never a name that is a suffix or 1-2 letter variant of an OSM name within CARRIER_M (Oak St / Oak Drive, Welness / Wellness);
   4 on a way OSM names, only OSM's own name spelled another way (Bragaw St / South Bragaw Street), or another name when a DOT number OSM lacks
     is added to the way too (Cabot Rd with LA 3247 on Whiteville Road);
@@ -233,6 +235,17 @@ def _edits(a, b, most):
         if min(row) > most:
             return False
     return row[-1] <= most
+
+
+def retired_refs(st, old_ref):
+    """OSM's old_ref values as 'network|number|variant' ("US-90", "US Highway 90" -> US|90|; TX "SH 87" -> TX|87|)."""
+    out = set()
+    for r in old_ref.split(';'):
+        r = re.sub(r'\b(?:HIGHWAY|HWY|ROUTE|RTE)\b', ' ', r.upper()).strip()
+        p = r and ref_parts(ref_key(map_ref(st, r) or r))
+        if p:
+            out.add('|'.join(p))
+    return out
 
 
 def ref_parts(key):
@@ -632,10 +645,13 @@ def spool_inputs(st, osm_lines, sources, work, nad=()):
         ak = sorted({name_key(v) for k in ALL_NAMES for v in (tags.get(k) or '').split(';') if v.strip()})  # every name the tiles index
         # The numbers OSM says this pavement no longer carries (old_ref): a DOT layer that still lists one (TxDOT's Roadways keeps US 90 on
         # Beaumont's Park, Pearl and Wall Streets, which TxDOT removed from the state system and gave the city) never puts it back, unless
-        # OSM's own names still say it (new_why).
-        xk = sorted({ref_key(r) for r in (tags.get('old_ref') or '').split(';') if r.strip()} - set(rk))
+        # OSM's current names still say it (new_why). Kept as (network, number, variant), so "US Highway 90" and TX's "SH 87" match too.
+        xk = sorted(retired_refs(st, tags.get('old_ref') or '') - {'|'.join(ref_parts(k) or ()) for k in rk})
+        # The names that still say what the road is: not old_name, and no name with the word "Old" ("Old Highway 90" is the retired route).
+        ck = sorted({name_key(v) for k in ALL_NAMES if k != 'old_name' for v in (tags.get(k) or '').split(';') if v.strip()
+                     and 'OLD' not in name_key(v).split()})
         for ci, c in enumerate(cs):
-            blocks.spread({'k': 'o', 'l': n, 'c': ci, 'n': len(cs), 'w': wid, 'h': tags['highway'], 'e': elevated(tags), 'nk': nk, 'rk': rk, 'ak': ak, 'xk': xk,
+            blocks.spread({'k': 'o', 'l': n, 'c': ci, 'n': len(cs), 'w': wid, 'h': tags['highway'], 'e': elevated(tags), 'nk': nk, 'rk': rk, 'ak': ak, 'xk': xk, 'ck': ck,
                            'ow': tags.get('oneway') in ('yes', '1', '-1', 'true') or tags.get('junction') == 'roundabout' or tags['highway'] == 'motorway',
                            'ra': tags.get('junction') in ('roundabout', 'circular'),
                            'g': flat(c)}, c)
@@ -865,7 +881,7 @@ def pass_osm(blocks, keys, n_osm, parts):
             xs, ys = [p[0] for p in o['g']], [p[1] for p in o['g']]
             # A median crossing: a short way between the two one-way carriageways of a divided road (Lazy Lagoon Rd on one across US 113).
             mc = o['n'] == 1 and tot < MIN_UNNAMED_M and not o.get('ra') and len(oneway_at) == 2
-            parts.put(str(o['l'] % PARTS), {'l': o['l'], 'c': o['c'], 'f0': [round(o['g'][0][0], 5), round(o['g'][0][1], 5)], 'w': o['w'], 'h': o['h'], 'nk': o['nk'], 'rk': o['rk'], 'xk': o.get('xk', []), 't': tot, 'ti': ti, 'conf': conf,
+            parts.put(str(o['l'] % PARTS), {'l': o['l'], 'c': o['c'], 'f0': [round(o['g'][0][0], 5), round(o['g'][0][1], 5)], 'w': o['w'], 'h': o['h'], 'nk': o['nk'], 'rk': o['rk'], 'xk': o.get('xk', []), 'ck': o.get('ck', []), 't': tot, 'ti': ti, 'conf': conf,
                                             'ak': o['ak'], 'cn': sorted(k for k in cont if k[0] == 'n'), 'mc': mc, 'cnear': sorted(cnear),
                                             'nb': sorted(nb), 'near': sorted(near - cont), 'twin': sorted(twin), 'a': [[k, v, w] for (k, v), w in along.items()], 'as': [[v, s_, w] for (v, s_), w in along_src.items()],
                                             'sp': [[k, v, x] for (k, v), x in spans.items()], 'b': [min(ys), min(xs), max(ys), max(xs)]})
@@ -1217,7 +1233,7 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
                     a['tags'][e].add(tag)
                 continue
             a['w'], a['nk'], a['ak'], a['rk'], a['h'] = r['w'], r['nk'], r['ak'], r['rk'], r['h']
-            a['xk'] = r.get('xk', [])
+            a['xk'], a['ck'] = r.get('xk', []), r.get('ck', [])
             a['cn'] |= set(r['cn'])
             a['mc'] |= r['mc']
             a['cnear'] |= set(r['cnear'])
@@ -1281,10 +1297,14 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
                         return '1 number along under 80% of the way'
                     # A ramp is never the route: a DOT line drawn along a freeway runs over its ramps too, and Austin's MoPac ramp to US 183 South
                     # (way 148902256, 1.1 km) numbered US 183 drew the permit's US-183 row up the ramp the wrong way.
-                    if str(a['h']).endswith('_link') and not said:
+                    # Only the ramp's own ref of that network excuses it: a ramp named "Exit 90" is not US 90.
+                    own_ref = numbers(rk) & set().union(set(), *(numbers(k_) for k_ in a['rk'] if (ref_parts(k_) or ('',))[0] == net))
+                    if str(a['h']).endswith('_link') and not own_ref:
                         return '3 a ramp never takes a route number'
-                    # ... unless OSM's own names still say it (Louisiana's Ridge Road: old_ref LA 93, name_2 "State Route 93", LA 93 on Google).
-                    if rk in a['xk'] and not said:
+                    # A number OSM marks retired (old_ref) comes back only when OSM's current names still say it (Louisiana's Ridge Road: old_ref
+                    # LA 93, name_2 "State Route 93", LA 93 on Google); old_name and "Old Highway 90" are the retired route, not the road today.
+                    now = numbers(rk) & set().union(set(), *(numbers(k_) for k_ in a['ck']))
+                    if '|'.join(ref_parts(rk) or ()) in a['xk'] and not (own_ref or now):
                         return '2 number OSM marks retired on the way (old_ref)'
                     if ref_conflict(rk, a['rk']):
                         return '2 number contradicts OSM\'s own'
