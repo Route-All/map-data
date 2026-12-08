@@ -630,8 +630,12 @@ def spool_inputs(st, osm_lines, sources, work, nad=()):
         nk = [name_key(tags['name'])] if tags.get('name') else []
         rk = sorted({ref_key(r) for r in (tags.get('ref') or '').split(';') if r.strip()})
         ak = sorted({name_key(v) for k in ALL_NAMES for v in (tags.get(k) or '').split(';') if v.strip()})  # every name the tiles index
+        # The numbers OSM says this pavement no longer carries (old_ref): a DOT layer that still lists one (TxDOT's Roadways keeps US 90 on
+        # Beaumont's Park, Pearl and Wall Streets, which TxDOT removed from the state system and gave the city) never puts it back, unless
+        # OSM's own names still say it (new_why).
+        xk = sorted({ref_key(r) for r in (tags.get('old_ref') or '').split(';') if r.strip()} - set(rk))
         for ci, c in enumerate(cs):
-            blocks.spread({'k': 'o', 'l': n, 'c': ci, 'n': len(cs), 'w': wid, 'h': tags['highway'], 'e': elevated(tags), 'nk': nk, 'rk': rk, 'ak': ak,
+            blocks.spread({'k': 'o', 'l': n, 'c': ci, 'n': len(cs), 'w': wid, 'h': tags['highway'], 'e': elevated(tags), 'nk': nk, 'rk': rk, 'ak': ak, 'xk': xk,
                            'ow': tags.get('oneway') in ('yes', '1', '-1', 'true') or tags.get('junction') == 'roundabout' or tags['highway'] == 'motorway',
                            'ra': tags.get('junction') in ('roundabout', 'circular'),
                            'g': flat(c)}, c)
@@ -861,7 +865,7 @@ def pass_osm(blocks, keys, n_osm, parts):
             xs, ys = [p[0] for p in o['g']], [p[1] for p in o['g']]
             # A median crossing: a short way between the two one-way carriageways of a divided road (Lazy Lagoon Rd on one across US 113).
             mc = o['n'] == 1 and tot < MIN_UNNAMED_M and not o.get('ra') and len(oneway_at) == 2
-            parts.put(str(o['l'] % PARTS), {'l': o['l'], 'c': o['c'], 'f0': [round(o['g'][0][0], 5), round(o['g'][0][1], 5)], 'w': o['w'], 'h': o['h'], 'nk': o['nk'], 'rk': o['rk'], 't': tot, 'ti': ti, 'conf': conf,
+            parts.put(str(o['l'] % PARTS), {'l': o['l'], 'c': o['c'], 'f0': [round(o['g'][0][0], 5), round(o['g'][0][1], 5)], 'w': o['w'], 'h': o['h'], 'nk': o['nk'], 'rk': o['rk'], 'xk': o.get('xk', []), 't': tot, 'ti': ti, 'conf': conf,
                                             'ak': o['ak'], 'cn': sorted(k for k in cont if k[0] == 'n'), 'mc': mc, 'cnear': sorted(cnear),
                                             'nb': sorted(nb), 'near': sorted(near - cont), 'twin': sorted(twin), 'a': [[k, v, w] for (k, v), w in along.items()], 'as': [[v, s_, w] for (v, s_), w in along_src.items()],
                                             'sp': [[k, v, x] for (k, v), x in spans.items()], 'b': [min(ys), min(xs), max(ys), max(xs)]})
@@ -1213,6 +1217,7 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
                     a['tags'][e].add(tag)
                 continue
             a['w'], a['nk'], a['ak'], a['rk'], a['h'] = r['w'], r['nk'], r['ak'], r['rk'], r['h']
+            a['xk'] = r.get('xk', [])
             a['cn'] |= set(r['cn'])
             a['mc'] |= r['mc']
             a['cnear'] |= set(r['cnear'])
@@ -1274,6 +1279,9 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
                     said = numbers(rk) & mine  # OSM's own name, or own ref of that network, says this very number (217 C is not 217; CR U9 not CR 9)
                     if not runs and not said:
                         return '1 number along under 80% of the way'
+                    # ... unless OSM's own names still say it (Louisiana's Ridge Road: old_ref LA 93, name_2 "State Route 93", LA 93 on Google).
+                    if rk in a['xk'] and not said:
+                        return '2 number OSM marks retired on the way (old_ref)'
                     if ref_conflict(rk, a['rk']):
                         return '2 number contradicts OSM\'s own'
                     if x.split()[0] in COUNTY_NET:

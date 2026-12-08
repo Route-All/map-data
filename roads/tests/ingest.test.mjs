@@ -307,6 +307,18 @@ src = [{'src': 'dot', 'srcId': 'us90', 'names': [], 'refs': ['US 90'], 'coords':
   assert.equal(by[5], undefined);
 });
 
+test('ingest: a DOT number OSM marks retired on the way (old_ref) never comes back; a way without that old_ref still takes it', () => {
+  // TxDOT's Roadways layer still lists US 90 on Beaumont's Park Street (OSM way 21019427, old_ref US 90): TxDOT removed it from the state
+  // system and gave it to the city (US0090 designation minute). Put back as a ref, the permit row "IH-10|US-90" left I-10 for downtown streets.
+  const r = conflate('TX', [-94.1, 30.08], `osm = [(1, {'highway': 'primary', 'name': 'Park Street', 'old_ref': 'US 90'}, line((0, 0), (1000, 0))),
+       (2, {'highway': 'primary', 'name': 'College Street'}, line((0, 600), (1000, 600)))]
+src = [{'src': 'dot', 'srcId': 'a', 'names': [], 'refs': ['US 90'], 'coords': line((0, 2), (1000, 2))},
+       {'src': 'dot', 'srcId': 'b', 'names': [], 'refs': ['US 90'], 'coords': line((0, 602), (1000, 602))}]`);
+  const by = Object.fromEntries(r.ways.map((e) => [e.way, e]));
+  assert.equal(by[1], undefined);
+  assert.deepEqual(by[2].refs, ['US 90']);
+});
+
 test('ingest: an Interstate line drawn off for half a frontage road never numbers it (tertiary: guarded, needs 80%)', () => {
   const r = conflate('TX', [-97.7, 30.3], `osm = [(1, {'highway': 'motorway'}, line((0, 0), (2000, 0))),
        (2, {'highway': 'tertiary', 'name': 'North Frontage Road'}, line((0, 40), (2000, 40)))]
