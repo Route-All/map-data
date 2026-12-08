@@ -1279,6 +1279,10 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
                     said = numbers(rk) & mine  # OSM's own name, or own ref of that network, says this very number (217 C is not 217; CR U9 not CR 9)
                     if not runs and not said:
                         return '1 number along under 80% of the way'
+                    # A ramp is never the route: a DOT line drawn along a freeway runs over its ramps too, and Austin's MoPac ramp to US 183 South
+                    # (way 148902256, 1.1 km) numbered US 183 drew the permit's US-183 row up the ramp the wrong way.
+                    if str(a['h']).endswith('_link') and not said:
+                        return '3 a ramp never takes a route number'
                     # ... unless OSM's own names still say it (Louisiana's Ridge Road: old_ref LA 93, name_2 "State Route 93", LA 93 on Google).
                     if rk in a['xk'] and not said:
                         return '2 number OSM marks retired on the way (old_ref)'

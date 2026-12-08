@@ -319,6 +319,16 @@ src = [{'src': 'dot', 'srcId': 'a', 'names': [], 'refs': ['US 90'], 'coords': li
   assert.deepEqual(by[2].refs, ['US 90']);
 });
 
+test('ingest: a ramp along a numbered DOT line never takes the number (MoPac to US 183 South, way 148902256)', () => {
+  const r = conflate('TX', [-97.73, 30.38], `osm = [(1, {'highway': 'motorway'}, line((0, 0), (2000, 0))),
+       (2, {'highway': 'motorway_link'}, line((200, 400), (1200, 400)))]  # the ramp's own line, which TxDOT also draws as US 183
+src = [{'src': 'dot', 'srcId': 'us183', 'names': [], 'refs': ['US 183'], 'coords': line((0, 2), (2000, 2))},
+       {'src': 'dot', 'srcId': 'us183r', 'names': [], 'refs': ['US 183'], 'coords': line((200, 402), (1200, 402))}]`);
+  const by = Object.fromEntries(r.ways.map((e) => [e.way, e]));
+  assert.deepEqual(by[1].refs, ['US 183']);
+  assert.equal(by[2], undefined);
+});
+
 test('ingest: an Interstate line drawn off for half a frontage road never numbers it (tertiary: guarded, needs 80%)', () => {
   const r = conflate('TX', [-97.7, 30.3], `osm = [(1, {'highway': 'motorway'}, line((0, 0), (2000, 0))),
        (2, {'highway': 'tertiary', 'name': 'North Frontage Road'}, line((0, 40), (2000, 40)))]
