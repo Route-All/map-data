@@ -23,6 +23,7 @@ import sys, json, math, re, datetime, gzip, os
 from collections import defaultdict
 
 from designation import ABBR, _ST, _DIR, _DESIG, _LETTERED, _WHERE, is_designation  # noqa: E402,F401  (shared with ingest.py)
+from designation import inventory_label_key, is_inventory_label
 STATE = ABBR.get(sys.argv[1], sys.argv[1].upper()) if len(sys.argv) > 1 else '??'
 OUT = sys.argv[2] if len(sys.argv) > 2 else None
 FAST = re.compile(r'^(motorway|trunk)(_link)?$')
@@ -168,6 +169,7 @@ for line in sys.stdin:
 # parser), only while the way lies inside the entry's box, so the index ties the same names and numbers the tiles carry. "Cabot Rd" is LA 3247
 # at Ville Platte (OSM: Whiteville Road, LA 29).
 INGEST = os.path.join(os.environ['INGEST_DIR'], f'{STATE}.json.gz') if os.environ.get('INGEST_DIR') else None
+inventory = defaultdict(lambda: defaultdict(list))
 if INGEST and os.path.exists(INGEST):
     # gzip JSON lines (ingest.py): a header, then OSM way entries ({way, ...}) and new ways ({id, ...}), read one at a time.
     ingest_parts = []
@@ -182,6 +184,10 @@ if INGEST and os.path.exists(INGEST):
                 s, w, n, ea = e['box']
                 if not coords or any(not (s <= y <= n and w <= x <= ea) for x, y in coords):
                     continue
+                signed_refs = {inventory_label_key(ref) for ref in refs_of(t)} if e.get('inventory') else set()
+                for label, signed in e.get('inventory', []):
+                    if signed in signed_refs and is_inventory_label(label) and is_inventory_label(signed):
+                        inventory[label][signed].append([e['way'], s, w, n, ea])
                 t = dict(t)
                 at = e.get('at') or {}
                 if e['refs']:
@@ -596,6 +602,7 @@ out = {
     'unsigned': {k: sorted(v) for k, v in sorted(unsigned.items())},
     'aliases': {k: {r: enc(c) for r, c in sorted(v.items())} for k, v in sorted(aliases.items())},
     'hidden': {k: {r: enc(c) for r, c in sorted(v.items())} for k, v in sorted(hidden.items())},
+    'inventory': {label: {ref: sorted(ways) for ref, ways in refs.items()} for label, refs in inventory.items()},
 }
 body = json.dumps(out, separators=(',', ':'), ensure_ascii=False).encode()
 if OUT:

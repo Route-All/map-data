@@ -76,3 +76,15 @@ Squares are one string per entry, sorted, as small steps: the first square `lat,
 the same row (`"3292,-9680 1 1 1,-2"` = 3292:-9680, 3292:-9679, 3292:-9678, 3293:-9680).
 
 - `hidden[printed ref][map ref]` (optional): the `aliases` squares from names-dot entries marked `"hidden": true`, a state number the DOT keeps unsigned under a US or Interstate ref (FDOT's SR 5 on US 1), confirmed on FHWA HPMS. OSM's own `unsigned_ref` (way or route relation) beside a current ref goes here too; `old_ref` never does (a former number). The router reads these, and only these, on that US / Interstate pavement apart from the number's own signed pieces.
+- `inventory[printed designation][signed ref]` (optional) contains records `[osmWayId, south, west, north, east]`.
+  The DOT recipe must provide the complete inventory designation and the signed ref on the same source line.
+  Matching keeps the prefix and suffix and ignores case, separator and zero padding before the route number.
+  Ingest requires the DOT line to run along every sampled part of an existing way with that signed ref.
+  The app checks the way ID, the current signed ref and the bounds before using the alias.
+  The aliases do not create new drivable ways or apply in reverse.
+
+The ordinary DOT route ingest runs for all 50 states and DC. The inventory field has separate coverage.
+Illinois, Montana, Pennsylvania and Wyoming have initial explicit inventory extraction in their DOT recipes.
+An empty inventory field means this build has no verified inventory pairs for that state.
+Source records for other states can be inspected with `roads/dot-evidence.py`.
+Use the standard Ingest workflow followed by a forced Roads workflow to generate and publish new inventory aliases.

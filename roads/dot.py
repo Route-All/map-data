@@ -11,6 +11,8 @@ A rule's `field` may join fields with "+" ("HWYTYPE+HWYNUM"). Printed numbers co
 """
 import json, os, re, sys, time, urllib.parse, urllib.request
 
+from designation import inventory_label_key
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -22,16 +24,20 @@ def value(a, field):
     return ' '.join(str(a.get(f) if a.get(f) is not None else '').strip() for f in field.split('+')).strip()
 
 
-def printed_of(r, a):
-    for s in r.get('skip', []):
-        if re.search(s['match'], value(a, s['field']), re.I): return None
-    for p in r['printed']:
+def first_label(rules, a):
+    for p in rules:
         m = re.search(p['match'], value(a, p['field']), re.I)
         if m:
             out = p['out']
             for i, g in enumerate(m.groups(), 1): out = out.replace(f'${i}', (g or '').lstrip('0') or '0' if re.fullmatch(r'\d+', g or '') else (g or ''))
             return re.sub(r'(\d[A-Z]?)(BUS|BUSINESS|ALT|ALTERNATE|BYP|BYPASS|TRUCK|TRK|SPUR|LOOP|CONN)$', r'\1 \2', out.upper().replace(' ', ''))
     return None
+
+
+def printed_of(r, a):
+    for s in r.get('skip', []):
+        if re.search(s['match'], value(a, s['field']), re.I): return None
+    return first_label(r['printed'], a)
 
 
 def query(url, params):
@@ -56,9 +62,14 @@ def fetch(r):
         fs = d.get('features', [])
         for f in fs:
             a = f['attributes']; p = printed_of(r, a)
+            inventory = first_label(r.get('inventory', []), a) if p else None
             for k, path in enumerate((f.get('geometry') or {}).get('paths', [])):
                 pts = [[round(y, 5), round(x, 5)] for x, y in path]
-                if p and len(pts) > 1: yield {'printed': p, 'id': f"{a.get('OBJECTID', off)}.{k}", 'pts': pts}
+                if p and len(pts) > 1:
+                    rec = {'printed': p, 'id': f"{a.get('OBJECTID', off)}.{k}", 'pts': pts}
+                    if inventory and inventory_label_key(inventory) != inventory_label_key(p):
+                        rec['inventory'] = inventory_label_key(inventory)
+                    yield rec
         print(off, len(fs), file=sys.stderr)
         if not fs or (len(fs) < page and not d.get('exceededTransferLimit')): break
         off += len(fs)

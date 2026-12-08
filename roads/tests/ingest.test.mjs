@@ -75,6 +75,38 @@ function tiles(work) {
 }
 const waysIn = (t, field, re) => t.chunks.flatMap((c) => c.groupsMatching(field, re).map((g) => c.group(g)));
 
+test('DOT inventory labels are emitted only on the whole signed way they follow', () => {
+  const body = conflate('PA', [-76.77, 40.2], `
+import dot
+recipe = dot.recipe('PA')
+osm = [
+  (201, {'highway': 'motorway', 'ref': 'I 283'}, line((0, 0), (1000, 0))),
+  (202, {'highway': 'primary', 'ref': 'PA 283'}, line((0, 18), (1000, 18))),
+  (203, {'highway': 'motorway', 'ref': 'I 283'}, line((1000, 0), (2000, 0))),
+  (204, {'highway': 'motorway_link', 'ref': 'I 283'}, line((0, -12), (1000, -12))),
+]
+attrs = {'ST_RT_NO': '0283', 'TRAF_RT_NO_PREFIX': 'I', 'TRAF_RT_NO': '283'}
+dot.query = lambda *_: {'features': [{
+  'attributes': attrs,
+  'geometry': {'paths': [line((0, 0), (1150, 0))]},
+}]}
+src = list(ingest.dot_sources('PA', dot.fetch_all(recipe)))`);
+  const matched = body.ways.filter((way) => way.inventory?.length);
+  assert.deepEqual(matched.map((way) => [way.way, way.inventory, way.refs]), [[201, [['SR 283', 'I 283']], []]]);
+
+  const dir = tmp('inventory-names-');
+  try {
+    const receipt = matched[0];
+    fs.writeFileSync(path.join(dir, 'PA.json.gz'), zlib.gzipSync('{}\n' + JSON.stringify(receipt) + '\n'));
+    const opl = 'w201 Thighway=motorway,ref=I%20%283 Nn1x-76.77y40.2,n2x-76.75823y40.2\n';
+    execFileSync('python3', [path.join(DIR, 'names.py'), 'PA', dir], { input: opl, env: { ...process.env, INGEST_DIR: dir } });
+    const index = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, 'PA.json.gz'))));
+    assert.deepEqual(index.inventory, { 'SR 283': { 'I 283': [[201, ...receipt.box]] } });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('ingest: Cabot Rd and LA 3247 on OSM way 12640110, line to line; a TIGER-only road is a new way; OSM values are never listed', () => {
   const body = readIngest(ingest());
   // LaDOTD's LA 3247 along all of it; TIGER's Cabot Rd needs two NAD addresses on it, and the NAD has none here (round 2).
