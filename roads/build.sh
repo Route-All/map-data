@@ -38,9 +38,23 @@ for state in $([ -n "${FINISH_ONLY:-}" ] || echo $STATES); do
   # A stalled transfer (under 100 KB/s for a minute) is abandoned and retried rather than
   # left to hang the job until GitHub kills it hours later.
   # Geofabrik refuses some runners outright (curl 7 in under a second, 2026-12-02 shard 6): keep trying for up to 15 min, as ingest's fetch-state.sh.
-  [ -n "${KEEP_PBF:-}" ] && [ -s "$pbf" ] || curl -fsSL --retry 30 --retry-delay 30 --retry-max-time 900 --retry-all-errors --connect-timeout 30 \
+  # Still refused after that (2026-12-07 shard 8, Georgia): OpenStreetMap France's mirror of the whole extract, as fetch-state.sh, taken only
+  # when its data is at most 3 days old. The ingest's cached copy is cut to highways (no relations or places), so it cannot stand in here.
+  if ! { [ -n "${KEEP_PBF:-}" ] && [ -s "$pbf" ]; } && ! curl -fsSL --retry 30 --retry-delay 30 --retry-max-time 900 --retry-all-errors --connect-timeout 30 \
     --speed-limit 100000 --speed-time 60 -A "RouteAll roads build" -o "$pbf" \
-    "https://download.geofabrik.de/north-america/us/$state/$state-latest.osm.pbf"
+    "https://download.geofabrik.de/north-america/us/$state/$state-latest.osm.pbf"; then
+    echo "::warning::Geofabrik refused $state; trying the OpenStreetMap France mirror"
+    got=
+    for region in us-northeast us-south us-midwest us-west; do
+      if curl -fsSL --retry 3 --retry-delay 20 --retry-all-errors --connect-timeout 30 --speed-limit 100000 --speed-time 60 -A "RouteAll roads build" \
+        -o "$pbf" "https://download.openstreetmap.fr/extracts/north-america/$region/$state-latest.osm.pbf"; then got=$region; break; fi
+    done
+    [ -n "$got" ] || { echo "::error::no extract for $state from Geofabrik or the mirror"; exit 1; }
+    stamp=$(osmium fileinfo -g header.option.osmosis_replication_timestamp "$pbf")
+    [ $(( $(date -u +%s) - $(date -u -d "$stamp" +%s 2>/dev/null || echo 0) )) -le $((3 * 86400)) ] \
+      || { echo "::error::the mirror's $state extract is from '$stamp', over 3 days old"; exit 1; }
+    echo "  $state from the mirror ($got), data of $stamp"
+  fi
   echo "$state $(osmium fileinfo -g header.option.osmosis_replication_timestamp "$pbf")" >> "$WORK/sources.txt"
   # Road route relations: the routes each way carries and its role in each (routes.mjs), kept as the way's `routes` tag by tile.mjs.
   osmium tags-filter "$pbf" r/route=road -R -o "$WORK/routes.pbf" --overwrite

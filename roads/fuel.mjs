@@ -45,7 +45,15 @@ async function main(work) {
     'sort[0][column]': 'period', 'sort[0][direction]': 'desc', length: '200' });
   for (const p of Object.keys(PRODUCTS)) q.append('facets[product][]', p);
   for (const a of AREAS) q.append('facets[duoarea][]', a);
-  const res = await fetch(`https://api.eia.gov/v2/petroleum/pri/gnd/data/?${q}`);
+  // EIA's edge answers a 504 now and then (2026-12-02): one failed try left the prices a week stale, as the job runs weekly. Three tries,
+  // a minute apart, on a 5xx or a dropped connection; a 4xx (a bad key or query) fails at once.
+  let res;
+  for (let k = 1; ; k++) {
+    res = await fetch(`https://api.eia.gov/v2/petroleum/pri/gnd/data/?${q}`).catch((e) => (k < 3 ? null : Promise.reject(e)));
+    if ((res?.ok || (res && res.status < 500)) || k >= 3) break;
+    console.log(`EIA try ${k}: ${res ? res.status : 'no answer'}; again in 60 s`);
+    await new Promise((r) => setTimeout(r, Number(process.env.EIA_RETRY_MS ?? 60_000)));
+  }
   if (!res.ok) throw new Error(`EIA ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const fuel = packFuel((await res.json()).response?.data ?? []);
   fs.mkdirSync(work, { recursive: true });
