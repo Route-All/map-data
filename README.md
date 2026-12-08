@@ -123,6 +123,18 @@ osmium tags-filter louisiana.osm.pbf w/highway w/waterway w/railway -o hw.pbf &&
 STORE_DIR=/tmp/out KIND=ingest node publish.mjs   # .build/ingest-out/*.json.gz into /tmp/out/ingest/
 ```
 
+## Export public DOT route evidence
+
+Use the existing DOT recipes to inspect road identifiers before approving a label mapping. The exporter keeps the raw source fields, the recipe's formatted label, and the source geometry. Each output file records the layer URL, query scope, and record counts. A feature the recipe cannot format has `printed: null`.
+
+```bash
+python3 roads/dot-evidence.py PA --bbox -76.545 40.017 -76.515 40.039 --out /tmp/dot-bridge
+python3 roads/dot-evidence.py all --sample 1 --out /tmp/dot-source-samples
+python3 roads/dot-evidence.py PA HI --out /tmp/dot-state-evidence
+```
+
+`--sample` limits the export per layer. Omit it to export the entire configured scope. `--bbox` limits a single jurisdiction by west, south, east, and north in WGS84. In the gzip JSONL results, a `layer` entry identifies the source for the following `feature` entries. Each feature carries its source object ID and geometry in `[longitude, latitude]` order. Verify the selected pavement and check the source's terms before using exported data in a map build.
+
 ## Freshness alert
 
 `freshness.yml` runs `freshness.mjs` every 3 hours against the live public files, separately from
