@@ -307,6 +307,49 @@ src = [{'src': 'dot', 'srcId': 'us90', 'names': [], 'refs': ['US 90'], 'coords':
   assert.equal(by[5], undefined);
 });
 
+test('ingest: a DOT number OSM marks retired on the way (old_ref) never comes back; a way without that old_ref still takes it', () => {
+  // TxDOT's Roadways layer still lists US 90 on Beaumont's Park Street (OSM way 21019427, old_ref US 90): TxDOT removed it from the state
+  // system and gave it to the city (US0090 designation minute). Put back as a ref, the permit row "IH-10|US-90" left I-10 for downtown streets.
+  const r = conflate('TX', [-94.1, 30.08], `osm = [(1, {'highway': 'primary', 'name': 'Park Street', 'old_ref': 'US 90'}, line((0, 0), (1000, 0))),
+       (2, {'highway': 'primary', 'name': 'College Street'}, line((0, 600), (1000, 600)))]
+src = [{'src': 'dot', 'srcId': 'a', 'names': [], 'refs': ['US 90'], 'coords': line((0, 2), (1000, 2))},
+       {'src': 'dot', 'srcId': 'b', 'names': [], 'refs': ['US 90'], 'coords': line((0, 602), (1000, 602))}]`);
+  const by = Object.fromEntries(r.ways.map((e) => [e.way, e]));
+  assert.equal(by[1], undefined);
+  assert.deepEqual(by[2].refs, ['US 90']);
+});
+
+test('ingest: a retired number stays out when only an old name says it, and old_ref matches in any spelling (Fable review of #85)', () => {
+  // "Old Highway 90" and old_name are the retired route, not the road today; "US Highway 90" and TX's "SH 87" are the same old_ref spelled
+  // otherwise. Each way has its own DOT line; none may take the number back.
+  const w = (i, tags, y) => `(${i}, ${JSON.stringify(tags).replace(/"/g, "'")}, line((0, ${y}), (1000, ${y})))`;
+  const d = (i, ref, y) => `{'src': 'dot', 'srcId': '${i}', 'names': [], 'refs': ['${ref}'], 'coords': line((0, ${y + 2}), (1000, ${y + 2}))}`;
+  const r = conflate('TX', [-94.1, 30.08], `osm = [${w(1, { highway: 'primary', name: 'Old Highway 90', old_ref: 'US 90' }, 0)},
+       ${w(2, { highway: 'primary', name: 'Old US 90', old_ref: 'US 90' }, 600)},
+       ${w(3, { highway: 'primary', name: 'Park Street', old_name: 'US Highway 90', old_ref: 'US 90' }, 1200)},
+       ${w(4, { highway: 'primary', name: 'Pearl Street', old_ref: 'US Highway 90' }, 1800)},
+       ${w(5, { highway: 'primary', name: 'Wall Street', old_ref: 'SH 87' }, 2400)},
+       ${w(6, { highway: 'primary', name: 'Avenue 90', old_ref: 'US 90' }, 3000)},
+       ${w(7, { highway: 'primary', name: 'Main Street', old_ref: 'State Highway 88' }, 3600)}]
+src = [${d('a', 'US 90', 0)}, ${d('b', 'US 90', 600)}, ${d('c', 'US 90', 1200)}, ${d('d', 'US 90', 1800)}, ${d('e', 'TX 87', 2400)},
+       ${d('f', 'US 90', 3000)}, ${d('g', 'TX 88', 3600)}]`);
+  const by = Object.fromEntries(r.ways.map((e) => [e.way, e]));
+  for (const way of [1, 2, 3, 4, 5, 6, 7]) assert.ok(!(by[way]?.refs ?? []).length, `way ${way}: ${by[way]?.refs}`);
+});
+
+test('ingest: a ramp along a numbered DOT line never takes the number (MoPac to US 183 South, way 148902256)', () => {
+  const r = conflate('TX', [-97.73, 30.38], `osm = [(1, {'highway': 'motorway'}, line((0, 0), (2000, 0))),
+       (2, {'highway': 'motorway_link'}, line((200, 400), (1200, 400))),  # the ramp's own line, which TxDOT also draws as US 183
+       (3, {'highway': 'motorway_link', 'name': 'Exit 183'}, line((200, 800), (1200, 800)))]  # a name with the number is not the route
+src = [{'src': 'dot', 'srcId': 'us183', 'names': [], 'refs': ['US 183'], 'coords': line((0, 2), (2000, 2))},
+       {'src': 'dot', 'srcId': 'us183r', 'names': [], 'refs': ['US 183'], 'coords': line((200, 402), (1200, 402))},
+       {'src': 'dot', 'srcId': 'us183x', 'names': [], 'refs': ['US 183'], 'coords': line((200, 802), (1200, 802))}]`);
+  const by = Object.fromEntries(r.ways.map((e) => [e.way, e]));
+  assert.deepEqual(by[1].refs, ['US 183']);
+  assert.equal(by[2], undefined);
+  assert.ok(!(by[3]?.refs ?? []).length, `exit ramp: ${by[3]?.refs}`);
+});
+
 test('ingest: an Interstate line drawn off for half a frontage road never numbers it (tertiary: guarded, needs 80%)', () => {
   const r = conflate('TX', [-97.7, 30.3], `osm = [(1, {'highway': 'motorway'}, line((0, 0), (2000, 0))),
        (2, {'highway': 'tertiary', 'name': 'North Frontage Road'}, line((0, 40), (2000, 40)))]
