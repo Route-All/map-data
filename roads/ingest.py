@@ -237,11 +237,15 @@ def _edits(a, b, most):
     return row[-1] <= most
 
 
-def retired_refs(st, old_ref):
-    """OSM's old_ref values as 'network|number|variant' ("US-90", "US Highway 90" -> US|90|; TX "SH 87" -> TX|87|)."""
+def route_ids(st, text):
+    """The routes an old_ref or a name states, as 'network|number|variant': "US-90", "US Highway 90" -> US|90|; TX "SH 87", "State Highway 87"
+    -> TX|87|; OH "SR 5", AR "Hwy 5" -> the state's own; "County Road 15" and "Avenue 90" name no state or US route (CO|15|, AVE|90|)."""
     out = set()
-    for r in old_ref.split(';'):
-        r = re.sub(r'\b(?:HIGHWAY|HWY|ROUTE|RTE)\b', ' ', r.upper()).strip()
+    for r in text.split(';'):
+        r = ' '.join(re.sub(r'\b(?:HIGHWAY|HWY|ROUTE|RTE|ROAD|RD)\b', ' ', r.upper()).split())
+        r = re.sub(r'^(?:STATE|ST|SR|SH)\s+(?=\d)', STATE_NET.get(st, st) + ' ', r)
+        if re.fullmatch(r'\d+[A-Z]?', r):
+            r = f'{STATE_NET.get(st, st)} {r}'
         p = r and ref_parts(ref_key(map_ref(st, r) or r))
         if p:
             out.add('|'.join(p))
@@ -646,10 +650,10 @@ def spool_inputs(st, osm_lines, sources, work, nad=()):
         # The numbers OSM says this pavement no longer carries (old_ref): a DOT layer that still lists one (TxDOT's Roadways keeps US 90 on
         # Beaumont's Park, Pearl and Wall Streets, which TxDOT removed from the state system and gave the city) never puts it back, unless
         # OSM's current names still say it (new_why). Kept as (network, number, variant), so "US Highway 90" and TX's "SH 87" match too.
-        xk = sorted(retired_refs(st, tags.get('old_ref') or '') - {'|'.join(ref_parts(k) or ()) for k in rk})
+        xk = sorted(route_ids(st, tags.get('old_ref') or '') - {'|'.join(ref_parts(k) or ()) for k in rk})
         # The names that still say what the road is: not old_name, and no name with the word "Old" ("Old Highway 90" is the retired route).
-        ck = sorted({name_key(v) for k in ALL_NAMES if k != 'old_name' for v in (tags.get(k) or '').split(';') if v.strip()
-                     and 'OLD' not in name_key(v).split()})
+        ck = sorted({i for k in ALL_NAMES if k != 'old_name' for v in (tags.get(k) or '').split(';') if v.strip()
+                     and 'OLD' not in name_key(v).split() for i in route_ids(st, v)})
         for ci, c in enumerate(cs):
             blocks.spread({'k': 'o', 'l': n, 'c': ci, 'n': len(cs), 'w': wid, 'h': tags['highway'], 'e': elevated(tags), 'nk': nk, 'rk': rk, 'ak': ak, 'xk': xk, 'ck': ck,
                            'ow': tags.get('oneway') in ('yes', '1', '-1', 'true') or tags.get('junction') == 'roundabout' or tags['highway'] == 'motorway',
@@ -1303,8 +1307,8 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
                         return '3 a ramp never takes a route number'
                     # A number OSM marks retired (old_ref) comes back only when OSM's current names still say it (Louisiana's Ridge Road: old_ref
                     # LA 93, name_2 "State Route 93", LA 93 on Google); old_name and "Old Highway 90" are the retired route, not the road today.
-                    now = numbers(rk) & set().union(set(), *(numbers(k_) for k_ in a['ck']))
-                    if '|'.join(ref_parts(rk) or ()) in a['xk'] and not (own_ref or now):
+                    rid = '|'.join(ref_parts(rk) or ())
+                    if rid in a['xk'] and not (own_ref or rid in a['ck']):  # a current name states this very route, network and all
                         return '2 number OSM marks retired on the way (old_ref)'
                     if ref_conflict(rk, a['rk']):
                         return '2 number contradicts OSM\'s own'

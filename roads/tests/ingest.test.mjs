@@ -328,10 +328,13 @@ test('ingest: a retired number stays out when only an old name says it, and old_
        ${w(2, { highway: 'primary', name: 'Old US 90', old_ref: 'US 90' }, 600)},
        ${w(3, { highway: 'primary', name: 'Park Street', old_name: 'US Highway 90', old_ref: 'US 90' }, 1200)},
        ${w(4, { highway: 'primary', name: 'Pearl Street', old_ref: 'US Highway 90' }, 1800)},
-       ${w(5, { highway: 'primary', name: 'Wall Street', old_ref: 'SH 87' }, 2400)}]
-src = [${d('a', 'US 90', 0)}, ${d('b', 'US 90', 600)}, ${d('c', 'US 90', 1200)}, ${d('d', 'US 90', 1800)}, ${d('e', 'TX 87', 2400)}]`);
+       ${w(5, { highway: 'primary', name: 'Wall Street', old_ref: 'SH 87' }, 2400)},
+       ${w(6, { highway: 'primary', name: 'Avenue 90', old_ref: 'US 90' }, 3000)},
+       ${w(7, { highway: 'primary', name: 'Main Street', old_ref: 'State Highway 88' }, 3600)}]
+src = [${d('a', 'US 90', 0)}, ${d('b', 'US 90', 600)}, ${d('c', 'US 90', 1200)}, ${d('d', 'US 90', 1800)}, ${d('e', 'TX 87', 2400)},
+       ${d('f', 'US 90', 3000)}, ${d('g', 'TX 88', 3600)}]`);
   const by = Object.fromEntries(r.ways.map((e) => [e.way, e]));
-  for (const way of [1, 2, 3, 4, 5]) assert.ok(!(by[way]?.refs ?? []).length, `way ${way}: ${by[way]?.refs}`);
+  for (const way of [1, 2, 3, 4, 5, 6, 7]) assert.ok(!(by[way]?.refs ?? []).length, `way ${way}: ${by[way]?.refs}`);
 });
 
 test('ingest: a ramp along a numbered DOT line never takes the number (MoPac to US 183 South, way 148902256)', () => {

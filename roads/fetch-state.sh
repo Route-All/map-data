@@ -33,7 +33,8 @@ if ! get --retry 30 --retry-delay 60 --retry-max-time $((WAIT * 60)) -o .build/p
   [ -n "$got" ] || { echo "::error::no extract for $ST from Geofabrik or the mirror"; exit 1; }
   stamp=$(osmium fileinfo -g header.option.osmosis_replication_timestamp .build/pbf/state.osm.pbf)
   age=$(( $(date -u +%s) - $(date -u -d "$stamp" +%s 2>/dev/null || echo 0) ))
-  [ "$age" -le $((3 * 86400)) ] || { echo "::error::the mirror's $ST extract is from '$stamp', over 3 days old"; exit 1; }
+  { [ -n "$stamp" ] && [ "$age" -le $((3 * 86400)) ]; } \
+    || { rm -f .build/pbf/state.osm.pbf; echo "::error::the mirror's $ST extract is from '$stamp', not within 3 days"; exit 1; }
   echo "  $ST from the mirror ($got), data of $stamp"
 fi
 osmium tags-filter .build/pbf/state.osm.pbf w/highway w/waterway w/railway -o .build/hw.pbf --overwrite  # water and rail: no link crosses them

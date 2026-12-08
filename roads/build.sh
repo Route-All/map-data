@@ -49,10 +49,12 @@ for state in $([ -n "${FINISH_ONLY:-}" ] || echo $STATES); do
       if curl -fsSL --retry 3 --retry-delay 20 --retry-all-errors --connect-timeout 30 --speed-limit 100000 --speed-time 60 -A "RouteAll roads build" \
         -o "$pbf" "https://download.openstreetmap.fr/extracts/north-america/$region/$state-latest.osm.pbf"; then got=$region; break; fi
     done
-    [ -n "$got" ] || { echo "::error::no extract for $state from Geofabrik or the mirror"; exit 1; }
+    [ -n "$got" ] || { rm -f "$pbf"; echo "::error::no extract for $state from Geofabrik or the mirror"; exit 1; }
     stamp=$(osmium fileinfo -g header.option.osmosis_replication_timestamp "$pbf")
-    [ $(( $(date -u +%s) - $(date -u -d "$stamp" +%s 2>/dev/null || echo 0) )) -le $((3 * 86400)) ] \
-      || { echo "::error::the mirror's $state extract is from '$stamp', over 3 days old"; exit 1; }
+    # An extract without a timestamp is never taken as fresh (an empty stamp would read as today), and a refused file is removed so a
+    # KEEP_PBF rerun cannot reuse it unchecked.
+    { [ -n "$stamp" ] && [ $(( $(date -u +%s) - $(date -u -d "$stamp" +%s 2>/dev/null || echo 0) )) -le $((3 * 86400)) ]; } \
+      || { rm -f "$pbf"; echo "::error::the mirror's $state extract is from '$stamp', not within 3 days"; exit 1; }
     echo "  $state from the mirror ($got), data of $stamp"
   fi
   echo "$state $(osmium fileinfo -g header.option.osmosis_replication_timestamp "$pbf")" >> "$WORK/sources.txt"
