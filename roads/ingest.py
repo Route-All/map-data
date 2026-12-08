@@ -607,7 +607,7 @@ def opl_way(wid, tags, coords):
 # TIGER FULLNAMEs that only restate a number, never a street's name: "1048", "I- 10", "Cr-803", "LA 1", and every designation names.py
 # leaves out ("State Rte 733", "US Hwy 171", "Co Rd 12": designation.py). Their number, when TIGER's route type says it is one, still
 # becomes a ref (tiger_refs).
-from designation import is_designation  # noqa: E402
+from designation import inventory_label_key, is_designation  # noqa: E402
 JUNK_NAME = re.compile(r'\d+[A-Z]?|(?:I|IH|Interstate)\s*-?\s*\d+[A-Z]?|[A-Z]{1,3}\s*-\s*\d+[A-Z]?|[A-Z]{2}\s+\d+[A-Z]?', re.I)
 def junk_name(n):
     return bool(JUNK_NAME.fullmatch(n.strip())) or is_designation(n.strip().upper())
@@ -638,7 +638,8 @@ def dot_sources(st, roadbeds):
     for i, x in enumerate(roadbeds):
         ref = map_ref(st, x['printed'])
         if ref:
-            yield {'src': 'dot', 'srcId': str(x.get('id', i)), 'names': [], 'refs': [ref], 'coords': [(lon, lat) for lat, lon in x['pts']]}
+            yield {'src': 'dot', 'srcId': str(x.get('id', i)), 'names': [], 'refs': [ref], 'coords': [(lon, lat) for lat, lon in x['pts']],
+                   **({'inventory': x['inventory']} if x.get('inventory') else {})}
 
 
 ALL_NAMES = ('name', 'alt_name', 'old_name', 'official_name', 'loc_name', 'short_name', 'name_1', 'name_2')  # tile.mjs OTHER_NAMES
@@ -681,7 +682,7 @@ def spool_inputs(st, osm_lines, sources, work, nad=()):
         cs = chunked([tuple(p) for p in s['coords']])
         for ci, c in enumerate(cs):
             blocks.spread({'k': 's', 'l': m, 'c': ci, 'n': len(cs), 's': s['src'], 'i': s['srcId'], 'm': s.get('mtfcc', ''),
-                           'nm': s['names'], 'rf': s['refs'], 'g': flat(c)}, c)
+                           'nm': s['names'], 'rf': s['refs'], 'g': flat(c), **({'inventory': s['inventory']} if s.get('inventory') else {})}, c)
         m += 1
     na = 0
     for lat, lon, street in nad or ():
@@ -769,6 +770,7 @@ def pass_osm(blocks, keys, n_osm, parts):
         if not any(o['home'] for o in osm):
             continue
         six, oix = index(src), index(osm)
+        has_inventory = any(s.get('inventory') for s in src)
         ends = defaultdict(list)  # chunk end nodes, for the chains of ways that continue one another
         for k_, o2 in enumerate(osm):
             for e in (o2['g'][0], o2['g'][-1]):
@@ -805,6 +807,8 @@ def pass_osm(blocks, keys, n_osm, parts):
             end = END_M if o['n'] > 1 else min(END_M, L / 4)
             tot = ti = tcov = conf = 0.0
             along, spans, along_src = defaultdict(float), defaultdict(list), defaultdict(float)  # along_src: a number's along, per source
+            inventory = None
+            check_inventory = has_inventory and o['rk'] and not o['h'].endswith('_link')
             at = 0.0
             for x, y, br, w, _, _ in ss:
                 at += w
@@ -813,6 +817,12 @@ def pass_osm(blocks, keys, n_osm, parts):
                 if inner:
                     ti += w
                 hits = six.near(x, y, TOL_M, br)
+                # A DOT line must follow the whole way and agree with its current signed ref.
+                # Never add the inventory label as a normal map ref.
+                if check_inventory and (inventory is None or inventory):
+                    candidates = {(src[k]['inventory'], inventory_label_key(ref)) for k, _, _ in hits if src[k].get('inventory')
+                                  for ref in src[k]['rf'] if ref_key(ref) in o['rk']}
+                    inventory = candidates if inventory is None else inventory & candidates
                 if not hits:
                     continue
                 tig = [h for h in hits if src[h[0]]['s'] == 'tiger']
@@ -902,7 +912,8 @@ def pass_osm(blocks, keys, n_osm, parts):
             parts.put(str(o['l'] % PARTS), {'l': o['l'], 'c': o['c'], 'f0': [round(o['g'][0][0], 5), round(o['g'][0][1], 5)], 'w': o['w'], 'h': o['h'], 'nk': o['nk'], 'rk': o['rk'], 'xk': o.get('xk', []), 'ck': o.get('ck', []), 't': tot, 'ti': ti, 'conf': conf,
                                             'ak': o['ak'], 'cn': sorted(k for k in cont if k[0] == 'n'), 'mc': mc, 'cnear': sorted(cnear),
                                             'nb': sorted(nb), 'near': sorted(near - cont), 'twin': sorted(twin), 'a': [[k, v, w] for (k, v), w in along.items()], 'as': [[v, s_, w] for (v, s_), w in along_src.items()],
-                                            'sp': [[k, v, x] for (k, v), x in spans.items()], 'b': [min(ys), min(xs), max(ys), max(xs)]})
+                                            'sp': [[k, v, x] for (k, v), x in spans.items()], 'b': [min(ys), min(xs), max(ys), max(xs)],
+                                            **({'inventory': sorted(inventory)} if inventory else {})})
             if o['n'] == 1:
                 matched[o['l']] = tcov >= SHARE * tot
             else:
@@ -1239,7 +1250,7 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
         for r in parts.lines(key):
             a = agg.setdefault(r['l'], {'t': 0.0, 'ti': 0.0, 'conf': 0.0, 'b': None, 'nb': set(), 'near': set(), 'twin': set(), 'chunks': [],
                                         'along': defaultdict(float), 'v': defaultdict(float), 'tags': defaultdict(set), 'cn': set(), 'mc': False,
-                                        'nad': defaultdict(set), 'cnear': set(), 'along_src': defaultdict(float)})
+                                        'nad': defaultdict(set), 'cnear': set(), 'along_src': defaultdict(float), 'inventory': None})
             if 'nad' in r:
                 for b, pts in r['nad'].items():
                     a['nad'][b] |= {tuple(p) for p in pts}
@@ -1264,6 +1275,8 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
             a['near'] |= set(r['near'])
             a['twin'] |= set(r['twin'])
             a['chunks'].append((r['c'], r['t'], r['sp']))
+            inventory = {tuple(pair) for pair in r.get('inventory', [])}
+            a['inventory'] = inventory if a['inventory'] is None else a['inventory'] & inventory
             for k, x, w in r['a']:
                 a['along'][(k, x)] += w
             for x, s_, w in r['as']:
@@ -1272,7 +1285,7 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
         for lid in sorted(agg):
             a = agg[lid]
             t = a['t']
-            if not a['v'] or not t or a['b'] is None:
+            if (not a['v'] and not a['inventory']) or not t or a['b'] is None:
                 continue
             need = max(min(ALONG_SHARE * a['ti'], ALONG_M), min(2 * STEP_M, 0.9 * a['ti']))  # never one sample (but most of a 13 m bridge)
             copied = {x for (k, x, g, _) in a['v'] if k == 'cn'}
@@ -1411,11 +1424,12 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
             if accepted is not None:
                 for x in names:
                     accepted.add((lid, name_key(x)))
-            if names or refs:
+            if names or refs or a['inventory']:
                 s, w, n, e = a['b']
                 out({'way': a['w'], 'len': round(t, 1), 'first': a['first'], 'box': [round(s - 0.0002, 5), round(w - 0.0002, 5), round(n + 0.0002, 5), round(e + 0.0002, 5)],
-                     'names': names, 'refs': refs, **({'at': {x: at[x] for x in names + refs if x in at}} if any(x in at for x in names + refs) else {})})
-                count += 1
+                     'names': names, 'refs': refs, **({'at': {x: at[x] for x in names + refs if x in at}} if any(x in at for x in names + refs) else {}),
+                     **({'inventory': sorted(a['inventory'])} if a['inventory'] else {})})
+                count += bool(names or refs)
     return count
 
 

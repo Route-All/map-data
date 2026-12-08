@@ -24,3 +24,13 @@ _LETTERED = re.compile(r'(?:(?:COUNTY|CNTY|CO|STATE|TOWNSHIP) (?:TRUNK )?(?:ROAD
 _WHERE = re.compile(rf'(?:{_DIR})|[A-Z] - .*|(?:.*, )?(?:{_ST})|.*\b(?:CLOCKWISE|COUNTERCLOCKWISE|FORMER|OLD|BUS|BUSINESS|TRUCK|ALT|SCENIC)\b.*')
 def is_designation(n):
     return bool(_LETTERED.fullmatch(n.strip())) or (bool(_DESIG.match(n)) and all(_WHERE.fullmatch(p.strip()) for p in re.findall(r'\(([^)]*)\)?', n)))
+
+
+def inventory_label_key(label):
+    """Normalize padding and the first separator while preserving the source series and suffix."""
+    label = ' '.join(label.upper().split())
+    return re.sub(r'^([A-Z]+(?: [A-Z]+)*?)[ -]*0*(\d+)', r'\1 \2', label)
+
+
+def is_inventory_label(label):
+    return re.fullmatch(r'[A-Z]+(?: [A-Z]+)* \d+[A-Z]?(?: [A-Z]+)*', label) is not None

@@ -1,6 +1,34 @@
 {"state": "IL", "url": "https://gis1.dot.illinois.gov/arcgis/rest/services/AdministrativeData/AADT_Historical/MapServer/2025",
- "where": "MARKED_NAM IS NOT NULL AND MARKED_NAM <> ''", "fields": "OBJECTID,MARKED_NAM,ROAD_NAME", "page": 1000,
+ "where": "MARKED_NAM IS NOT NULL AND MARKED_NAM <> ''", "fields": "OBJECTID,MARKED_NAM,ROAD_NAME,INVENTORY", "page": 1000,
  "printed": [{"field": "MARKED_NAM", "match": "^I0*(\\d+[A-Z]?)$", "out": "I-$1"},
              {"field": "MARKED_NAM", "match": "^U0*(\\d+[A-Z]?)$", "out": "US-$1"},
              {"field": "MARKED_NAM", "match": "^S0*(\\d+[A-Z]?)$", "out": "IL-$1"}],
+ "inventory": [
+   {
+     "field": "INVENTORY",
+     "match": "^\\d{3}\\s+1(?=\\d{4}\\s)0*([1-9]\\d{0,3})\\s+000000$",
+     "out": "FAI-$1"
+   },
+   {
+     "field": "INVENTORY",
+     "match": "^\\d{3}\\s+2(?=\\d{4}\\s)0*([1-9]\\d{0,3})\\s+000000$",
+     "out": "FAP-$1"
+   },
+   {
+     "field": "INVENTORY",
+     "match": "^\\d{3}\\s+3(?=\\d{4}\\s)0*([1-9]\\d{0,3})\\s+000000$",
+     "out": "FAS-$1"
+   },
+   {
+     "field": "INVENTORY",
+     "match": "^\\d{3}\\s+4(?=\\d{4}\\s)0*([1-9]\\d{0,3})\\s+000000$",
+     "out": "SBI-$1"
+   },
+   {
+     "field": "INVENTORY",
+     "match": "^\\d{3}\\s+9(?=\\d{4}\\s)0*([1-9]\\d{0,3})\\s+000000$",
+     "out": "FAU-$1"
+   }
+ ],
+ "inventory_source": "https://idot.illinois.gov/content/dam/soi/en/web/idot/documents/doing-business/manuals-split/opp/iris/item-001.pdf",
  "notes": "IDOT AADT 2025 (IRIS road segments, MARKED_NAM = I/U/S + 3 digits). Licence: none on the service (restricted class in CATALOG.md); owner approved every state's DOT data, 2026-11-30."}

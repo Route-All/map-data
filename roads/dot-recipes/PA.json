@@ -7,42 +7,19 @@
  "evidence_fields": ["CTY_CODE", "SEG_NO", "TRAF_RT_NO_PREFIX2", "TRAF_RT_NO2", "TRAF_RT_NO_SUF2", "TRAF_RT_NO_PREFIX3", "TRAF_RT_NO3", "TRAF_RT_NO_SUF3"],
  "printed": [
   {
-   "field": "ST_RT_NO",
-   "match": "^0886$",
-   "out": "PA-86"
-  },
-  {
-   "field": "ST_RT_NO",
-   "match": "^0699$",
-   "out": "PA-99"
-  },
-  {
-   "field": "ST_RT_NO",
-   "match": "^0300$",
-   "out": "PA-283"
-  },
-  {
-   "field": "ST_RT_NO",
-   "match": "^0400$",
-   "out": "PA-380"
-  },
-  {
-   "field": "TRAF_RT_NO",
-   "match": "^0*(70|76|78|79|80|81|83|84|86|90|95|99|176|180|279|283|295|376|380|476|579|676)$",
-   "out": "I-$1"
-  },
-  {
-   "field": "TRAF_RT_NO",
-   "match": "^0*(1|6|11|13|15|19|20|22|30|40|62|119|202|209|219|220|222|224|322|422|522)$",
-   "out": "US-$1"
-  },
-  {
-   "field": "TRAF_RT_NO",
-   "match": "^0*([1-9]\\d*)$",
-   "out": "PA-$1"
+   "field": "TRAF_RT_NO_PREFIX+TRAF_RT_NO",
+   "match": "^(I|US|PA) 0*([1-9]\\d*)$",
+   "out": "$1-$2"
   }
  ],
- "notes": "PennDOT RMS State Roadway Segments. Licence: none stated on the service; data.gov says 'other', OpenDataPhilly says public use (unverified). RUNNER GAP: the prefix (TRAF_RT_NO_PREFIX I/US/PA) and the number (TRAF_RT_NO) are separate fields and a printed rule reads one field, so the prefix is recovered from the number: the I and US number lists are every I/US number on the layer on 2026-11-29 (SR < 1000), and the five numbers PA also uses for its own routes (86, 99, 283, 380, 222) are told apart by ST_RT_NO first (PA 86 = SR 0886, PA 99 = SR 0699, PA 283 = SR 0300, PA 380 = SR 0400). Ceiling: a new I/US number on PennDOT's layer prints as PA-<n> until added to the lists. Runner fix that would remove this: let a rule's field join two fields (e.g. 'TRAF_RT_NO_PREFIX+TRAF_RT_NO' read as 'US 022'). Left out: State Routes 1000 and up (per-county quadrant routes; includes ~2,100 signed rows such as US 15 Business on SR 3001), ramps (SR 8000+), rows with TRAF_RT_NO_SUF (43 rows: US 220A, US 6A, US 209B, PA 66B, PA 191B, PA 56T; the suffix sits in its own field and could not be appended), PA 222 in Allentown (13 rows; shares SR 0222 with US 222 so cannot be told apart), SEG_STATUS 'C' rows (213). Only the primary signed route of each segment is read; concurrent routes in TRAF_RT_NO2/3 are not.",
+ "inventory": [
+  {
+   "field": "ST_RT_NO",
+   "match": "^0*([1-9]\\d*)$",
+   "out": "SR-$1"
+  }
+ ],
+ "notes": "PennDOT RMS State Roadway Segments. Keep ST_RT_NO (inventory) and TRAF_RT_NO_PREFIX with TRAF_RT_NO (signed) independent. The map enrichment includes active unsuffixed routes below SR 1000. The PA branch of SR 0222 stays excluded from this layer's build scope. Quadrant roads, ramps, suffixed routes and concurrent routes in TRAF_RT_NO2/3 remain in the evidence export.",
  "tested": {
   "rows": 44032,
   "sample": [
