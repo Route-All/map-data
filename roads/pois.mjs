@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import zlib from 'node:zlib';
+import { attachPhotos, readPhotos } from './photos.mjs';
 
 export const PLACE_PER_DEGREE = 2; // 0.5° tiles: a 40 km search touches at most 9
 // Chains that are truck stops whoever tagged them; OSM rarely says hgv=yes on these.
@@ -372,6 +373,7 @@ function finish(work) {
       properties: { state: g.st, road: g.road, osm_way: g.id.replace('sign:', '').replace(/^w/, '') },
     })) }));
   }
+  attachPhotos(rows, readPhotos());
   const byKey = new Map();
   for (const row of rows) {
     const key = placeKey(row.lat, row.lon);
