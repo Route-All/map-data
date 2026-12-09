@@ -95,6 +95,16 @@ def plain(text):
     t = re.sub(r"\.(?=[A-Za-z])", ' ', str(text or ''))  # "Old Orch.Loop" is two words
     return re.sub(r'\s+', ' ', re.sub(r'[^A-Z0-9 ]+', ' ', re.sub(r"['.]", '', t.upper()))).strip()
 
+KIND = {'RD': 'RD', 'ROAD': 'RD', 'ST': 'ST', 'STREET': 'ST', 'AVE': 'AVE', 'AV': 'AVE', 'AVENUE': 'AVE', 'DR': 'DR', 'DRIVE': 'DR',
+        'LN': 'LN', 'LANE': 'LN', 'BLVD': 'BLVD', 'BOULEVARD': 'BLVD', 'CT': 'CT', 'COURT': 'CT', 'CIR': 'CIR', 'CIRCLE': 'CIR',
+        'PL': 'PL', 'PLACE': 'PL', 'TRL': 'TRL', 'TRAIL': 'TRL', 'CONN': 'CONN', 'CONNECTOR': 'CONN', 'WAY': 'WAY', 'LOOP': 'LOOP',
+        'TER': 'TER', 'TERRACE': 'TER', 'PKWY': 'PKWY', 'PARKWAY': 'PKWY', 'HWY': 'HWY', 'HIGHWAY': 'HWY', 'PIKE': 'HWY', 'TPKE': 'HWY'}
+
+def road_kind(text):
+    """The road word ending a name (Skiffes Creek Circle -> CIR, SKIFFES CR CONN -> CONN), or None. Direction words after it are skipped."""
+    w = [x for x in plain(text).split() if x not in ('N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW', 'NORTH', 'SOUTH', 'EAST', 'WEST', 'EXT')]
+    return KIND.get(w[-1]) if len(w) >= 2 else None
+
 def similar(way, *texts):
     """The same road spelled another way: the app's rule; or the same route number in another class or spelling (SR 1 / US 1,
     IS 664 / I 664, Route 690 / CR 690); or a distinctive name word in common (Dickey's Creek Rd / Dickeys Creek Road); or the
@@ -108,6 +118,9 @@ def similar(way, *texts):
     if len(ini) >= 3 and any(len(w) >= 3 and ini.startswith(w) and len(w) >= len(ini) - 1 for w in plain(t).split()): return True
     words = lambda x: set(re.findall(r'[A-Z]{4,}', plain(x))) - WORD_SKIP
     a, b = words(way['name']), words(t)
+    # a shared word with another kind of road is another road (Skiffes Creek Circle is not the SKIFFES CR CONNector)
+    ka, kb = road_kind(way['name']), {road_kind(x) for x in re.split(r'\s*/\s*|;', t)} - {None}
+    if ka and kb and ka not in kb: return False
     if a & b: return True
     # a state's abbreviation of the same word (ORCH / ORCHARD, CEMTERY / CEMETERY is not): 4+ letters, the start of a 6+ letter word
     if any(len(y) >= 6 and y.startswith(x) or len(x) >= 6 and x.startswith(y) for x in a for y in b if min(len(x), len(y)) >= 4): return True
@@ -304,7 +317,7 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None):
                 ramps = [wi for wi, d in cands.items() if d <= 150 and str(ways[wi]['hw']).endswith('_link')]
                 if RAMP.search(f'{r[CARRIED]} {r[ON]}') and ramps:
                     s = min(ramps, key=cands.get); stats['map: on-road is a ramp, the map\'s ramp bridge there'] += 1
-                elif tp and tp[0] == 'map':
+                elif tp and tp[0] == 'map' and not RAMP.search(f'{r[CARRIED]} {r[ON]}'):  # a ramp is never its highway's main line
                     # the Census road file has the bridge's road here, and the map's road lies on it: the map's name is added; the point
                     # moves onto the map's bridge on that road within 300 m, or onto the road when the NBI point is off it by over 150 m
                     wi, p = tp[1], tp[2]; lb = label(ways[wi])
