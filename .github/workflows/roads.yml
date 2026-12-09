@@ -76,8 +76,11 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 120
+    # A refused shard is built again by shard-again; the run stays green when that works (it showed failed on 2026-12-09 although every
+    # shard was built in the end).
+    continue-on-error: true
     strategy:
-      # One shard's refused download must not cancel the other seven: re-run the failed shard (gh run rerun --failed) and the finish runs.
+      # One shard's refused download must not cancel the other seven.
       fail-fast: false
       # No max-parallel. Geofabrik refuses some runners' addresses whatever the count (2026-12-02: 2 of 8 at once; 2026-12-07: Georgia with
       # only 3 at once), so 3 at a time (3 waves, ~80 min) did not prevent it. extract.sh retries 15 min, then takes the OpenStreetMap France
@@ -137,10 +140,11 @@ jobs:
           retention-days: 2
 
   # The shards that failed (a runner Geofabrik refused past extract.sh's 15 min, in a state the mirror lacks: 2026-12-09 shard 3, Alabama),
-  # once more, each on a new runner (another address). A shard that already uploaded its artifact skips every step. Same lists as shard.
+  # once more, each on a new runner (another address). Runs every time: a shard that already uploaded its artifact skips every step
+  # (seconds). Same lists as shard.
   shard-again:
     needs: [check, shard]
-    if: ${{ !cancelled() && needs.check.outputs.newer == 'true' && (needs.shard.result == 'failure' || needs.shard.result == 'cancelled') }}
+    if: ${{ !cancelled() && needs.check.outputs.newer == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -220,7 +224,7 @@ jobs:
   roads:
     needs: [check, shard, shard-again]
     # Every shard built, the first time or again (the state count below refuses a missing one).
-    if: ${{ !cancelled() && needs.check.outputs.newer == 'true' && !inputs.shards_only && (needs.shard.result == 'success' || needs.shard-again.result == 'success') }}
+    if: ${{ !cancelled() && needs.check.outputs.newer == 'true' && !inputs.shards_only && needs.shard-again.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
