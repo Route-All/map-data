@@ -1200,6 +1200,51 @@
    "note": "Wegmans entrance: on the map an unnamed service way 670136238",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3359530": {
+   "on": "CR 77 / Latta Brook Industrial Park Road",
+   "note": "NBI 'Latta Brk Ind Pkwy' = Latta Brook Industrial Park Road, CR 77 (map bridge way at the point)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1073770": {
+   "on": "Connecting Road",
+   "note": "NBI 'Middle Crossover' in the I-81/I-88/NY 7 interchange: the map's bridge way at the point is Connecting Road (38539391, 0 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3200620": {
+   "on": "Mountain Turnpike Road",
+   "note": "NBI 'Mt Turnpike Rd' = Mountain Turnpike Road (map bridge way 1298905354, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2227070": {
+   "on": "Van Aken Road",
+   "note": "NBI 'Van Akin Rd' is Van Aken Road (map way 20 at the point, 0 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2216940": {
+   "note": "Bardeen Road: on the map an unnamed residential bridge, way at 2 m",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5523980": {
+   "on": "Buttermilk Falls Campground Access",
+   "note": "Southwest Park Road, Buttermilk Falls State Park: the map's bridge way at the point is the campground access road (4 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2256030": {
+   "on": "Palmers Pond Road",
+   "note": "NBI 'Decker Rd': Google and the map both name the road at the point Palmers Pond Road (map bridge way at 0 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3334180": {
+   "on": "Pleasant Valley Road",
+   "note": "NBI 'Hammondsport Pl' (Hammondsport-Pleasant Valley road) over Keuka Inlet: the map's bridge way at the point is Pleasant Valley Road (0 m); Google shows the road unnamed there",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3342190": {
+   "on": "Rock City Road",
+   "note": "county tour route 82 over Stony Kill: Google and the map both name the road at the point Rock City Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
