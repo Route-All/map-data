@@ -21,11 +21,16 @@ on:
         description: Build even if Geofabrik has nothing newer
         type: boolean
         default: false
+      shards_only:
+        description: Build the 8 shards and stop (no finish, nothing published), to test the shards
+        type: boolean
+        default: false
 
 permissions: {}
 
+# A shards_only test never holds up (or, as a third run in the group, cancels) a real build waiting in the roads queue.
 concurrency:
-  group: roads
+  group: ${{ inputs.shards_only && format('roads-test-{0}', github.run_id) || 'roads' }}
   cancel-in-progress: false
 
 jobs:
@@ -62,7 +67,8 @@ jobs:
         run: npm test && (cd ../format && npm test)
 
   # The per-state work on 8 runners at once (build.sh NO_FINISH=1): the time is Geofabrik's downloads and the per-state cuts,
-  # 183 of a build's ~200 min on one runner (2026-11-30). Shards are balanced by each state's measured time (~23 min each).
+  # 183 of a build's ~200 min on one runner (2026-11-30). Shards are balanced by each state's measured time (~23-30 min each), and all 8
+  # run at once: ~30 min, then the finish (~50 min).
   shard:
     needs: check
     if: needs.check.outputs.newer == 'true'
@@ -70,12 +76,16 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 120
+    # A refused shard is built again by shard-again; the run stays green when that works (it showed failed on 2026-12-09 although every
+    # shard was built in the end).
+    continue-on-error: true
     strategy:
-      # One shard's refused download must not cancel the other seven: re-run the failed shard (gh run rerun --failed) and the finish runs.
+      # One shard's refused download must not cancel the other seven.
       fail-fast: false
-      # Geofabrik refuses GitHub runners when too many download at once (curl 7: shards 6 and 2 on 2026-12-02 with 8 at once);
-      # Ingest's fetch jobs run 3 at a time for the same reason. 8 shards in ~3 waves: ~70 min, then the finish.
-      max-parallel: 3
+      # No max-parallel. Geofabrik refuses some runners' addresses whatever the count (2026-12-02: 2 of 8 at once; 2026-12-07: Georgia with
+      # only 3 at once), so 3 at a time (3 waves, ~80 min) did not prevent it. extract.sh retries 15 min, then takes the OpenStreetMap France
+      # mirror; the mirror carries only 10 states (CA CO FL GA IL MI NY NC TX VA), so a shard refused for longer elsewhere fails and
+      # shard-again builds it on a new runner.
       matrix:
         include:
           - n: 1
@@ -130,9 +140,95 @@ jobs:
           if-no-files-found: error
           retention-days: 2
 
-  roads:
+  # The shards that failed (a runner Geofabrik refused past extract.sh's 15 min, in a state the mirror lacks: 2026-12-09 shard 3, Alabama),
+  # once more, each on a new runner (another address). Runs every time: a shard that already uploaded its artifact skips every step
+  # (seconds). Same lists as shard.
+  shard-again:
     needs: [check, shard]
-    if: needs.check.outputs.newer == 'true'
+    if: ${{ !cancelled() && needs.check.outputs.newer == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - n: 1
+            states: alaska california tennessee utah vermont
+          - n: 2
+            states: arkansas indiana new-jersey rhode-island texas
+          - n: 3
+            states: alabama florida idaho new-hampshire south-carolina wisconsin
+          - n: 4
+            states: arizona district-of-columbia massachusetts new-mexico north-dakota pennsylvania wyoming
+          - n: 5
+            states: colorado connecticut hawaii iowa new-york oregon west-virginia
+          - n: 6
+            states: delaware maryland missouri montana nevada north-carolina ohio
+          - n: 7
+            states: illinois louisiana maine mississippi oklahoma virginia washington
+          - n: 8
+            states: georgia kansas kentucky michigan minnesota nebraska south-dakota
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - name: Built already?
+        id: had
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: .
+        # Three tries; still no answer fails the step (an empty n would skip the build silently).
+        run: |
+          n=
+          for try in 1 2 3; do n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=roads-shard-${{ matrix.n }}" --jq .total_count) && break; sleep 15; done
+          [ -n "$n" ] && echo "n=$n" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.had.outputs.n == '0'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.had.outputs.n == '0'
+        with:
+          node-version: 22
+      - name: Install
+        if: steps.had.outputs.n == '0'
+        run: npm ci --omit=dev && (cd ../format && npm ci --omit=dev)
+      # The largest downloads (California, Texas) and their working copies need more than the ~14 GB a runner starts with.
+      - name: Free disk
+        if: steps.had.outputs.n == '0'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - name: Install osmium
+        if: steps.had.outputs.n == '0'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      # build.sh reads each state's ingest file from https://tiles.routeall.app/ingest/current.json (ingest.mjs fetch), off until the
+      # repository variable INGEST is "on".
+      - name: Build shard ${{ matrix.n }}
+        if: steps.had.outputs.n == '0'
+        env:
+          INGEST: ${{ vars.INGEST == 'on' && 'on' || 'off' }}
+          STATES: ${{ matrix.states }}
+          NO_FINISH: '1'
+        run: ./build.sh
+      - name: Pack shard ${{ matrix.n }}
+        if: steps.had.outputs.n == '0'
+        run: tar --zstd -cf ../shard-${{ matrix.n }}.tar.zst -C .build --exclude=./pbf --exclude=./routes.tsv . && ls -la ../shard-*.tar.zst
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.had.outputs.n == '0'
+        with:
+          name: roads-shard-${{ matrix.n }}
+          path: shard-${{ matrix.n }}.tar.zst
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+
+  roads:
+    needs: [check, shard, shard-again]
+    # Every shard built, the first time or again (the state count below refuses a missing one).
+    if: ${{ !cancelled() && needs.check.outputs.newer == 'true' && !inputs.shards_only && needs.shard-again.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -170,6 +266,9 @@ jobs:
       - name: Build tiles
         run: |
           ./merge-shards.sh .build $(ls ../shards/shard-*.tar.zst | sort -V)
+          # 51 states, each once: a state in two shards' lists would add its roads and places twice.
+          n=$(cut -d' ' -f1 .build/sources.txt | sort -u | wc -l); lines=$(wc -l < .build/sources.txt)
+          [ "$n" = 51 ] && [ "$lines" -eq 51 ] || { echo "::error::the shards built $n states in $lines builds, not 51"; exit 1; }
           FINISH_ONLY=1 ./build.sh
 
       # v1 roads and places go live first: a v2 or boundary failure below must never hold back the
