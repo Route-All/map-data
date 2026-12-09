@@ -75,6 +75,21 @@
    "note": "NBI POINT WRONG: lands in a field off Joyners Bridge Rd; no US 17 near on Google or OSM",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:19368": {
+   "on": "Powell River Road",
+   "note": "Dorchester Road at this point is Powell River Rd (610) on Google; OSM names it Powell River Road (ref SR 623)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:21256": {
+   "on": "Altoona Road",
+   "note": "ROUTE 0000: Altoona Rd over Tract Fork by Brookmont Rd on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:21255": {
+   "on": "US 11",
+   "note": "ROUTE 0000: US 11 (Lee Hwy) through Pulaski on Google",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }

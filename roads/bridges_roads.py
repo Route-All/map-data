@@ -114,6 +114,21 @@ def road_kind(text):
     w = [x for x in plain(text).split() if x not in ('N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW', 'NORTH', 'SOUTH', 'EAST', 'WEST', 'EXT')]
     return KIND.get(w[-1]) if len(w) >= 2 else None
 
+def abbreviates(short, full):
+    """HMPT RDS C PW / HAMPTON ROADS CENTER PARKWAY: two or more words of 3+ letters, in order, each the start letter and some of the
+    letters of a distinct word of the map's name, one of them shorter than its word (an abbreviation, not the same word)."""
+    sub = lambda a, b: a[0] == b[0] and (it := iter(b)) is not None and all(c in it for c in a)
+    words = [w for w in full.split() if len(w) >= 3 and w not in GENERIC_WORDS]
+    toks = [w for w in short.split() if len(w) >= 3 and w.isalpha() and w not in DIRECTION_WORDS]
+    i, hits, shorter = 0, 0, False
+    for tk in toks:
+        for j in range(i, len(words)):
+            if sub(tk, words[j]): hits += 1; shorter |= len(tk) < len(words[j]); i = j + 1; break
+    return hits >= 2 and shorter and hits >= len(words) - 1
+
+GENERIC_WORDS = {'ROAD', 'STREET', 'AVENUE', 'DRIVE', 'LANE', 'BOULEVARD', 'HIGHWAY', 'PARKWAY', 'COURT', 'CIRCLE', 'TRAIL', 'PLACE', 'WAY',
+                 'NORTH', 'SOUTH', 'EAST', 'WEST', 'THE', 'AND', 'OLD', 'NEW'}
+
 def edits(a, b):
     """Levenshtein distance, stopping early past 2."""
     if abs(len(a) - len(b)) > 2: return 3
@@ -142,6 +157,7 @@ def similar(way, *texts):
     ka, kb = road_kind(way['name']), {road_kind(x) for x in re.split(r'\s*/\s*|;', t)} - {None}
     if ka and kb and ka not in kb: return False
     if a & b: return True
+    if abbreviates(plain(t), plain(way['name'])): return True
     # one or two letters off (NAWNEY / NANNEYS CREEK): a typo, in a word of six letters or more
     if any(min(len(x), len(y)) >= 6 and edits(x, y) <= 2 for x in a for y in b): return True
     # a state's abbreviation of the same word (ORCH / ORCHARD, CEMTERY / CEMETERY is not): 4+ letters, the start of a 6+ letter word
