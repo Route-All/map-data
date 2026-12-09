@@ -1,0 +1,62 @@
+# Monthly bridges, tunnels and posted low clearances (roads/bridges.py, roads/bridges_validate.py).
+#
+# FHWA's National Bridge Inventory (SNBI, per state) and National Tunnel Inventory, checked against Census county boundaries and the live
+# build, plus the posted clearances in OpenStreetMap that the NBI lacks (railroad-owned bridges over roads) from Geofabrik's state extracts.
+# Builds every run (the OSM signs change monthly even when FHWA's file does not) and publishes with roads/publish.mjs (KIND=bridges):
+# objects first, then build.json, then bridges/current.json, keeping the previous build as `previous`. Moved out of the daily roads job on
+# 2026-12-09: the OSM pass downloads all 51 extracts (~10 GB), too slow for that job's budget.
+#
+# Secrets (only on the publish step):
+#   R2_S3_ENDPOINT                            the account's R2 S3 endpoint
+#   R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY   R2 token: Object Read & Write, public tiles bucket only
+#   CLOUDFLARE_PURGE_TOKEN                    edge purge of the pointer
+
+name: Bridges
+
+on:
+  schedule:
+    - cron: '41 9 3 * *' # the 3rd of each month, 09:41 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: bridges
+  cancel-in-progress: false
+
+jobs:
+  bridges:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 150
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install
+        run: npm ci --omit=dev && (cd ../format && npm ci --omit=dev)
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - name: Install osmium
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - name: Build
+        env:
+          BRIDGES_FORCE: '1'
+        run: rm -rf .build && mkdir .build && python3 bridges.py .build
+      - name: Checks
+        run: python3 -c "import json; print(json.dumps(json.load(open('.build/bridges-review.json'))['totals'], indent=1))"
+      - name: Publish
+        env:
+          R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+        run: if [ -f .build/bridges.json ]; then KIND=bridges node publish.mjs; else echo "nothing built"; fi
