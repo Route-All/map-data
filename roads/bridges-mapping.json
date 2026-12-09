@@ -845,6 +845,126 @@
    "note": "Prospect Park Center Drive over Nethermead: on the map a pedestrian way (43222456); the park drives are closed to cars",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2246170": {
+   "note": "Central Park drive over a transverse road: on the map the park drive is a pedestrian way (the park drives closed to cars in 2018)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2246230": {
+   "note": "Central Park drive over a transverse road: on the map the park drive is a pedestrian way (the park drives closed to cars in 2018)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2246240": {
+   "note": "Central Park drive over a transverse road: on the map the park drive is a pedestrian way (the park drives closed to cars in 2018)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2246250": {
+   "note": "Central Park drive over a transverse road: on the map the park drive is a pedestrian way (the park drives closed to cars in 2018)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2246360": {
+   "note": "Central Park drive over a transverse road: on the map the park drive is a pedestrian way (the park drives closed to cars in 2018)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2246260": {
+   "note": "Central Park drive over a transverse road: on the map the park drive is a pedestrian way (the park drives closed to cars in 2018)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2246270": {
+   "note": "Central Park drive over a transverse road: on the map the park drive is a pedestrian way (the park drives closed to cars in 2018)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2246280": {
+   "note": "Central Park drive over a transverse road: on the map the park drive is a pedestrian way (the park drives closed to cars in 2018)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2246470": {
+   "note": "Central Park drive over a transverse road: on the map the park drive is a pedestrian way (the park drives closed to cars in 2018)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:552241B": {
+   "on": "PABT Bus Ramp",
+   "note": "Port Authority Bus Terminal entrance/exit road = the map's PABT Bus Ramp bridge (846850520, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5522420": {
+   "on": "PABT Bus Ramp",
+   "note": "Port Authority Bus Terminal access road = the map's PABT Bus Ramp bridge (1031721443, 0 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5261430": {
+   "note": "Connetquot River State Park road: on the map a path (bridge way 886442476)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:552120B": {
+   "note": "Triborough (RFK) Bridge Manhattan ramp 900G: on the map an unnamed motorway_link bridge, way 122625731",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1066670": {
+   "note": "NY 895 Sheridan Boulevard ramp at Bruckner Boulevard: on the map unnamed motorway_link bridges (122625736, 407849722)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5523540": {
+   "note": "pedestrian overpass over the Henry Hudson Parkway: a footway on the map (46568274), not a road",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:106745B": {
+   "note": "Major Deegan Expressway exit 6 ramp at the Bronx Terminal Market: on the map an unnamed motorway_link bridge, way 46622844",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5522490": {
+   "note": "ramp from NY 9A northbound to I-95 northbound: on the map an unnamed motorway_link bridge, way 46587580",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3364421": {
+   "on": "CR 111 / Captain Daniel Roe Highway",
+   "note": "NBI 'Port Jefferson Rd eastbound' = CR 111, the Port Jefferson-Westhampton road, over CR 51 (map bridge way 83429607, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:552250E": {
+   "note": "Port Authority connector at the George Washington Bridge: on the map an unnamed service bridge, way 46590476",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2261240": {
+   "note": "Sands Point Road frontage: on the map unnamed service ways at the point (bridge way 1521716075, 4 m)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2246690": {
+   "note": "Inwood Hill Park road: on the map a path (bridge way 331601761)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:7712410": {
+   "on": "North 14th Avenue",
+   "note": "NBI 'S Fourteenth Av' over the New Haven line, Mount Vernon: the bridge is where North and South 14th Avenue meet; the map's bridge way 62178133 (1 m) is North 14th Avenue",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5501640": {
+   "on": "Sprain Brook Parkway",
+   "note": "NBI 'SBSP SB' = Sprain Brook State Parkway southbound (map way 1085096736, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2265280": {
+   "note": "Rye Nature Center drive: on the map an unnamed service bridge, way 219467530",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
