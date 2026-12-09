@@ -397,9 +397,26 @@ def validate(states, records, work, year):
     if not tunnels: print('bridges: no tunnel inventory read; live tunnel rows kept')
     fips = {v: int(k) for k, v in STATES.items()}
     totals, per, review, state_rings = collections.Counter(), {}, [], {}
+    shards_dir, shard = os.environ.get('BRIDGES_SHARDS_DIR'), os.environ.get('BRIDGES_SHARD')
+    if shards_dir:
+        # the per-state work was done by the parallel jobs (BRIDGES_SHARD): take their rows, counts and review lists; every state or none
+        for fn in sorted(os.listdir(shards_dir)):
+            if not fn.startswith('shard-'): continue
+            d = json.load(gzip.open(os.path.join(shards_dir, fn)))
+            for st, v in d['states'].items(): states[st][:] = v['rows']; per[st] = v['stats']; totals.update(v['stats'])
+            review += d['review']
+        if missing := sorted(set(states) - set(per)): sys.exit(f'bridges: no checked rows for {missing}; not building')
+        report = {'totals': dict(totals), 'states': per, 'signs_below_nbi': review}
+        with open(os.path.join(work, 'bridges-review.json'), 'w') as f: json.dump(report, f, indent=1)
+        return report
+    order = sorted(states)
+    if shard:
+        # one of n parallel jobs ('i/n'): the states dealt largest first, round the jobs, so each job gets about the same number of rows
+        i, n = map(int, shard.split('/'))
+        order = sorted(sorted(states, key=lambda st: -len(states[st]))[i::n])
     tmp = tempfile.mkdtemp(dir=work)
     t0 = time.time()
-    for st in sorted(states):
+    for st in order:
         print(f'bridges: {st} ({len(states[st])} rows) at {(time.time() - t0) / 60:.0f} min')
         stats = collections.Counter(); rows = states[st]; live = live_rows(st)
         tun = tunnels.get(st, []) if tunnels else [r for r in live if r[14] == 'NTI']
@@ -417,6 +434,10 @@ def validate(states, records, work, year):
         rows += tun + added; stats['tunnels (NTI)'] += len(tun)
         per[st] = dict(stats); totals.update(stats)
     os.rmdir(tmp)
+    if shard:
+        out = os.path.join(work, f"shard-{shard.split('/')[0]}.json.gz")
+        with gzip.open(out, 'wt') as f: json.dump({'states': {st: {'rows': states[st], 'stats': per[st]} for st in order}, 'review': review}, f)
+        print(f'bridges: shard {shard} done, {len(order)} states, {time.time() - t0:.0f} s -> {out}'); sys.exit(0)
     report = {'totals': dict(totals), 'states': per, 'signs_below_nbi': review}
     with open(os.path.join(work, 'bridges-review.json'), 'w') as f: json.dump(report, f, indent=1)
     return report
