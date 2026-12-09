@@ -177,7 +177,8 @@ def similar(way, *texts):
 
 PLACEHOLDER = re.compile(r'^\W*(?:(?:US|SR|CR|I|ROUTE|RTE|RT)?\s*0+|ROAD|RD|STREET|ST|FOREST (?:ROAD|RD|SERVICE (?:ROAD|RD))|FS ROAD|UNNAMED(?: ROAD| STREET)?|'
                          r'N/?A|NONE|PRIVATE(?: ROAD| DRIVE)?|ACCESS(?: ROAD| RD)?|(?:\w+ )?CONNECTOR(?: \w)?|RAMPS?(?: \w{1,3})?|LOCAL ROAD|CITY STREET|'
-                         r'COUNTY ROAD|TOWNSHIP ROAD|TOWN ROAD|PARK ROAD|NO DATA(?: ENTERED)?|UNKNOWN|\d+)\W*$', re.I)
+                         r'COUNTY ROAD|TOWNSHIP ROAD|TOWN ROAD|PARK ROAD|NO DATA(?: ENTERED)?|UNKNOWN|\d+|'
+                         r'(?:(?:NORTH|SOUTH|EAST|WEST)\s*BOUND|[NSEW]B)(?:\s+(?:LANES?|ROADWAY))?)\W*$', re.I)  # SOUTHBOUND: a direction, no road name
 
 RAMP = re.compile(r'\b(RAMPS?|RMPS?|EXIT|ENTRANCE|ENTRY|ON-?RAMP|OFF-?RAMP|CD)\b|\bRAMP|RAMP\b', re.I)
 
@@ -366,7 +367,9 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None, fixed
             rest = [(wi, d) for wi, d in at if not (under and similar(ways[wi], under))]
             if not rest or rest[0][1] > 20 or not county_only(ways[rest[0][0]]): return None
             num = numbers(ways[rest[0][0]]['ref']) | numbers(ways[rest[0][0]]['name'])
-            if all(county_only(ways[wi]) and (numbers(ways[wi]['ref']) | numbers(ways[wi]['name'])) == num for wi, _ in rest): return rest[0][0]
+            # every other named road is the same county road, or (the point within 5 m of the county road) at least 25 m off
+            if all(county_only(ways[wi]) and (numbers(ways[wi]['ref']) | numbers(ways[wi]['name'])) == num or (rest[0][1] <= 5 and d >= 25)
+                   for wi, d in rest[1:]): return rest[0][0]
             return None
         near = ix.near(r[LAT], r[LNG], 300)
         cands = {wi: d for wi, d in near.items() if ways[wi]['bridge'] and ways[wi]['hw']}
