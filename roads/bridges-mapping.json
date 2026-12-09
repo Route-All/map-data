@@ -485,6 +485,26 @@
    "on": "FR 91 / Sherando Lake Road",
    "note": "NBI 'Forest Road' in the Sherando Lake recreation area over North Fork Back Creek (Google); map FR 91 Sherando Lake Road 12 m",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:23116": {
+   "note": "Meeting House Road bridge from US 460 Riverside Drive over the Levisa Fork (Google labels Meeting House Rd); on the map an unnamed service bridge way 320530166",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:26707": {
+   "note": "Loop B: a ramp of the US 29 / US 460 interchange over the railroad (Google satellite); on the map an unnamed motorway_link bridge way 39836262",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:5140205P0000000": {
+   "note": "Otter Creek Campground road off the Blue Ridge Parkway over Otter Creek (Google); on the map an unnamed service bridge way 363454276",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80815000003224": {
+   "note": "Bean Road: a forest road leaving SR 617 Barbours Creek Road eastward (Google satellite); on the map an unnamed service way 19957397",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
