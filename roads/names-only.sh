@@ -16,9 +16,8 @@ for state in $STATES; do
   start=$SECONDS
   pbf="$WORK/pbf/$state.osm.pbf"
   echo "== $state"
-  [ -n "${KEEP_PBF:-}" ] && [ -s "$pbf" ] || curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 \
-    --speed-limit 100000 --speed-time 60 -A "RouteAll roads build" -o "$pbf" \
-    "https://download.geofabrik.de/north-america/us/$state/$state-latest.osm.pbf"
+  # As build.sh: Geofabrik, or OpenStreetMap France's mirror when Geofabrik refuses this runner.
+  { [ -n "${KEEP_PBF:-}" ] && [ -s "$pbf" ]; } || ./extract.sh "$state" "$pbf"
   node ingest.mjs fetch "$WORK" "$state"
   # As build.sh: the classes names.py reads, state DOT numbers, county numbers kept as other names, and road relations.
   osmium tags-filter "$pbf" w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,unclassified \
