@@ -410,6 +410,26 @@
    "note": "Route 1000: the access road to Pauls Fan Company over Home Creek off SR 650 (Google); on the map an unnamed service way (bridge ways 1487213506, 1487213509)",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:30216": {
+   "on": "Technology Creek Drive",
+   "note": "NBI 'White Oak Creek Dr' is Technology Creek Drive at this point (Google + map)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:31517": {
+   "on": "East Side Road",
+   "note": "NBI 'Eastside Road' = East Side Road (Google + map)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:24270": {
+   "note": "private entrance off US 11 Lee Highway across Purgatory Creek (Google satellite); no way on the map",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:24290": {
+   "note": "entrance to the VDOT lot off US 11 Lee Highway (Google); on the map an unnamed private service way 19841542",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
