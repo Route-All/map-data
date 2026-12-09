@@ -188,6 +188,11 @@ def placeholder(*texts):
     t = [str(x).strip() for x in texts if x and str(x).strip()]
     return not t or all(PLACEHOLDER.match(x) for x in t)
 
+def county_only(way):
+    """A map road known only by its county number: CR 1 named "County Road 1", or no name at all."""
+    return bool(re.match(r'^(CR|C\.?R\.?)\s*\w+$', str(way['ref'] or '').split(';')[0].strip(), re.I)) and \
+        (not way['name'] or bool(re.fullmatch(r'(County|Co\.?)\s+(Road|Route|Rd|Rte|Highway|Hwy)\s+\w+', way['name'], re.I)))
+
 def label(way):
     """How a mapped road is written into a row: "I 278 / Brooklyn-Queens Expressway"."""
     refs = [r.strip() for r in str(way['ref'] or '').split(';') if r.strip()]
@@ -412,6 +417,14 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None, fixed
                     lb = label(ways[at[0][0]]); r[CARRIED] = f'{r[CARRIED]} / {lb}' if r[CARRIED] else lb
                     stats['map: NBI gives no road name, the one road on the point'] += 1
                     review.setdefault('mapped', []).append({'state': st, 'structure': r[ID], 'how': 'one road', 'at': [r[LAT], r[LNG]], 'carried': r[CARRIED]})
+                elif one and county_only(ways[at[0][0]]) and not RAMP.search(f'{r[CARRIED]} {r[ON]}') \
+                        and not (numbers(f'{r[CARRIED] or ""} {r[ON] or ""}') - (numbers(ways[at[0][0]]['ref']) | numbers(ways[at[0][0]]['name']))) \
+                        and not (r[UNDER] and similar(ways[at[0][0]], r[UNDER])):
+                    # the NBI gives the road's local name (Clarksville Road) and the map only its county number (CR 1): with no other
+                    # named road within 60 m of the point and the NBI carrying no other number, the county road on the point is it
+                    lb = label(ways[at[0][0]]); r[CARRIED] = f'{r[CARRIED]} / {lb}' if r[CARRIED] else lb
+                    stats['map: NBI local name, the one county road on the point (map has only its number)'] += 1
+                    review.setdefault('mapped', []).append({'state': st, 'structure': r[ID], 'how': 'county road', 'at': [r[LAT], r[LNG]], 'carried': r[CARRIED]})
                 elif tp and tp[0] == 'map' and not RAMP.search(f'{r[CARRIED]} {r[ON]}'):  # a ramp is never its highway's main line
                     # the Census road file has the bridge's road here, and the map's road lies on it: the map's name is added; the point
                     # moves onto the map's bridge on that road within 300 m, or onto the road when the NBI point is off it by over 150 m
