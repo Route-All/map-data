@@ -760,6 +760,91 @@
    "note": "industrial access road into Leclerc Foods off Old Abingdon Highway over Beaver Creek, Bristol (Google); on the map an unnamed service bridge way 910385078",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2231481": {
+   "on": "Belt Parkway",
+   "note": "NBI '907C / BHSP WB' = Belt (Shore) Parkway westbound over Paerdegat Basin (map bridge way 157892091, 17 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1058811": {
+   "on": "RM / Great South Bay Bridge",
+   "note": "NBI 'Southbound' = Robert Moses Causeway southbound, Great South Bay Bridge (map bridge way 30041521 at the point)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1059849": {
+   "note": "Robert Moses Causeway over the Southern State Parkway: on the map the bridge at the point is an unnamed motorway_link, way 32150940",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1057849": {
+   "note": "Robert Moses Causeway over the Southern State Parkway: on the map the bridge at the point is an unnamed motorway_link, way 32150940",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2248340": {
+   "note": "Forest Park Drive over Myrtle Avenue: on the map a pedestrian way (215245775), closed to cars",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1055070": {
+   "note": "Amphitheatre Bridge = Meadow Lake Bridge, Flushing Meadows: on the map a pedestrian way (46731381)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:552123B": {
+   "note": "MTA ramp 907J to 900J northbound by Beach Channel Drive: on the map an unnamed primary_link bridge, way 46945482",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5525190": {
+   "note": "parking lot road, Howland Hook Marine Terminal: on the map an unnamed service bridge, way 788691687",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5525200": {
+   "note": "Howland Hook Marine Terminal central crossway: on the map an unnamed service bridge, way 788691693",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5524270": {
+   "note": "JFK Terminal 1 access road: on the map an unnamed motorway_link bridge, way 46930229",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:552477A": {
+   "note": "JFK arrivals road: the map has only construction ways at the point (JFK terminal rebuild)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:552427A": {
+   "note": "JFK Terminal 1 access road ramp R4A: on the map an unnamed motorway_link bridge, way 46930792",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5524940": {
+   "note": "JFK Terminal 5 access road: on the map an unnamed motorway_link bridge, way 1133972458",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5524730": {
+   "note": "JFK access road: on the map an unnamed service bridge, way 46932755, beside the Van Wyck",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5524860": {
+   "note": "JFK Terminal 8/9 road: on the map an unnamed motorway_link bridge, way 46930775",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5524340": {
+   "note": "JFK Terminal 8 access road: on the map an unnamed motorway_link bridge, way 46933084",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2244050": {
+   "note": "Prospect Park Center Drive over Nethermead: on the map a pedestrian way (43222456); the park drives are closed to cars",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
