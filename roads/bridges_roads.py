@@ -166,7 +166,7 @@ def similar(way, *texts):
     # the whole name with the spaces taken out (EASTSIDE ROAD / EAST SIDE ROAD: the direction word is part of the name)
     joined = lambda x: re.sub(r'\s', '', plain(x))
     own = [way['name']] + [x for x in re.split(r';', way.get('ref') or '')]  # a road known by its number alone: MCB 8 / MCB-8
-    if any(o and joined(o) and joined(o) == joined(x) for o in own for x in re.split(r'\s*/\s*|;', t)): return True
+    if any(o and joined(o) and joined(o) == joined(x) for o in own for tx in texts if tx for x in re.split(r'\s*/\s*|;', str(tx))): return True
     core = re.sub(r'\s', '', SUFFIX.sub(' ', plain(way['name'])))
     if not core: return False
     parts = [re.sub(r'\s', '', SUFFIX.sub(' ', plain(x))) for x in re.split(r'\s*/\s*|;', t)]
