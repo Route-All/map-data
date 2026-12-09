@@ -1,0 +1,296 @@
+"""Bridge rows checked against the map's own roads (OSM, the source of the road tiles and the route's road names), 2026-12-09.
+
+The app puts a bridge on a route only when the road at that point of the route is the bridge's road (app shared/bridgeChecks.ts roadIs:
+a shared route number, or the route road's name words inside the bridge's text). The route's roads are OSM's, so each NBI row is
+checked here with the same rule against OSM, at the structure itself:
+
+1. the structure: the OSM highway bridge way within 300 m whose ref or name the NBI 'carried' text names (else the only one within 60 m);
+2. the road under it: the OSM ways that cross that bridge way at a lower layer. When none of them meets the NBI 'under' text, their
+   ref and name are added to it (the mapping), so the route on that road finds the bridge; NY's 2026 file names a road by its LRS code
+   ("2 | 278I278IX2M14015 | Eastbound"), which no route road can meet.
+3. railroad overpasses: OSM rail bridges over a road. The NBI lists highway bridges only, so every railroad bridge over a road is
+   missing from it. Each is added as a row over that road, with the road's OSM maxheight where tagged (else none: a gray "no
+   clearance on record" check in the app, which is what the driver needs to know).
+4. short bridges: OSM highway bridges with no NBI structure near (the NBI lists spans over 20 ft only) that carry a posted limit
+   (maxweight, maxwidth, maxheight) are added. One with no posted limit is counted only: it has nothing to check a load against.
+"""
+import json, math, re, collections
+from bridges_validate import LAT, LNG, ID, ON, CARRIED, UNDER, UNDER_REF, OVER, UNDER_FT, WIDTH, OPR_T, POSTING, STATUS, MIN_FT, METHOD
+from bridges_validate import ROADS, m, feet_of, key
+
+US_CODES = set('AK AL AR AZ CA CO CT DC DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT NC ND NE NH NJ NM NV NY OH OK OR PA '
+               'RI SC SD TN TX UT VA VT WA WI WV WY'.split())
+
+# ---- the app's road rule (shared/bridgeChecks.ts routeKeys / nameCore / nameIn / roadIs, app#fix/bridge-road-match), kept in step with it ------------------------------------
+
+ROUTE_NO = re.compile(r'\b(INTERSTATE|IH|I|U\.?\s?S\.?|SR|SH|CR|STATE (?:ROUTE|HIGHWAY|HWY|RTE)|COUNTY (?:ROAD|RD|ROUTE)|ROUTE|RTE|RT|HWY|'
+                      r'HIGHWAY|[A-Z]{2}|M|K)[\s-]*(\d+)([A-Z]?)\b')
+SUFFIX = re.compile(r'\b(ROAD|RD|STREET|ST|AVENUE|AVE|DRIVE|DR|LANE|LN|BOULEVARD|BLVD|HIGHWAY|HWY|PIKE|PKWY|PARKWAY|WAY|COURT|CT|CIRCLE|'
+                    r'CIR|TRAIL|TRL|PLACE|PL|NORTH|SOUTH|EAST|WEST|N|S|E|W)\b')
+ABBR = dict(ROAD='RD', STREET='ST', AVENUE='AVE', DRIVE='DR', LANE='LN', BOULEVARD='BLVD', HIGHWAY='HWY', PARKWAY='PKWY', COURT='CT',
+            CIRCLE='CIR', TRAIL='TRL', PLACE='PL', NORTH='N', SOUTH='S', EAST='E', WEST='W')
+ROAD_WORD = '(?:RD|ST|AVE|DR|LN|BLVD|HWY|PKWY|CT|CIR|TRL|PL|WAY|PIKE)'
+
+def route_keys(text):
+    out = set()
+    for mm in ROUTE_NO.finditer(re.sub(r'[.,;/&()]', ' ', str(text or '').upper())):
+        p, n, l = re.sub(r'\s+', ' ', mm.group(1)), str(int(mm.group(2))), mm.group(3)
+        c = ('I' if p in ('I', 'IH', 'INTERSTATE') else 'US' if re.fullmatch(r'U ?S', p) else
+             'S' if re.match(r'(SR|SH|CR|STATE|COUNTY)', p) or p in ('M', 'K') or (len(p) == 2 and p in US_CODES) else
+             '*' if p in ('ROUTE', 'RTE', 'RT', 'HWY', 'HIGHWAY') else None)
+        if not c: continue
+        if l: out.add(f'{c}{n}{l}')
+        if not l or l in 'NSEW': out.add(f'{c}{n}')
+    return out
+
+def keys_meet(a, b):
+    for k in a:
+        n = re.sub(r'^\D+', '', k)
+        for j in b:
+            if j == k or ((k[0] == '*' or j[0] == '*') and re.sub(r'^\D+', '', j) == n): return True
+    return False
+
+def plain_name(s):
+    s = re.sub(r"['’.]", '', str(s or '').upper()); s = re.sub(r'[^A-Z0-9 ]+', ' ', s)
+    s = re.sub(r'\b(\d+)(?:ST|ND|RD|TH)\b', r'\1', s); s = re.sub(r'\b[A-Z]+\b', lambda m: ABBR.get(m.group(0), m.group(0)), s)
+    return f" {re.sub(r'\s+', ' ', s).strip()} "
+
+def name_core(name):
+    full = plain_name(name).strip()
+    core = re.sub(r'\s+', ' ', re.sub(r'\b(RD|ST|AVE|DR|LN|BLVD|HWY|PKWY|CT|CIR|TRL|PL)\b', ' ', SUFFIX.sub(' ', full))).strip()
+    if not core: return full if ' ' in full else None
+    if core.isdigit(): return core if full != core else None
+    return core if len(core) >= 3 else None
+
+def name_in(core, text):
+    if not core or not text: return False
+    t = plain_name(text)
+    return bool(re.search(f' (?:[NSEW] )?{core} {ROAD_WORD} ', t)) if core.isdigit() else f' {core} ' in t
+
+def road_is(way, *texts):
+    """The app's roadIs with an OSM way as the route's road: its ref / name against the bridge's texts."""
+    keys = route_keys(way['ref']) | route_keys(way['name'])
+    tk = set().union(*(route_keys(t) for t in texts))
+    core = name_core(way['name'])
+    return keys_meet(keys, tk) or any(name_in(core, t) for t in texts if t)
+
+WORD_SKIP = {'ROAD', 'STREET', 'AVENUE', 'DRIVE', 'LANE', 'BOULEVARD', 'HIGHWAY', 'ROUTE', 'STATE', 'COUNTY', 'NORTH', 'SOUTH', 'EAST',
+             'WEST', 'PARKWAY', 'FREEWAY', 'EXPRESSWAY', 'RAMP', 'INTERSTATE', 'CONNECTOR', 'PLACE', 'COURT', 'CIRCLE', 'TRAIL', 'PIKE',
+             'BYPASS', 'BUSINESS', 'SPUR', 'LOOP', 'OVER', 'UNDER', 'BRIDGE', 'CREEK', 'RIVER', 'BRANCH', 'RAILROAD', 'RAILWAY', 'ACCESS',
+             'EXIT', 'ENTRANCE', 'FRONTAGE', 'SERVICE', 'NORTHBOUND', 'SOUTHBOUND', 'EASTBOUND', 'WESTBOUND', 'TOLL', 'TURNPIKE'}
+
+# States' own route spellings the app's rule does not read (all-states scan, 2026-12-09): VA "IS 95", AR "IR 440", WI "STH 213" / "USH 51",
+# OH "USR 52" / "CH 56", IL "ILL 37", WY "WYO 230", MN "CSAH 58", TX "FM 370". Used only as evidence that two spellings are one road;
+# federal-aid numbers (FAS, FAP, FAU, NFA) are not route numbers and are left out.
+NUMBERED = re.compile(r'\b(INTERSTATE|IS|IR|IH|I|USH|USR|U\.?S\.?|STH|SR|SH|ILL|WYO|WIS|CSAH|CH|CR|FM|RM|RS|SH|STATE ROUTE|COUNTY ROAD|ROUTE|'
+                      r'RTE|RT|HWY|HIGHWAY|[A-Z]{2}|M|K)[\s-]*(\d+)\b')
+
+def numbers(text):
+    return {str(int(n)) for _, n in NUMBERED.findall(re.sub(r"[.,;/&()']", ' ', str(text or '').upper()))}
+
+def plain(text):
+    """Words without apostrophes or periods: DICKEY'S CREEK RD. -> DICKEYS CREEK RD."""
+    return re.sub(r'\s+', ' ', re.sub(r'[^A-Z0-9 ]+', ' ', re.sub(r"['.]", '', str(text or '').upper()))).strip()
+
+def similar(way, *texts):
+    """The same road spelled another way: the app's rule; or the same route number in another class or spelling (SR 1 / US 1,
+    IS 664 / I 664, Route 690 / CR 690); or a distinctive name word in common (Dickey's Creek Rd / Dickeys Creek Road); or the
+    same letters run together (South Run Road / Southrun Road)."""
+    if road_is(way, *texts): return True
+    t = ' '.join(str(x) for x in texts if x)
+    if numbers(way['ref']) | numbers(way['name']) and (numbers(way['ref']) | numbers(way['name'])) & numbers(t): return True
+    words = lambda x: set(re.findall(r'[A-Z]{4,}', plain(x))) - WORD_SKIP
+    if words(way['name']) & words(t): return True
+    core = re.sub(r'\s', '', SUFFIX.sub(' ', plain(way['name'])))
+    if not core: return False
+    parts = [re.sub(r'\s', '', SUFFIX.sub(' ', plain(x))) for x in re.split(r'\s*/\s*|;', t)]
+    return any(core == q for q in parts) or (len(core) >= 6 and any(core in q for q in parts))
+
+def label(way):
+    """How a mapped road is written into a row: "I 278 / Brooklyn-Queens Expressway"."""
+    refs = [r.strip() for r in str(way['ref'] or '').split(';') if r.strip()]
+    return ' / '.join(dict.fromkeys(refs + ([way['name']] if way['name'] else []))) or None
+
+# ---- OSM ways ----------------------------------------------------------------------------------------------------------------------------
+
+def tons(v):
+    """OSM maxweight -> metric tonnes (the rows' unit): "10 st" short tons, "40000 lbs", "20 t" / "20" tonnes."""
+    s = str(v or '').strip().lower()
+    a = re.fullmatch(r'(\d+(?:\.\d+)?)\s*(st|t|tons?|lbs?|kips?)?', s)
+    if not a: return None
+    x, u = float(a.group(1)), a.group(2) or 't'
+    t = x * 0.90718 if u in ('st', 'ton', 'tons') else x / 2204.62 if u.startswith('lb') else x * 0.45359 if u.startswith('kip') else x
+    return round(t, 1) if 0 < t < 200 else None
+
+def layer(t, bridge):
+    try: return int(str(t.get('layer')).split(';')[0])
+    except (TypeError, ValueError): return 1 if bridge else 0
+
+CELL = 0.002
+
+def cells_of(a, b):
+    """The grid cells a segment's box covers ((lng, lat) points)."""
+    y0, y1 = sorted((math.floor(a[1] / CELL), math.floor(b[1] / CELL))); x0, x1 = sorted((math.floor(a[0] / CELL), math.floor(b[0] / CELL)))
+    if (y1 - y0 + 1) * (x1 - x0 + 1) > 400: return []  # a way across the state in one segment (a ferry line): never a bridge's road
+    return [(y, x) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)]
+
+def load_ways(path, rows):
+    """GeoJSON-seq of the state's roads and railways -> the ways that matter: every bridge (road or rail), and every road with a point
+    within ~400 m of an NBI row or a bridge. Two passes over the file, so a state's millions of residential ways are never all held."""
+    def parse(line):
+        f = json.loads(line.lstrip('\x1e')); t = f.get('properties', {}); g = f.get('geometry') or {}
+        if g.get('type') != 'LineString': return None
+        hw, rail = t.get('highway'), t.get('railway') == 'rail'
+        if hw not in ROADS and not rail: return None
+        br = str(t.get('bridge') or 'no') not in ('no', 'abandoned') and not t.get('tunnel') in ('yes', 'building_passage')
+        return {'c': g['coordinates'], 'ref': t.get('ref'), 'name': t.get('name'), 'hw': hw, 'rail': rail, 'bridge': br,
+                'layer': layer(t, br), 'maxheight': t.get('maxheight'), 'maxweight': t.get('maxweight'), 'maxwidth': t.get('maxwidth'),
+                'operator': t.get('operator')}
+    keep, interest = [], set()
+    for r in rows: interest |= {(math.floor(r[LAT] / CELL) + dy, math.floor(r[LNG] / CELL) + dx) for dy in (-2, -1, 0, 1, 2) for dx in (-2, -1, 0, 1, 2)}
+    with open(path) as h:
+        for line in h:
+            if '"bridge"' not in line: continue
+            w = parse(line)
+            if w and w['bridge']:
+                keep.append(w)
+                for p in w['c']: interest |= {(math.floor(p[1] / CELL) + dy, math.floor(p[0] / CELL) + dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1)}
+    with open(path) as h:
+        for line in h:
+            if '"bridge"' in line and '"bridge":"no"' not in line: continue  # taken in the first pass
+            w = parse(line)
+            if w and not w['bridge'] and any((math.floor(p[1] / CELL), math.floor(p[0] / CELL)) in interest for p in w['c']): keep.append(w)
+    return keep
+
+class Index:
+    def __init__(self, ways):
+        self.ways, self.g = ways, collections.defaultdict(set)
+        for wi, w in enumerate(ways):
+            c = w['c']
+            for i in range(len(c) - 1):
+                for k in cells_of(c[i], c[i + 1]): self.g[k].add((wi, i))
+    def near(self, lat, lng, radius):
+        """{way index: metres} for ways with a segment within radius of the point."""
+        n = int(radius / 150) + 1; cy, cx = math.floor(lat / CELL), math.floor(lng / CELL); out = {}
+        for dy in range(-n, n + 1):
+            for dx in range(-n, n + 1):
+                for wi, i in self.g.get((cy + dy, cx + dx), ()):
+                    c = self.ways[wi]['c']; d = seg_m((lat, lng), c[i], c[i + 1])
+                    if d <= radius and d < out.get(wi, 1e9): out[wi] = d
+        return out
+    def crossing(self, wi):
+        """(other way index, (lat, lng)) for every way whose segments properly cross way wi's."""
+        c, out = self.ways[wi]['c'], {}
+        for i in range(len(c) - 1):
+            for k in cells_of(c[i], c[i + 1]):
+                for wj, j in self.g.get(k, ()):
+                    if wj == wi or wj in out: continue
+                    d = self.ways[wj]['c']; p = cross(c[i], c[i + 1], d[j], d[j + 1])
+                    if p: out[wj] = p
+        return out
+
+def seg_m(p, a, b):
+    """Metres from p (lat, lng) to segment a-b ((lng, lat))."""
+    k = math.cos(math.radians(p[0])) * 111320; ax, ay, bx, by = (a[0] - p[1]) * k, (a[1] - p[0]) * 110574, (b[0] - p[1]) * k, (b[1] - p[0]) * 110574
+    dx, dy = bx - ax, by - ay; L = dx * dx + dy * dy
+    t = 0 if L == 0 else max(0, min(1, -(ax * dx + ay * dy) / L))
+    return math.hypot(ax + t * dx, ay + t * dy)
+
+def cross(a, b, c, d):
+    """The point (lat, lng) where segments a-b and c-d cross strictly inside both (a shared end is a junction, not a crossing)."""
+    r, s = (b[0] - a[0], b[1] - a[1]), (d[0] - c[0], d[1] - c[1]); den = r[0] * s[1] - r[1] * s[0]
+    if den == 0: return None
+    t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den; u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den
+    if 1e-6 < t < 1 - 1e-6 and 1e-6 < u < 1 - 1e-6: return (a[1] + t * r[1], a[0] + t * r[0])
+    return None
+
+# ---- the checks --------------------------------------------------------------------------------------------------------------------------
+
+def check_roads(st, rows, ways_path, stats, review, base=None):
+    """Correlates the state's NBI rows with OSM's roads (in place: mapped road names added to 'carried' / 'under'), then returns the rows
+    to add: railroad overpasses and short bridges with a posted limit. base: {structure: the 2025 build's under text}, kept as evidence:
+    a road under the structure that 2025 named (NY's 2025 "RTE I278") and 2026 does not is mapped when OSM has it crossing there."""
+    base = base or {}
+    nbi = [r for r in rows if r[METHOD] not in ('OSM', 'NTI')]
+    ways = load_ways(ways_path, nbi); ix = Index(ways)
+    used, named_s = set(), set()  # bridge ways an NBI row took; those it took by name
+    for r in nbi:
+        near = ix.near(r[LAT], r[LNG], 300)
+        cands = {wi: d for wi, d in near.items() if ways[wi]['bridge'] and ways[wi]['hw']}
+        under_of = lambda wi: [ways[wj] for wj in ix.crossing(wi) if ways[wj]['hw'] and ways[wj]['layer'] < ways[wi]['layer']]
+        named = [wi for wi in cands if road_is(ways[wi], r[CARRIED], r[ON])]
+        alike = [wi for wi in cands if cands[wi] <= 150 and similar(ways[wi], r[CARRIED], r[ON])]
+        # by what it crosses: the one OSM bridge within 150 m whose road below the NBI names
+        crosses = [wi for wi in cands if cands[wi] <= 150 and r[UNDER] and any(similar(w, r[UNDER]) for w in under_of(wi))]
+        s = None
+        if named: s = min(named, key=cands.get); stats['map: on-road named the same'] += 1; named_s.add(s)
+        elif alike or len(set(crosses)) == 1:
+            s = min(alike, key=cands.get) if alike else crosses[0]
+            lb = label(ways[s])
+            if lb: r[CARRIED] = f'{r[CARRIED]} / {lb}' if r[CARRIED] else lb
+            stats['map: on-road spelled differently, mapped' if alike else 'map: on-road found by the road it crosses, mapped'] += 1
+        else:
+            plain = [wi for wi, d in near.items() if d <= 150 and ways[wi]['hw'] and road_is(ways[wi], r[CARRIED], r[ON])]
+            if plain: stats['map: on-road named the same (no OSM bridge tag)'] += 1
+            elif any(d <= 150 and ways[wi]['hw'] and similar(ways[wi], r[CARRIED], r[ON]) for wi, d in near.items()):
+                stats['map: on-road spelled differently (no OSM bridge tag)'] += 1
+            else:
+                stats['map: on-road not found on the map (review)'] += 1
+                if len(review['on']) < 20000: review['on'].append({'state': st, 'structure': r[ID], 'at': [r[LAT], r[LNG]], 'nbi': [r[ON], r[CARRIED]],
+                    'map_near': sorted({label(ways[wi]) or '?' for wi, d in near.items() if d <= 150 and ways[wi]['hw']})[:4]})
+        if s is not None: used.add(s)
+        was = base.get(key(r[ID]))
+        if r[UNDER_REF] != 'H' and not route_keys(r[UNDER]) and not route_keys(was): continue  # water, rail or nothing below: no road to meet
+        if s is None: stats['map: road under not checked (no structure)'] += 1; continue
+        below = under_of(s)
+        if not below: stats['map: no OSM road crosses under'] += 1; continue
+        if any(road_is(w, r[UNDER]) for w in below): stats['map: road under named the same'] += 1; continue
+        same = [w for w in below if similar(w, r[UNDER]) or (was and similar(w, was))]
+        if not same and not re.search(r'[A-Za-z]', str(r[UNDER] or '')) and s in named_s:  # AZ "00000": no name given, the structure named
+            same = below; stats['map: road under had no name, map road used'] += 1
+        add = [lb for lb in dict.fromkeys(label(w) for w in same) if lb]
+        if not add and re.search(r'\b(RAMPS?|RMPS?|EXIT|ENTRANCE|FRONTAGE|CD)\b', str(r[UNDER]), re.I):
+            stats['map: road under is a ramp or frontage (app matches by route number)'] += 1; continue
+        if not add:
+            stats['map: road under differs from the map (review)'] += 1
+            if len(review['under']) < 20000: review['under'].append({'state': st, 'structure': r[ID], 'at': [r[LAT], r[LNG]], 'nbi_under': r[UNDER],
+                'map_under': sorted({label(w) or '?' for w in below})[:4]})
+            continue
+        r[UNDER] = ' / '.join([r[UNDER]] + add) if r[UNDER] else ' / '.join(add)
+        stats['map: road under spelled differently, mapped'] += 1
+    nbi_grid = collections.defaultdict(list)
+    for r in rows: nbi_grid[(math.floor(r[LAT] / CELL), math.floor(r[LNG] / CELL))].append(r)
+    def rows_near(lat, lng, radius):
+        cy, cx = math.floor(lat / CELL), math.floor(lng / CELL)
+        return [r for dy in (-1, 0, 1) for dx in (-1, 0, 1) for r in nbi_grid.get((cy + dy, cx + dx), ()) if m((lat, lng), (r[LAT], r[LNG])) <= radius]
+    added = []
+    # 3. railroad bridges over roads (both carriageways of a road under one rail bridge: one row per road)
+    for wi, w in enumerate(ways):
+        if not (w['rail'] and w['bridge']): continue
+        seen = set()
+        for wj, p in ix.crossing(wi).items():
+            u = ways[wj]
+            if not u['hw'] or u['bridge'] or u['layer'] >= w['layer']: continue
+            lb = label(u)
+            if not lb or lb in seen: continue
+            seen.add(lb)
+            if any(road_is(u, r[UNDER]) for r in rows_near(p[0], p[1], 150)): stats['rail overpass: already a row (OSM sign or NBI)'] += 1; continue
+            ft = feet_of(u['maxheight'])
+            row = [round(p[0], 6), round(p[1], 6), f'RR {st} {p[0]:.5f},{p[1]:.5f}', None, 'Railroad', lb, 'H', None, ft if ft and ft < 30 else None,
+                   None, None, None, None, None, 'OSM']
+            added.append(row); nbi_grid[(math.floor(p[0] / CELL), math.floor(p[1] / CELL))].append(row)
+            stats['rail overpass: added' + (' with clearance' if row[UNDER_FT] else ' (no clearance on record)')] += 1
+    # 4. short (or unlisted) highway bridges: added when posted
+    for wi, w in enumerate(ways):
+        if not (w['hw'] and w['bridge']) or wi in used: continue
+        c = w['c']; mid = c[len(c) // 2]
+        if rows_near(mid[1], mid[0], 100): continue
+        wt, wd, ht = tons(w['maxweight']), feet_of(w['maxwidth']), feet_of(w['maxheight'])
+        if wt is None and wd is None and ht is None: stats['unlisted bridge: no posted limit (counted only)'] += 1; continue
+        lb = label(w)
+        if not lb: stats['unlisted bridge: posted but unnamed (app cannot match)'] += 1; continue
+        row = [round(mid[1], 6), round(mid[0], 6), f'OSMB {st} {mid[1]:.5f},{mid[0]:.5f}', w['ref'], lb, None, None, ht, None, wd, wt, None,
+               'P' if wt is not None else None, ht, 'OSM']
+        added.append(row); nbi_grid[(math.floor(mid[1] / CELL), math.floor(mid[0] / CELL))].append(row)
+        stats['unlisted bridge: posted limit, added'] += 1
+    return added

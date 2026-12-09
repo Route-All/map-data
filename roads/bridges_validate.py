@@ -11,6 +11,8 @@
      is the legal limit (US 60 Queen Creek Tunnel: NTI 15.7 ft, signed 13'6");
    - a sign 2+ ft below an NBI under-clearance is NOT applied, only reported: one tagged way can pass under several structures (US 101
      under Grand Ave, 20.3 ft, and two ramps, 14.9 / 15.3 ft, one 15'1" way) and tags go stale (Rosecrans under the rebuilt I-5).
+4. the map's own roads (bridges_roads.py): each row's roads against OSM at the structure, names mapped where they differ, railroad
+   overpasses and posted short bridges added.
 Every check is skipped, never fatal, when its input cannot be fetched: the NBI rows publish on their own."""
 import os, re, io, json, math, gzip, zipfile, collections, subprocess
 
@@ -161,18 +163,31 @@ def osm_signs(lines):
 def line_m(c):
     return sum(m((c[i][1], c[i][0]), (c[i + 1][1], c[i + 1][0])) for i in range(len(c) - 1))
 
-def fetch_signs(st, tmp, run=subprocess.run):
-    """Geofabrik's extract for st -> osm_signs; the pbf is deleted after. None when it cannot be had."""
-    pbf, f, js = (os.path.join(tmp, f'{st}{x}') for x in ('.pbf', '-f.pbf', '.geojsonl'))
+ROAD_FILTER = ['w/highway=' + ','.join(sorted(ROADS)), 'w/railway=rail']
+
+def fetch_osm(st, tmp, run=subprocess.run):
+    """Geofabrik's extract for st -> (osm_signs, path of the roads-and-railways GeoJSON-seq for bridges_roads, caller deletes it). The pbf
+    is deleted here. (None, None) when it cannot be had; a part that fails alone is None."""
+    pbf, f, js, rf, rjs = (os.path.join(tmp, f'{st}{x}') for x in ('.pbf', '-f.pbf', '.geojsonl', '-r.pbf', '-roads.geojsonl'))
+    signs = roads = None
     try:
         run(['curl', '-sfL', '--retry', '3', '--max-time', '900', '-A', 'RouteAll map-data build', '-o', pbf, GEOFABRIK.format(name=NAME[st])], check=True)
-        run(['osmium', 'tags-filter', '-O', '-o', f, pbf, 'w/maxheight'], check=True, capture_output=True)
-        run(['osmium', 'export', '-O', '-f', 'geojsonseq', '-o', js, f], check=True, capture_output=True)
-        with open(js) as h: return osm_signs(h)
     except Exception as e:
-        print(f'bridges: {st} OSM extract skipped ({e})'); return None
+        print(f'bridges: {st} OSM extract skipped ({e})'); return None, None
+    try:
+        try:
+            run(['osmium', 'tags-filter', '-O', '-o', f, pbf, 'w/maxheight'], check=True, capture_output=True)
+            run(['osmium', 'export', '-O', '-f', 'geojsonseq', '-o', js, f], check=True, capture_output=True)
+            with open(js) as h: signs = osm_signs(h)
+        except Exception as e: print(f'bridges: {st} OSM signs skipped ({e})')
+        try:
+            run(['osmium', 'tags-filter', '-O', '-o', rf, pbf, *ROAD_FILTER], check=True, capture_output=True)
+            run(['osmium', 'export', '-O', '-f', 'geojsonseq', '-o', rjs, rf], check=True, capture_output=True)
+            roads = rjs
+        except Exception as e: print(f'bridges: {st} OSM roads skipped ({e})')
+        return signs, roads
     finally:
-        for p in (pbf, f, js):
+        for p in (pbf, f, js, rf):
             if os.path.exists(p): os.remove(p)
 
 def same_road(sign_road, under):

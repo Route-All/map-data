@@ -300,7 +300,9 @@ async function publishNames(store, holding, kind = 'names') {
   await purgeEdge(`${kind}/current.json`);
   console.log(`live: ${kind} ${build.buildId}`);
   const ids = [...new Set((await store.list(`${kind}/v1/`)).map((o) => o.key.match(new RegExp(`^${kind}/v1/(\\d{8}T\\d{6}Z)/`))?.[1]).filter(Boolean))].sort();
-  const retire = ids.filter((id, i) => id !== build.buildId && id !== previous && ids[i + 1] && Date.now() - stampOf(ids[i + 1]) > DAY);
+  // KEEP_BUILDS: builds kept for good (the bridges' 2025 NBI build, 20261127T004403Z, read by later builds as evidence: owner 2026-12-09).
+  const kept = new Set((process.env.KEEP_BUILDS ?? '').split(/[\s,]+/).filter(Boolean));
+  const retire = ids.filter((id, i) => id !== build.buildId && id !== previous && !kept.has(id) && ids[i + 1] && Date.now() - stampOf(ids[i + 1]) > DAY);
   for (const id of retire) {
     const keys = (await store.list(prefix(id))).map((o) => o.key);
     await holding();

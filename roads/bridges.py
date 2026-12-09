@@ -106,6 +106,22 @@ def route(prefix, level, number, suffix):
 def text(s):
     return ' '.join(s.split()) or None
 
+def feature_name(s):
+    """A feature's BF03 as a road name. NY's 2026 file writes '<n> | <LRS code> | <name>' ('2 | 278I278IX2M14015 | Eastbound',
+    '1 | US1 - E BOSTON POST RD | EAST BOSTON POST RD'): the index goes, an Interstate code becomes 'I 278', other codes go, and
+    'US1 - NAME' is 'US 1 / NAME'."""
+    s = ' '.join(str(s or '').split())
+    if '|' not in s: return s
+    out = []
+    for p in (x.strip() for x in s.split('|')):
+        if not p or p.isdigit(): continue
+        i = re.match(r'^(\d+)IX?(?:\s?\d[\dA-Z]*)?$', p)
+        if i: out.append(f'I {int(i.group(1))}'); continue
+        if re.fullmatch(r'[\dA-Z ]*\d{5,}[\dA-Z]*', p) or re.fullmatch(r'\d+[A-Z]+\d[\dA-Z]{3,}', p): continue  # an LRS code, no road name
+        p = re.sub(r'^(US|NY|I)(\d+[A-Z]?)\b\s*-?\s*', lambda m: f'{m.group(1)} {m.group(2)} / ', p).rstrip(' /')
+        out += p.split(' / ')
+    return ' / '.join(dict.fromkeys(x.strip() for x in out if x.strip()))
+
 def number(s, kind):
     try: return kind(s)
     except ValueError: return None
@@ -159,8 +175,14 @@ def ft(v, unrestricted=99.9):
 
 def snbi_route(r):
     """'I 35 W', 'US 98 Bus', 'SR 9A N' from one B.RT record; None for a route type with no number (city, federal or state lands, other)."""
-    kind, num = ROUTE_TYPE.get(str(r.get('BRT04') or '').strip()), str(r.get('BRT02') or '').strip().upper().lstrip('0')
-    if not kind or not num: return None
+    kind, num = ROUTE_TYPE.get(str(r.get('BRT04') or '').strip()), str(r.get('BRT02') or '').strip().upper()
+    # NY's 2026 file puts names and its own prefix in the number ('| 92ND ST', 'NY85A |', '| BULLS HEAD RD'): a prefix it writes names
+    # the route's class ('NY85A' coded as an Interstate is NY 85A); anything that is not a number is no route number.
+    num = re.sub(r'[|\s]', '', num)
+    pre = re.match(r'^(I|US|[A-Z]{2})(?=\d)', num)
+    if pre: num, kind = num[pre.end():], ('I' if pre.group(1) == 'I' else 'US' if pre.group(1) == 'US' else pre.group(1))
+    num = num.lstrip('0')
+    if not kind or not re.fullmatch(r'\d+[A-Z]?', num): return None
     m = re.fullmatch(r'(\d+)([NESW])', num)  # I-35W: the split route's letter, as item 5E had it
     num, letter = (m.group(1), m.group(2)) if m else (num, HEADING.get(str(r.get('BRT03') or '').strip().upper()))
     return ' '.join(x for x in (kind, num, letter, SERVICE.get(str(r.get('BRT05') or '').strip())) if x)
@@ -195,7 +217,7 @@ def snbi_row(b, st, cells):
     # The route on the bridge: the highest class of all routes the carried highway features list (I-35 before US-77).
     routes = sorted((r for f in on_f for r in f.get('Routes') or []), key=lambda r: str(r.get('BRT04') or 'Z'))
     on = next((x for x in map(snbi_route, routes) if x), None)
-    name = lambda fs: text(' / '.join(dict.fromkeys(str(f.get('BF03') or '').strip() for f in fs if str(f.get('BF03') or '').strip()))) if fs else None
+    name = lambda fs: text(' / '.join(dict.fromkeys(feature_name(f.get('BF03')) for f in fs if feature_name(f.get('BF03'))))) if fs else None
     under_ft = [v for v in [ft(f.get('BH13')) if f.get('BH13') not in (None, '') else ft(f.get('BH12')) for f in under_h]
                 + [ft(f.get('BRR02')) for f in under_r] if v is not None]  # BH13 blank and BH12 filled: TX 7,241, PA 4,284
     over = [v for v in (ft(f.get('BH13')) for f in on_f) if v is not None]
@@ -372,6 +394,15 @@ def nti_states(year, data=None):
         if row: out.setdefault(st, []).append(row)
     return out
 
+def build_rows(st, build):
+    """The rows of one published bridges build (by id) for st, [] when it cannot be read. LIVE_BASE_DIR=<folder> reads a saved copy."""
+    d = os.environ.get('LIVE_BASE_DIR')
+    try:
+        if d: return json.load(gzip.open(os.path.join(d, f'{st}.json.gz')))['bridges'] if os.path.exists(os.path.join(d, f'{st}.json.gz')) else []
+        return json.loads(gzip.decompress(get(f"https://tiles.routeall.app/bridges/v1/{build}/{st}.json.gz")))['bridges']
+    except Exception as e:
+        print(f'bridges: base {build} {st} not read ({e})'); return []
+
 def live_rows(st):
     """The live build's rows for st ([] when there is none). LIVE_DIR=<folder of <ST>.json.gz> reads a saved copy instead."""
     d = os.environ.get('LIVE_DIR')
@@ -385,8 +416,10 @@ def live_rows(st):
 def validate(states, records, work, year):
     """bridges_validate's checks on an SNBI build, and the year's tunnels added, in place. Each input is optional: a check whose source
     cannot be read is skipped and said so. Writes <work>/bridges-review.json (totals, per state, signs to look at). Local runs:
-    CENSUS_FILE, NTI_FILE, LIVE_DIR, OSM_DIR=<folder of <ST>.geojsonl>, BRIDGES_OSM=off."""
-    import collections, tempfile, bridges_validate as V
+    CENSUS_FILE, NTI_FILE, LIVE_DIR, OSM_DIR=<folder of <ST>.geojsonl, roads/<ST>.geojsonl>, BRIDGES_OSM=off, BRIDGES_BASE=<build id
+    kept as evidence of the road under a bridge: the 2025 build>, LIVE_BASE_DIR."""
+    import collections, tempfile, bridges_validate as V, bridges_roads as B
+    mapping, od_set = {'on': [], 'under': []}, bool(os.environ.get('OSM_DIR'))
     try: cty = V.counties(open(os.environ['CENSUS_FILE'], 'rb').read() if os.environ.get('CENSUS_FILE') else get(V.COUNTIES))
     except Exception as e: cty = None; print(f'bridges: county check skipped ({e})')
     tunnels = None
@@ -403,19 +436,32 @@ def validate(states, records, work, year):
         tun = tunnels.get(st, []) if tunnels else [r for r in live if r[14] == 'NTI']
         try: V.check_state(st, fips[st], rows, records.get(st, []), [r for r in live if r[14] not in ('NTI', 'OSM')], cty, stats, state_rings)
         except Exception as e: print(f'bridges: {st} checks skipped ({e!r})'); stats['checks: failed'] += 1
-        signs = None
-        if os.environ.get('BRIDGES_OSM') != 'off':
+        signs = roads = None; osm = os.environ.get('BRIDGES_OSM') != 'off'
+        if osm:
             od = os.environ.get('OSM_DIR')
-            if od and os.path.exists(os.path.join(od, f'{st}.geojsonl')):
-                with open(os.path.join(od, f'{st}.geojsonl')) as h: signs = V.osm_signs(h)
-            elif not od: signs = V.fetch_signs(st, tmp)
+            if od:
+                if os.path.exists(os.path.join(od, f'{st}.geojsonl')):
+                    with open(os.path.join(od, f'{st}.geojsonl')) as h: signs = V.osm_signs(h)
+                if os.path.exists(os.path.join(od, 'roads', f'{st}.geojsonl')): roads = os.path.join(od, 'roads', f'{st}.geojsonl')
+            else: signs, roads = V.fetch_osm(st, tmp)
         try: added = V.merge_signs(st, rows, tun, signs, stats, review) if signs is not None else None
         except Exception as e: print(f'bridges: {st} OSM merge skipped ({e!r})'); added = None
-        if added is None: added = [r for r in live if r[14] == 'OSM']; stats['osm: not checked, live rows kept'] += 1
+        if added is None: added = [r for r in live if r[14] == 'OSM' and not str(r[2]).startswith(('RR ', 'OSMB '))]; stats['osm: not checked, live rows kept'] += 1
+        more = None
+        if roads:
+            base = {V.key(r[2]): r[5] for r in build_rows(st, os.environ['BRIDGES_BASE'])} if os.environ.get('BRIDGES_BASE') else {}
+            try: more = B.check_roads(st, rows + added, roads, stats, mapping, base)
+            except Exception as e: print(f'bridges: {st} map roads check skipped ({e!r})')
+            finally:
+                if not od_set and os.path.exists(roads): os.remove(roads)
+        if more is None:
+            more = [r for r in live if str(r[2]).startswith(('RR ', 'OSMB '))]
+            if osm: stats['map roads: not checked, live rail and short-bridge rows kept'] += 1
+        added += more
         rows += tun + added; stats['tunnels (NTI)'] += len(tun)
         per[st] = dict(stats); totals.update(stats)
     os.rmdir(tmp)
-    report = {'totals': dict(totals), 'states': per, 'signs_below_nbi': review}
+    report = {'totals': dict(totals), 'states': per, 'signs_below_nbi': review, 'map_review': mapping}
     with open(os.path.join(work, 'bridges-review.json'), 'w') as f: json.dump(report, f, indent=1)
     return report
 
