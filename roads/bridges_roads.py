@@ -360,6 +360,14 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None, fixed
             if f.get('under'): r[UNDER] = f"{r[UNDER]} / {f['under']}" if r[UNDER] else f['under']
             stats['map: checked by hand, a map gap (road missing from the map)' if f.get('gap') else 'map: checked by hand (bridges-mapping.json)'] += 1
             continue
+        def one_county(at, under):
+            """The county road on the point (within 20 m) when every other named road within 60 m is the same county road or the
+            road the NBI lists under the bridge (I 88 below the CR 23 bridge)."""
+            rest = [(wi, d) for wi, d in at if not (under and similar(ways[wi], under))]
+            if not rest or rest[0][1] > 20 or not county_only(ways[rest[0][0]]): return None
+            num = numbers(ways[rest[0][0]]['ref']) | numbers(ways[rest[0][0]]['name'])
+            if all(county_only(ways[wi]) and (numbers(ways[wi]['ref']) | numbers(ways[wi]['name'])) == num for wi, _ in rest): return rest[0][0]
+            return None
         near = ix.near(r[LAT], r[LNG], 300)
         cands = {wi: d for wi, d in near.items() if ways[wi]['bridge'] and ways[wi]['hw']}
         under_of = lambda wi: [ways[wj] for wj in ix.crossing(wi) if ways[wj]['hw'] and ways[wj]['layer'] < ways[wi]['layer']]
@@ -421,12 +429,11 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None, fixed
                     lb = label(ways[at[0][0]]); r[CARRIED] = f'{r[CARRIED]} / {lb}' if r[CARRIED] else lb
                     stats['map: NBI gives no road name, the one road on the point'] += 1
                     review.setdefault('mapped', []).append({'state': st, 'structure': r[ID], 'how': 'one road', 'at': [r[LAT], r[LNG]], 'carried': r[CARRIED]})
-                elif one and county_only(ways[at[0][0]]) and not RAMP.search(f'{r[CARRIED]} {r[ON]}') \
-                        and not (numbers(f'{r[CARRIED] or ""} {r[ON] or ""}') - (numbers(ways[at[0][0]]['ref']) | numbers(ways[at[0][0]]['name']))) \
-                        and not (r[UNDER] and similar(ways[at[0][0]], r[UNDER])):
+                elif (cty := one_county(at, r[UNDER])) is not None and not RAMP.search(f'{r[CARRIED]} {r[ON]}') \
+                        and not (numbers(f'{r[CARRIED] or ""} {r[ON] or ""}') - (numbers(ways[cty]['ref']) | numbers(ways[cty]['name']))):
                     # the NBI gives the road's local name (Clarksville Road) and the map only its county number (CR 1): with no other
                     # named road within 60 m of the point and the NBI carrying no other number, the county road on the point is it
-                    lb = label(ways[at[0][0]]); r[CARRIED] = f'{r[CARRIED]} / {lb}' if r[CARRIED] else lb
+                    lb = label(ways[cty]); r[CARRIED] = f'{r[CARRIED]} / {lb}' if r[CARRIED] else lb
                     stats['map: NBI local name, the one county road on the point (map has only its number)'] += 1
                     review.setdefault('mapped', []).append({'state': st, 'structure': r[ID], 'how': 'county road', 'at': [r[LAT], r[LNG]], 'carried': r[CARRIED]})
                 elif tp and tp[0] == 'map' and not RAMP.search(f'{r[CARRIED]} {r[ON]}'):  # a ramp is never its highway's main line
