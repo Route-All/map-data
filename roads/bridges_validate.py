@@ -163,7 +163,9 @@ def osm_signs(lines):
 def line_m(c):
     return sum(m((c[i][1], c[i][0]), (c[i + 1][1], c[i + 1][0])) for i in range(len(c) - 1))
 
-ROAD_FILTER = ['w/highway=' + ','.join(sorted(ROADS)), 'w/railway=rail']
+# the bridge-road check also reads driveways, forest tracks and other minor ways: an NBI bridge on 'Bear Rock' (FS-701, a track) is on the map
+MINOR = {'service', 'track', 'living_street', 'road', 'busway'}
+ROAD_FILTER = ['w/highway=' + ','.join(sorted(ROADS | MINOR)), 'w/railway=rail']
 
 def fetch_osm(st, tmp, run=subprocess.run):
     """Geofabrik's extract for st -> (osm_signs, path of the roads-and-railways GeoJSON-seq for bridges_roads, caller deletes it). The pbf

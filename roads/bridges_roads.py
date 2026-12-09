@@ -17,7 +17,7 @@ checked here with the same rule against OSM, at the structure itself:
 import bridges_tiger as T
 import json, math, re, collections
 from bridges_validate import LAT, LNG, ID, ON, CARRIED, UNDER, UNDER_REF, OVER, UNDER_FT, WIDTH, OPR_T, POSTING, STATUS, MIN_FT, METHOD
-from bridges_validate import ROADS, m, feet_of, key
+from bridges_validate import ROADS, MINOR, m, feet_of, key
 
 US_CODES = set('AK AL AR AZ CA CO CT DC DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT NC ND NE NH NJ NM NV NY OH OK OR PA '
                'RI SC SD TN TX UT VA VT WA WI WV WY'.split())
@@ -212,7 +212,7 @@ def load_ways(path, rows):
         f = json.loads(line.lstrip('\x1e')); t = f.get('properties', {}); g = f.get('geometry') or {}
         if g.get('type') != 'LineString': return None
         hw, rail = t.get('highway'), t.get('railway') == 'rail'
-        if hw not in ROADS and not rail: return None
+        if hw not in ROADS | MINOR and not rail: return None
         br = str(t.get('bridge') or 'no') not in ('no', 'abandoned') and not t.get('tunnel') in ('yes', 'building_passage')
         return {'c': g['coordinates'], 'ref': t.get('ref'), 'name': t.get('name'), 'hw': hw, 'rail': rail, 'bridge': br,
                 'layer': layer(t, br), 'maxheight': t.get('maxheight'), 'maxweight': t.get('maxweight'), 'maxwidth': t.get('maxwidth'),
@@ -446,7 +446,7 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None, fixed
         seen = set()
         for wj, p in ix.crossing(wi).items():
             u = ways[wj]
-            if not u['hw'] or u['bridge'] or u['layer'] >= w['layer']: continue
+            if u['hw'] not in ROADS or u['bridge'] or u['layer'] >= w['layer']: continue  # rail over a public road, not a driveway or track
             lb = label(u)
             if not lb or lb in seen: continue
             seen.add(lb)
@@ -458,7 +458,7 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None, fixed
             stats['rail overpass: added' + (' with clearance' if row[UNDER_FT] else ' (no clearance on record)')] += 1
     # 4. short (or unlisted) highway bridges: added when posted
     for wi, w in enumerate(ways):
-        if not (w['hw'] and w['bridge']) or wi in used: continue
+        if not (w['hw'] in ROADS and w['bridge']) or wi in used: continue
         c = w['c']; mid = c[len(c) // 2]
         # an NBI bridge on the same road within 300 m is this one placed off (NBI points run hundreds of metres out): never a second row
         if rows_near(mid[1], mid[0], 100) or any(road_is(w, r[CARRIED], r[ON]) for r in rows_near(mid[1], mid[0], 300)): continue

@@ -41,8 +41,38 @@
    "note": "Dry Run Road at this point is C C Camp Rd over East Dry Run Fork on Google and OSM",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
   },
-  "VA:5140206P0000000": {
-   "note": "MAP GAP: Google has Rock Castle Rd along Rock Castle Creek here; OSM has no road",
+  "VA:23216": {
+   "note": "MAP GAP: I-564 bridge; the OSM motorway ways here carry no ref or name, so no road name can match (fix in OSM)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:21070": {
+   "note": "MAP GAP: I-564 bridge; the OSM motorway ways here carry no ref or name, so no road name can match (fix in OSM)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:21072": {
+   "note": "MAP GAP: I-564 bridge; the OSM motorway ways here carry no ref or name, so no road name can match (fix in OSM)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:21074": {
+   "note": "MAP GAP: I-564 bridge; the OSM motorway ways here carry no ref or name, so no road name can match (fix in OSM)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:30690": {
+   "note": "MAP GAP: I-564 bridge; the OSM motorway ways here carry no ref or name, so no road name can match (fix in OSM)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:30689": {
+   "note": "MAP GAP: I-564 bridge; the OSM motorway ways here carry no ref or name, so no road name can match (fix in OSM)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:30685": {
+   "note": "NBI POINT WRONG: lands in a field off Joyners Bridge Rd; no US 17 near on Google or OSM",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
