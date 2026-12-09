@@ -149,6 +149,9 @@ def similar(way, *texts):
     if any(similar({'name': a, 'ref': a if re.search(r'\d', a) else None}, *texts) for a in way.get('alts') or ()): return True
     t = ' '.join(str(x) for x in texts if x)
     if numbers(way['ref']) | numbers(way['name']) and (numbers(way['ref']) | numbers(way['name'])) & numbers(t): return True
+    # an old alignment by its number: OLD 82 / Old Route 82
+    old = lambda x: set(re.findall(r'\bOLD\s+(?:(?:STATE\s+)?(?:ROUTE|RTE|RT|HIGHWAY|HWY|SR|US|NY)\s+)?0*(\d{1,4})\b', plain(x)))
+    if old(way['name']) & old(t): return True
     # initials: GWMP / George Washington Memorial Parkway, BW PKWY / Baltimore-Washington Parkway
     ini = ''.join(w[0] for w in plain(way['name']).split() if w not in ('OF', 'THE', 'AND'))
     if len(ini) >= 3 and any(len(w) >= 3 and ini.startswith(w) and len(w) >= len(ini) - 1 for w in plain(t).split()): return True
@@ -190,8 +193,9 @@ def placeholder(*texts):
 
 def county_only(way):
     """A map road known only by its county number: CR 1 named "County Road 1", or no name at all."""
-    return bool(re.match(r'^(CR|C\.?R\.?)\s*\w+$', str(way['ref'] or '').split(';')[0].strip(), re.I)) and \
-        (not way['name'] or bool(re.fullmatch(r'(County|Co\.?)\s+(Road|Route|Rd|Rte|Highway|Hwy)\s+\w+', way['name'], re.I)))
+    by_number = bool(re.fullmatch(r'(County|Co\.?)\s+(Road|Route|Rd|Rte|Highway|Hwy)\s+\d+\w?', str(way['name'] or ''), re.I))
+    if not way['ref']: return by_number  # "County Route 16" with no ref
+    return bool(re.match(r'^(CR|C\.?R\.?)\s*\w+$', str(way['ref']).split(';')[0].strip(), re.I)) and (not way['name'] or by_number)
 
 def label(way):
     """How a mapped road is written into a row: "I 278 / Brooklyn-Queens Expressway"."""
