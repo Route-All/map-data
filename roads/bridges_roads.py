@@ -261,8 +261,8 @@ def check_roads(st, rows, ways_path, stats, review, base=None):
     nbi_grid = collections.defaultdict(list)
     for r in rows: nbi_grid[(math.floor(r[LAT] / CELL), math.floor(r[LNG] / CELL))].append(r)
     def rows_near(lat, lng, radius):
-        cy, cx = math.floor(lat / CELL), math.floor(lng / CELL)
-        return [r for dy in (-1, 0, 1) for dx in (-1, 0, 1) for r in nbi_grid.get((cy + dy, cx + dx), ()) if m((lat, lng), (r[LAT], r[LNG])) <= radius]
+        cy, cx, n = math.floor(lat / CELL), math.floor(lng / CELL), int(radius / 150) + 1
+        return [r for dy in range(-n, n + 1) for dx in range(-n, n + 1) for r in nbi_grid.get((cy + dy, cx + dx), ()) if m((lat, lng), (r[LAT], r[LNG])) <= radius]
     added = []
     # 3. railroad bridges over roads (both carriageways of a road under one rail bridge: one row per road)
     for wi, w in enumerate(ways):
@@ -284,7 +284,8 @@ def check_roads(st, rows, ways_path, stats, review, base=None):
     for wi, w in enumerate(ways):
         if not (w['hw'] and w['bridge']) or wi in used: continue
         c = w['c']; mid = c[len(c) // 2]
-        if rows_near(mid[1], mid[0], 100): continue
+        # an NBI bridge on the same road within 300 m is this one placed off (NBI points run hundreds of metres out): never a second row
+        if rows_near(mid[1], mid[0], 100) or any(road_is(w, r[CARRIED], r[ON]) for r in rows_near(mid[1], mid[0], 300)): continue
         wt, wd, ht = tons(w['maxweight']), feet_of(w['maxwidth']), feet_of(w['maxheight'])
         if wt is None and wd is None and ht is None: stats['unlisted bridge: no posted limit (counted only)'] += 1; continue
         lb = label(w)
