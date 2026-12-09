@@ -107,6 +107,61 @@ src = list(ingest.dot_sources('PA', dot.fetch_all(recipe)))`);
   }
 });
 
+test('KY JC 9003: the I-69 rows of the former Purchase Parkway up to MP 21.285 carry inventory JC 9003; I-69 past Mayfield does not', () => {
+  // KYTC orders 113821-113823 (2024-10-31) made JC 9003 MP 0.000-21.285 I 69; KYTC's layer has no JC rows now (dot-recipes/KY.json part 2).
+  const body = conflate('KY', [-88.72, 36.70], `
+import dot
+recipe = dot.recipe('KY')
+assert len(recipe['parts']) == 2 and 'inventory' not in recipe['parts'][0] and 'NOT (' in recipe['parts'][0]['where']
+osm = [
+  (301, {'highway': 'motorway', 'ref': 'I 69', 'oneway': 'yes'}, line((0, 0), (0, 1000))),        # MP 20, redesignated
+  (302, {'highway': 'motorway', 'ref': 'I 69', 'oneway': 'yes'}, line((0, 1000), (0, 2000))),     # MP 22, I-69 since 2018
+  (303, {'highway': 'motorway', 'ref': 'I 69', 'oneway': 'yes'}, line((0, 600), (0, 1400))),      # across the cut
+]
+def query(url, p):
+    south = 'NOT (' not in p['where']  # part 2: the redesignated stretch
+    path = line((0, -100), (0, 1000)) if south else line((0, 1000), (0, 2100))
+    return {'features': [{'attributes': {'OBJECTID': 1 if south else 2, 'ROUTE_LBL': 'I-69', 'RT_PREFIX': 'I'}, 'geometry': {'paths': [path]}}]}
+dot.query = query
+src = list(ingest.dot_sources('KY', dot.fetch_all(recipe)))`);
+  const inv = Object.fromEntries(body.ways.map((w) => [w.way, w.inventory ?? []]));
+  assert.deepEqual(inv[301], [['JC 9003', 'I 69']]);
+  assert.deepEqual(inv[302] ?? [], []);
+  assert.deepEqual(inv[303] ?? [], []);
+});
+
+test('ingest-refuse.json: TIGER\'s WI 26 is refused on US 151 way 112407000 past the Waupun gore, and only there', () => {
+  const run = (id, [lon0, lat0]) => conflate('WI', [lon0, lat0], `
+osm = [(${id}, {'highway': 'motorway', 'ref': 'US 151', 'oneway': 'yes'}, line((0, 0), (300, 170), (700, 400)))]
+src = [{'src': 'tiger', 'srcId': '55039:1104486135636', 'mtfcc': 'S1200', 'names': [], 'refs': ['WI 26'], 'coords': line((-50, -28), (300, 170), (750, 428))},
+       {'src': 'tiger', 'srcId': '55039:1104474837895', 'mtfcc': 'S1200', 'names': [], 'refs': ['US 151'], 'coords': line((-50, -28), (300, 170), (750, 428))}]`);
+  const refs = (body, id) => body.ways.find((w) => w.way === id)?.refs ?? [];
+  const at = [-88.6947, 43.6534];
+  assert.deepEqual(refs(run(112407000, at), 112407000), []);                     // the way itself: refused
+  assert.deepEqual(refs(run(112407001, at), 112407001), ['WI 26']);              // any other way keeps the rules' answer
+  assert.deepEqual(refs(run(112407000, [-88.60, 43.70]), 112407000), ['WI 26']);  // the id moved off its box: judged by the rules again
+});
+
+test('TX 249 at the Tomball Tollway: both carriageways of the tolled main lanes take TX 249 alike (none), as the frontage roads carry it', () => {
+  // The live 12-01 ingest (built before the 12-01 rules) numbered 3 of 4 tollway ways (TxDOT's one-direction centreline matched only the
+  // southbound ones), so the northbound way 953408865 ended TX 249 in a stub and a 0.62 mi gap at the Grand Parkway (app replay
+  // chk-12081939). OSM's own TX 249 is on the Tomball Parkway frontage roads; another way within 300 m carrying it refuses it on every
+  // main-lane way, so the next ingest numbers none of them, as the map was when that trip passed.
+  const body = conflate('TX', [-95.6068, 30.0403], `
+toll = {'highway': 'motorway', 'ref': 'TBT', 'name': 'Tomball Tollway', 'oneway': 'yes', 'toll': 'yes'}
+front = {'highway': 'secondary', 'ref': 'TX 249', 'name': 'Tomball Parkway', 'oneway': 'yes'}
+osm = [
+  (226941017, toll, line((0, -500), (0, 0))), (953408865, toll, line((0, 0), (0, 500))),            # northbound
+  (909525556, toll, line((30, 500), (30, 0))), (1029311460, toll, line((30, 0), (30, -500))),       # southbound
+  (423433966, front, line((-45, -500), (-45, 500))), (423433965, front, line((75, 500), (75, -500))),
+]
+src = [{'src': 'tiger', 'srcId': '48201:1', 'mtfcc': 'S1100', 'names': [], 'refs': ['TX 249'], 'coords': line((0, -520), (0, 520))},
+       {'src': 'tiger', 'srcId': '48201:2', 'mtfcc': 'S1100', 'names': [], 'refs': ['TX 249'], 'coords': line((30, 520), (30, -520))},
+       {'src': 'dot', 'srcId': '535651', 'names': [], 'refs': ['TX 249'], 'coords': line((16, 520), (16, -520))}]`);
+  const refs = (id) => body.ways.find((w) => w.way === id)?.refs ?? [];
+  assert.deepEqual([226941017, 953408865, 909525556, 1029311460].map(refs), [[], [], [], []]);
+});
+
 test('ingest: Cabot Rd and LA 3247 on OSM way 12640110, line to line; a TIGER-only road is a new way; OSM values are never listed', () => {
   const body = readIngest(ingest());
   // LaDOTD's LA 3247 along all of it; TIGER's Cabot Rd needs two NAD addresses on it, and the NAD has none here (round 2).
