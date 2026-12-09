@@ -1,11 +1,12 @@
 # Road names alone (roads/names-only.sh): rebuild and publish the road-name index for every state without the tiles, for a
 # names.py fix that should not wait for the next roads build. By hand only.
 #
-# Three runners build a third of the states each, at the same time: the time goes into Geofabrik's downloads, not names.py
-# (2026-12-02: one runner managed 22 states in 2.5 h, California's download alone took 37 min). The shards are split by
-# download size, biggest states spread out. Only the publish job is in the roads queue, so the shards build while a roads build
-# runs and the names are published after (not before) that build's own. finish refuses fewer than 51 state files, so a state
-# missing from (or doubled in) the shard lists stops the publish.
+# Eight runners build an eighth of the states each, at the same time: the time goes into Geofabrik's downloads, not names.py
+# (2026-12-02: three runners took 88-123 min, California's download alone 36 min). The shards are Roads' own (roads.yml), balanced
+# by each state's measured time. A refused download retries, then takes the mirror (extract.sh). Only the publish job is in the
+# roads queue, so the shards build while a roads build runs and the names are published after (not before) that build's own.
+# finish refuses fewer than 51 state files, so a state missing from (or doubled in) the shard lists stops the publish.
+# publish=false builds and indexes every state and stops before the upload (a test).
 #
 # Secrets (only on the publish step): R2_S3_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CLOUDFLARE_PURGE_TOKEN (as Roads).
 
@@ -13,6 +14,11 @@ name: Names
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the names (off = build and index only, nothing uploaded)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -22,15 +28,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
-      fail-fast: true
+      # One refused shard must not cancel the other seven: re-run it (gh run rerun --failed) and the publish runs.
+      fail-fast: false
       matrix:
         include:
           - n: 1
-            states: california michigan virginia minnesota wisconsin colorado oregon kentucky kansas utah idaho maine nebraska new-mexico west-virginia delaware alaska
+            states: alaska california tennessee utah vermont
           - n: 2
-            states: texas new-york illinois georgia tennessee arizona alabama oklahoma iowa mississippi nevada montana new-hampshire south-dakota vermont district-of-columbia hawaii
+            states: arkansas indiana new-jersey rhode-island texas
           - n: 3
-            states: florida pennsylvania north-carolina ohio washington indiana missouri south-carolina louisiana maryland massachusetts arkansas connecticut north-dakota rhode-island wyoming new-jersey
+            states: alabama florida idaho new-hampshire south-carolina wisconsin
+          - n: 4
+            states: arizona district-of-columbia massachusetts new-mexico north-dakota pennsylvania wyoming
+          - n: 5
+            states: colorado connecticut hawaii iowa new-york oregon west-virginia
+          - n: 6
+            states: delaware maryland missouri montana nevada north-carolina ohio
+          - n: 7
+            states: illinois louisiana maine mississippi oklahoma virginia washington
+          - n: 8
+            states: georgia kansas kentucky michigan minnesota nebraska south-dakota
     defaults:
       run:
         working-directory: roads
@@ -100,6 +117,7 @@ jobs:
         run: node names.mjs finish .build 51
 
       - name: Publish road names
+        if: inputs.publish
         env:
           R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -109,6 +127,7 @@ jobs:
 
       # As Roads: this build is live, and one state's file read back matches the size and SHA-256 the pointer lists.
       - name: Names are live
+        if: inputs.publish
         run: |
           node --input-type=module -e "
             const want = JSON.parse((await import('node:fs')).readFileSync('.build/names.json', 'utf8')).buildId;
