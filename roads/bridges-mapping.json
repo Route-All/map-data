@@ -735,6 +735,26 @@
    "note": "forest road off FR 1863 Cedar Creek Road; on the map an unnamed track 545060431 at the point",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:25462": {
+   "on": "Tate Avenue Northeast",
+   "note": "town route T-1102 over Toms Creek, Wise = Tate Avenue NE (Google + map bridge way 1436312754, 3 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:18688": {
+   "on": "Centre Street",
+   "note": "town route 1103 over Laurel Fork, Pocahontas = Centre Street (Google + map bridge way 1449420985 at the point)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:30284": {
+   "note": "NBI point wrong: CR 680 Stallings Creek Road; Google's Stallings Creek Dr is in Isle of Wight County at 36.9933,-76.7410, about 45 km east; the point sits on SR 659 Vicks Millpond Road",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29940": {
+   "note": "NBI point wrong: CR 637 Alleghany Spring Road over Stradletons Branch runs near Shawsville around 37.1315,-80.2644 (Google), about 15 km east; the point sits on SR 675 Smith Creek Road",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
