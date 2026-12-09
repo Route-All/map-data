@@ -25,7 +25,22 @@
    "out": "$1-$2"
   }
  ],
- "notes": "KYTC All Roads (KYTC_All_Roads/FeatureServer/0). Licence: CC0 (public domain). Printed from ROUTE_LBL ('KY-55', 'US-31W', 'US-127B'). Where: RT_PREFIX I/US/KY, STATUS 'ACCEPTED' (drops 'NOT OPEN'), RD_NAME not containing RAMP. Suffixes kept as KYTC writes them: W/E (US-31W, US-25E, real split routes), A (US-41A, US-60A alternates), B (US-127B, US-68B bypasses), S (US-641S, KY-15S spurs). Left out: X (business routes, e.g. US-31EX = US-31E Business in Glasgow, KY-55X in Columbia), C (connectors, KY-480C), T (1 row), and compound WB/EX/WX (US-31W Bypass, US-31E/31W Business), because KYTC's letter is not how they are signed or printed. Also left out: parkway prefixes (WK, BG, AU, HR, LN, JC: unnumbered parkways), county roads (CR), city streets, private and federal roads. Each road repeats per county; 'NC' in RD_NAME marks the non-cardinal roadbed and is kept. Parkways added 2026-11-30 (permits print WK-9001, BG-9002 ...; a fleet customer reported KY parkway numbers missing).",
+ "parts": [
+  {
+   "where": "((RT_PREFIX IN ('I','US','KY') OR (RT_NUMBER >= 9000 AND RT_NUMBER < 9010 AND RT_PREFIX IN ('WK','BG','JC','AU','HR','LN','NP','GR','PP','CU','MP','DB'))) AND STATUS = 'ACCEPTED' AND (RT_SUFFIX IS NULL OR RT_SUFFIX IN ('W','E','A','B','S')) AND (RD_NAME IS NULL OR RD_NAME NOT LIKE '%RAMP%')) AND NOT (RT_PREFIX = 'I' AND RT_NUMBER = 69 AND RT_SECTION IN (0, 10) AND CO_NUMBER IN (38, 53, 42) AND (BEGIN_MP < 21.285 OR END_MP < 21.285))"
+  },
+  {
+   "where": "STATUS = 'ACCEPTED' AND (RD_NAME IS NULL OR RD_NAME NOT LIKE '%RAMP%') AND RT_PREFIX = 'I' AND RT_NUMBER = 69 AND RT_SECTION IN (0, 10) AND CO_NUMBER IN (38, 53, 42) AND (BEGIN_MP < 21.285 OR END_MP < 21.285)",
+   "inventory": [
+    {
+     "field": "ROUTE_LBL",
+     "match": "^I-0*69$",
+     "out": "JC-9003"
+    }
+   ]
+  }
+ ],
+ "notes": "KYTC All Roads (KYTC_All_Roads/FeatureServer/0). Licence: CC0 (public domain). Printed from ROUTE_LBL ('KY-55', 'US-31W', 'US-127B'). Where: RT_PREFIX I/US/KY, STATUS 'ACCEPTED' (drops 'NOT OPEN'), RD_NAME not containing RAMP. Suffixes kept as KYTC writes them: W/E (US-31W, US-25E, real split routes), A (US-41A, US-60A alternates), B (US-127B, US-68B bypasses), S (US-641S, KY-15S spurs). Left out: X (business routes, e.g. US-31EX = US-31E Business in Glasgow, KY-55X in Columbia), C (connectors, KY-480C), T (1 row), and compound WB/EX/WX (US-31W Bypass, US-31E/31W Business), because KYTC's letter is not how they are signed or printed. Also left out: parkway prefixes (WK, BG, AU, HR, LN, JC: unnumbered parkways), county roads (CR), city streets, private and federal roads. Each road repeats per county; 'NC' in RD_NAME marks the non-cardinal roadbed and is kept. Parkways added 2026-11-30 (permits print WK-9001, BG-9002 ...; a fleet customer reported KY parkway numbers missing). Part 2 (2026-12-09): KYTC's layer now has no JC rows; the former Purchase Parkway MP 0.000-21.285 (Fulton 038, Hickman 053, Graves 042; I-69 main-line sections 0 and 10 carry the parkway's route milepoints) is printed I-69 with inventory JC-9003, so a permit still printing JC-9003 reaches it (app walkWaysRun inventory). A row that starts before MP 21.285 is in part 2 (KYTC's rows break at 21.435 and 21.399, the end of the Mayfield interchange), and ingest.py gives an inventory label only to a way every sample of which follows a labelled row, so I-69 north of Mayfield never carries JC 9003.",
  "tested": {
   "rows": 91609,
   "sample": [
@@ -50,5 +65,6 @@
     "KY-716"
    ]
   ]
- }
+ },
+ "inventory_source": "KYTC official orders 113821 (Fulton), 113823 (Hickman), 113822 (Graves), 2024-10-31: JC 9003 (Julian M. Carroll Purchase Parkway) MP 0.000-21.285 redesignated I 69; https://transportation.ky.gov/Planning/State%20Primary%20Road%20System%20Lists/Graves.pdf p. 9"
 }

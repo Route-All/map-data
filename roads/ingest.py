@@ -59,6 +59,8 @@ of the above (finish_ways new_why; coverage.json `refused_by_rule` counts what e
   7 every TIGER name needs ADDR_NEED distinct National Address Database addresses on it (the same base, and the same suffix and direction
     where both have one) whose nearest street is the way (nad.py extract: NAD_DIR/<ST>.csv.gz; a state without one fails unless
     NAD_OPTIONAL lists it, and then gets no TIGER names). New ways (not routed) get rules 6 and 7 too, by the addresses nearest them.
+  9 never a value ingest-refuse.json refuses on that way (hand-kept, with its source): a source line wrong in a way no rule can tell from
+    a true one (TIGER's WI 26 on US 151 past the Waupun exit gore, where WisDOT's layer, one number per segment, cannot confirm it).
 Memory: lines are cut into chunks of at most CHUNK_M and spooled to BLOCK-degree block files; each block is matched on its own, so a state
 of any size fits a 7 GB runner (pass_osm, pass_sources, finish_ways).
 New ways are stored in the file but kept out of the tiles (tile.mjs ROUTE_NEW_WAYS=false); only values that pass the rules above reach them.
@@ -1236,6 +1238,22 @@ def pass_sources(st, blocks, keys, matched, parts, new_out, stats, cover):
                 i = j + 1
 
 
+# Hand-kept refusals (ingest-refuse.json): {"entries": [{"state", "way", "box": [s, w, n, e], "refuse": ["WI 26"], "source"}]}. A value is
+# refused on the way only while the way lies inside the entry's box (as ways-extra.json): an id a mapper stretches onto other pavement is
+# judged by the rules again.
+REFUSE = {}
+for _e in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ingest-refuse.json')))['entries']:
+    REFUSE[int(_e['way'])] = (_e['box'], {ref_key(v) for v in _e['refuse']} | {'n' + name_key(v) for v in _e['refuse']})
+
+
+def hand_refused(way, b, kind, x):
+    e = REFUSE.get(way)
+    if not e or b is None:
+        return False
+    (s, w, n, ea), values = e
+    return s <= b[0] and w <= b[1] and b[2] <= n and b[3] <= ea and (ref_key(x) if kind == 'r' else 'n' + name_key(x)) in values
+
+
 def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=True, reasons=None):
     """Phase 4: per OSM way, the source values its samples went to (pass_sources), kept where the line runs along the way (pass_osm `along`)
     for ALONG_SHARE of its inner length or ALONG_M; a number also for SHARE of the whole way; a name a street touching the way's end already
@@ -1314,6 +1332,8 @@ def finish_ways(parts, out, accepted=None, rejected=None, refused=None, nad_on=T
             nearby = {k[1:] for k in (a['near'] | a['cn'] | own_names) if k[0] == 'n'}  # every OSM name within CARRIER_M, its own too
             def new_why(k, x, w, dot_ok, srcs, src=''):
                 """The accuracy rules (owner, 2026-12-01), on a value the rules above keep: None, or the rule that refuses it."""
+                if hand_refused(a['w'], a['b'], k[-1], x):
+                    return '9 refused by hand (ingest-refuse.json)'
                 # The line runs along (nearly) the whole way, same bearing: measured on the way (pass_osm), and by the samples that went to it
                 # (a copy, 25-150 m off, by those alone). Never a way it crosses or only touches.
                 along = a['along_src'].get((x, src), 0.0) if src else a['along'].get((k[-1], x), 0.0)  # a number: that source's own

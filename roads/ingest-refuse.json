@@ -1,0 +1,12 @@
+{
+ "about": "Hand-kept refusals (ingest.py rule 9): a name or number a source line gives one OSM way that no rule can tell from a true one. Each entry refuses its values on `way` only while the way lies inside `box` [south, west, north, east] (its extent plus ~50 m), so an id a mapper stretches onto other pavement is judged by the rules again. Keep `source`: what shows the value is wrong.",
+ "entries": [
+  {
+   "state": "WI",
+   "way": 112407000,
+   "box": [43.653, -88.6953, 43.6583, -88.684],
+   "refuse": ["WI 26"],
+   "source": "US 151 northbound past the WI 26 exit gore at Waupun (OSM: ref US 151 only; the way before it, 191777488, is US 151;WI 26). TIGER 2025 (Fond du Lac, TLID 1104486135636) draws State Hwy 26 on US 151's own vertices here, but WisDOT's STN line for WI 26 leaves US 151 at the gore (FFCL OBJECTID 38852948 / 38852505) and runs along only 252 m of this 958 m way. The ingest's WI 26 made a 500 m stub past the exit and a gap on the ramp (app replay chk-12081939, 2026-12-09). WisDOT's layer carries one number per segment (I-90 is missing on I-39/94 at Madison), so a DOT-over-TIGER rule would drop real concurrencies statewide."
+  }
+ ]
+}
