@@ -173,7 +173,7 @@ def fetch_osm(st, tmp, run=subprocess.run):
     pbf, f, js, rf, rjs = (os.path.join(tmp, f'{st}{x}') for x in ('.pbf', '-f.pbf', '.geojsonl', '-r.pbf', '-roads.geojsonl'))
     signs = roads = None
     try:
-        run(['curl', '-sfL', '--retry', '3', '--max-time', '900', '-A', 'RouteAll map-data build', '-o', pbf, GEOFABRIK.format(name=NAME[st])], check=True)
+        run(['curl', '-sfL', '--retry', '6', '--retry-delay', '30', '--retry-all-errors', '--max-time', '900', '-A', 'RouteAll map-data build', '-o', pbf, GEOFABRIK.format(name=NAME[st])], check=True)
     except Exception as e:
         print(f'bridges: {st} OSM extract skipped ({e})'); return None, None
     try:

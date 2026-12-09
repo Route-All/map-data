@@ -37,7 +37,7 @@ def read_roads(data):
 def fetch_county(st_fips, co, run=subprocess.run):
     """One county's TIGER roads, or [] when it cannot be had."""
     try:
-        r = run(['curl', '-sfL', '--retry', '3', '--max-time', '300', '-A', 'RouteAll map-data build', TIGER.format(st=st_fips, co=co)],
+        r = run(['curl', '-sfL', '--retry', '6', '--retry-delay', '20', '--retry-all-errors', '--max-time', '300', '-A', 'RouteAll map-data build', TIGER.format(st=st_fips, co=co)],
                 check=True, capture_output=True)
         return read_roads(r.stdout)
     except Exception as e:

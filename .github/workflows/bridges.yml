@@ -39,7 +39,8 @@ jobs:
       contents: read
     timeout-minutes: 350
     strategy:
-      fail-fast: true
+      fail-fast: false # one state's failed download should not cancel the others' work; the publishing job still needs them all
+      max-parallel: 5 # Geofabrik refused connections from runners when 10 jobs and a publish downloaded at once
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     defaults:
