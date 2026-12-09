@@ -255,6 +255,81 @@
    "on": "Maxwell Bottom Road",
    "note": "Route 5180 is the bridge from Dismal River Rd (638) over the river onto Maxwell Bottom Rd on Google and OSM",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:30550": {
+   "note": "MAP GAP: Colley bridge is a private crossing of War Fork off Lovers Gap Rd (VA 83); no road on OSM",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29686": {
+   "note": "MAP GAP: Pharmacy School Rd is the Appalachian College of Pharmacy drive off Garden Creek Rd (624); the OSM way carries no name",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:5140028P0000000": {
+   "note": "CLOSED: Blue Ridge Parkway over the Roanoke River is highway=construction, access=no in OSM (way 58723128); trucks are barred from the Parkway anyway",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:5140027P0000000": {
+   "note": "CLOSED: Blue Ridge Parkway over Hardy Rd (634), same closed construction section in OSM; trucks are barred from the Parkway anyway",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29787": {
+   "note": "MAP GAP: Lilac Cir leaves VA 83 over the creek on Google; the OSM way carries no name",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:4781": {
+   "note": "NBI POINT WRONG or MAP GAP: Island Creek Dr not visible on Google or OSM at the point (woods by J&J Ln / Eggleston Rd)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29766": {
+   "note": "MAP GAP: old Harman school drive into Rock Lick Community Center off Bull Creek Rd (609) over Burnt Poplar Fork; the OSM way carries no name",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:31756": {
+   "on": "Cormier Drive",
+   "note": "Cormier Dr over High Bridge Trail in Farmville on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:21654": {
+   "on": "Hollins Road Northeast",
+   "note": "NBI 'Read Road' is Hollins Rd NE over the Norfolk Southern line on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:21683": {
+   "note": "MAP GAP: Flyover #1 is the Thirlane Rd / Hershberger Rd (VA 101) interchange ramp; the OSM link carries no name",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:28247": {
+   "on": "Lucas Street",
+   "note": "NBI 'Lucus Street /828' is Lucas Street (OSM, within 150 m): one-letter typo",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80811000003197": {
+   "on": "Forest Road 714",
+   "note": "Butt Mountain Road at this point is FR 714 in OSM; Google labels it Little Meadow Rd, over Little Stony Creek",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:31639": {
+   "note": "MAP GAP: Digital Dr (new road beside I-295) on Google; the OSM way carries no name",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:20550": {
+   "note": "MAP GAP: Route 128 EBL is the connector from Candlers Mountain Rd onto US 501/460 in Lynchburg; the OSM way carries no name or ref",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:25359": {
+   "note": "MAP GAP: Riverpark Rd here is Green Hill Park Rd on Google; the OSM way carries no name",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
