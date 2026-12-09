@@ -84,7 +84,8 @@ jobs:
       fail-fast: false
       # No max-parallel. Geofabrik refuses some runners' addresses whatever the count (2026-12-02: 2 of 8 at once; 2026-12-07: Georgia with
       # only 3 at once), so 3 at a time (3 waves, ~80 min) did not prevent it. extract.sh retries 15 min, then takes the OpenStreetMap France
-      # mirror; the mirror carries only 10 states (CA CO FL GA IL MI NY NC TX VA), so a shard refused for longer elsewhere fails: rerun it.
+      # mirror; the mirror carries only 10 states (CA CO FL GA IL MI NY NC TX VA), so a shard refused for longer elsewhere fails and
+      # shard-again builds it on a new runner.
       matrix:
         include:
           - n: 1
@@ -180,8 +181,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         working-directory: .
-        # Assigned first, so a failed API call fails this step (inside echo it would leave n empty and skip the build silently).
-        run: n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=roads-shard-${{ matrix.n }}" --jq .total_count); echo "n=$n" >> "$GITHUB_OUTPUT"
+        # Three tries; still no answer fails the step (an empty n would skip the build silently).
+        run: |
+          n=
+          for try in 1 2 3; do n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=roads-shard-${{ matrix.n }}" --jq .total_count) && break; sleep 15; done
+          [ -n "$n" ] && echo "n=$n" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.had.outputs.n == '0'
         with:
