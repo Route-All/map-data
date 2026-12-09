@@ -33,6 +33,8 @@ ABBR = dict(ROAD='RD', STREET='ST', AVENUE='AVE', DRIVE='DR', LANE='LN', BOULEVA
             SOUTHWEST='SW')
 ROAD_WORD = '(?:RD|ST|AVE|DR|LN|BLVD|HWY|PKWY|CT|CIR|TRL|PL|WAY|PIKE)'
 
+MATCH_M = 300  # the app's bridge match reach (shared/bridgeChecks.ts)
+
 def route_keys(text):
     out = set()
     for mm in ROUTE_NO.finditer(re.sub(r'[.,;/&()]', ' ', str(text or '').upper())):
@@ -315,6 +317,9 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None, fixed
         under_of = lambda wi: [ways[wj] for wj in ix.crossing(wi) if ways[wj]['hw'] and ways[wj]['layer'] < ways[wi]['layer']]
         named = [wi for wi in cands if road_is(ways[wi], r[CARRIED], r[ON])]
         alike = [wi for wi in cands if cands[wi] <= 150 and similar(ways[wi], r[CARRIED], r[ON])]
+        # a bare number on a map bridge that carries it (58 WBL BYPASS on the US 58 bridge): within 30 m only
+        bare = set(re.findall(r'(?<![\w-])0*(\d{1,4})(?![\w-])', f'{r[CARRIED] or ""} {r[ON] or ""}'))
+        alike += [wi for wi in cands if cands[wi] <= 30 and wi not in alike and bare & (numbers(ways[wi]['ref']) or set())]
         # by what it crosses: the one OSM bridge within 150 m whose road below the NBI names
         crosses = [wi for wi in cands if cands[wi] <= 150 and r[UNDER] and any(similar(w, r[UNDER]) for w in under_of(wi))]
         s = None
@@ -348,10 +353,12 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None, fixed
             if lb: r[CARRIED] = lb if not r[CARRIED] else f'{r[CARRIED]} / {lb}'
             stats['map: NBI names no road, the one map bridge there used'] += 1
         else:
-            plain = [wi for wi, d in near.items() if d <= 150 and ways[wi]['hw'] and road_is(ways[wi], r[CARRIED], r[ON])]
+            plain = [wi for wi, d in near.items() if d <= MATCH_M and ways[wi]['hw'] and road_is(ways[wi], r[CARRIED], r[ON])]  # the app's own reach
             if plain: stats['map: on-road named the same (no OSM bridge tag)'] += 1
-            elif any(d <= 150 and ways[wi]['hw'] and similar(ways[wi], r[CARRIED], r[ON]) for wi, d in near.items()):
-                stats['map: on-road spelled differently (no OSM bridge tag)'] += 1
+            elif sim := sorted(((wi, d) for wi, d in near.items() if d <= 150 and ways[wi]['hw'] and label(ways[wi]) and similar(ways[wi], r[CARRIED], r[ON])),
+                               key=lambda t: t[1]):
+                lb = label(ways[sim[0][0]]); r[CARRIED] = f'{r[CARRIED]} / {lb}' if r[CARRIED] else lb
+                stats['map: on-road spelled differently, mapped (no OSM bridge tag)'] += 1
             else:
                 tp = T.place(tiger, r[LAT], r[LNG], (r[CARRIED], r[ON]), ways, ix, similar, label, placeholder)
                 ramps = [wi for wi, d in cands.items() if d <= 150 and str(ways[wi]['hw']).endswith('_link')]
