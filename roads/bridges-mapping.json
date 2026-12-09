@@ -430,6 +430,21 @@
    "note": "entrance to the VDOT lot off US 11 Lee Highway (Google); on the map an unnamed private service way 19841542",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80813000003215": {
+   "on": "FR 491 / Goff Mountain Road",
+   "note": "NBI 'Battery Creek Road': Google and the map both call the road at the point Goff Mountain Road (FR 491); map bridge way 1342506501",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:30695": {
+   "note": "NBI point wrong: Brookmont Drive over Stony Run is about 20 km west, at 37.6290,-77.6025 (Henrico, Google); the point sits on Creighton Road",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:5140016P0000000": {
+   "note": "Blue Ridge Parkway bridge over US 501 and the James River: on the map highway=construction access=no (ways 38284544, 1556475518); closed, like 5140027P/28P",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
