@@ -94,6 +94,7 @@ def check_state(st, fips, rows, records, old_rows, cty, stats, state_rings):
                 r[LAT], r[LNG] = o[LAT], o[LNG]; stats['location: 2026 point outside its county, live point kept'] += 1
             else: stats['location: outside its county in both builds (kept)'] += 1
         if not o: continue
+        if not r[UNDER] and o[UNDER]: r[UNDER], r[UNDER_REF] = o[UNDER], r[UNDER_REF] or o[UNDER_REF]; stats['under road: not reported, live kept'] += 1
         if o[UNDER_FT] is not None and not any(f.get('BH13') not in (None, '') for f in b.get('Features') or []
                                                if str(f.get('BF02') or '').upper() == 'B' and str(f.get('BF01') or '').upper().startswith('H')):
             if r[UNDER_FT] is None or o[UNDER_FT] < r[UNDER_FT]: r[UNDER_FT] = o[UNDER_FT]; stats['under clearance: BH13 blank, live kept'] += 1
@@ -213,7 +214,7 @@ def merge_signs(st, rows, tunnels, signs, stats, review):
             for t in tun:
                 if t[OVER] is None or s['ft'] < t[OVER]: t[OVER] = t[MIN_FT] = s['ft']; stats['tunnel: lowered to its posted sign'] += 1
             continue
-        if s['ft'] >= 16: continue
+        if s['ft'] >= 16 or not s['road']: continue  # no ref or name: the app could never match it
         name = s['name'] if s['tunnel'] and s['name'] and 'tunnel' in s['name'].lower() else 'Low clearance'
         # both carriageways of one underpass are two ways: one row per road and height within 200 m
         if any(a[UNDER] == s['road'] and a[UNDER_FT] == s['ft'] and m(s['pt'], (a[LAT], a[LNG])) < 200 for a in near_added.get(s['road'], [])): continue

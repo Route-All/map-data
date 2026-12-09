@@ -205,8 +205,16 @@ def snbi_row(b, st, cells):
     try: opr = round(float(rf) * HL93_T, 1) if rf not in (None, '') else None
     except (TypeError, ValueError): opr = None
     below = under_h or under_r or under
-    below_routes = [x for x in dict.fromkeys(snbi_route(r) for f in under_h for r in f.get('Routes') or []) if x]
-    under_name = ' / '.join(x for x in below_routes + [name(below)] if x) or None
+    # a ramp label would hide the mainline from the app (overRoad skips RAMP unless the truck is on one): ramps only when all are ramps
+    rts = [r for f in under_h for r in f.get('Routes') or []]
+    main = [r for r in rts if str(r.get('BRT05') or '').strip() != '7'] or rts
+    below_routes = [x for x in dict.fromkeys(map(snbi_route, main)) if x]
+    parts = [x for x in below_routes + (name(below) or '').split(' / ') if x]
+    # 2026 lists every feature below, ramps too ('I-82 EB / I-82 WB / I-82 S-W RAMP'); the app skips an under naming RAMP unless the truck
+    # is on a ramp, so ramp parts are dropped when anything else is below (the clearance stays the lowest of all of them).
+    parts = [x for x in parts if not re.search(r'\bRAMP\b', x, re.I)] or parts
+    under_name = ' / '.join(dict.fromkeys(parts)) or None
+    if under_name: under_name = re.sub(r'\b(\d+)I\b', r'I \1', under_name)  # NY: '95I 95IX1M21017' is I-95
     return [round(lat, 5), round(lng, 5), str(b.get('BID01') or '').strip(), on, name(on_f), under_name,
             'H' if under_h else 'R' if under_r else None, min(over) if over else None, min(under_ft) if under_ft else None,
             min(width) if width else ft(b.get('BG06')), opr, snbi_posting(b.get('BLR07')), snbi_status(b),
