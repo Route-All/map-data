@@ -90,6 +90,126 @@
    "on": "US 11",
    "note": "ROUTE 0000: US 11 (Lee Hwy) through Pulaski on Google",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:20299": {
+   "on": "Airborne Drive",
+   "note": "NBI 'Armstead Ave' is Airborne Dr over the creek by Hampton Roads Center Pkwy on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29913": {
+   "on": "Old Route 100 Road",
+   "note": "Route F047 is Old Rte 100 Rd over Claytor Lake arm on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:30133": {
+   "note": "MAP GAP: MLK Expressway (VA 164) leaving I-264; the OSM way carries no name or ref",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80801000003170": {
+   "note": "MAP GAP: Google calls it Roaring Fork Rd over Roaring Fork (NBI Poor Valley Road); the OSM way carries no name",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:23974": {
+   "note": "MAP GAP: Google has Creek Side Rd over Mill Creek off Black Lick Rd; the OSM way there carries no name",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:14444": {
+   "on": "Old Route 100 Road",
+   "note": "Possum Hollow Rd frontage F047 is Old Rte 100 Rd over the creek on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29805": {
+   "note": "MAP GAP: Persley Rd is a short private road off VA 80 over the creek; the OSM way carries no name (trucks on VA 80 do not cross it)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29722": {
+   "note": "MAP GAP: Dolly Lane Rd is a short road off VA 80 over Russell Fork; the OSM way carries no name (trucks on VA 80 do not cross it)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80814000003076": {
+   "note": "MAP GAP: Forest Road 728 in national forest; neither Google nor OSM shows a road here",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:8018": {
+   "note": "MAP GAP: Mario Farm Rd leaves VA 40 here over Otter Creek on Google; the OSM way carries no name",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29807": {
+   "note": "MAP GAP: Freehold Rd crosses Russell Fork off VA 80 on Google; the OSM way carries no name",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:30530": {
+   "note": "MAP GAP: entrance to Rowe community centre off Garden Creek Rd (624); the OSM way carries no name",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:31444": {
+   "note": "NBI POINT WRONG: I-81 NBL placed in the hills by the Blue Ridge Pkwy, no interstate within a mile",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:28191": {
+   "on": "Shellabarger Drive",
+   "note": "2nd Access Road is Shellabarger Dr at Fort Eustis Gate 2 on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:DAPAMCRAD091021": {
+   "on": "Price Station Road",
+   "note": "Perimeter Road is Price Station Rd / Constitution Rd over Stroubles Creek on Google; OSM Price Station Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29784": {
+   "note": "MAP GAP: Wendy Bridge Road is a short road off Leemaster Dr (619) over Trace Fork; the OSM way carries no name",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29694": {
+   "note": "MAP GAP: Byrd Rd runs beside Clifton Fork Rd (629) on Google; the OSM way carries no name",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:4290028P0000000": {
+   "on": "Island Drive",
+   "note": "NPS 'Loop Drive' on Jamestown Island is Island Drive in OSM (only road within 150 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:4290029P0000000": {
+   "on": "Island Drive",
+   "note": "NPS 'Loop Drive' on Jamestown Island is Island Drive in OSM (only road within 150 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:4290030P0000000": {
+   "on": "Island Drive",
+   "note": "NPS 'Loop Drive' on Jamestown Island is Island Drive in OSM (only road within 150 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:4290031P0000000": {
+   "on": "Island Drive",
+   "note": "NPS 'Loop Drive' on Jamestown Island is Island Drive in OSM (only road within 150 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:31225": {
+   "on": "Green Mount Parkway",
+   "note": "Skiffes Creek Connector opened as Green Mount Pkwy over Skiffes Creek on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29789": {
+   "note": "MAP GAP: Lockhart Br Rd off Lovers Gap Rd (VA 83) over War Fork on Google; the OSM way carries no name",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29790": {
+   "note": "MAP GAP: private crossing of War Fork off VA 83; no road on Google or OSM",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
