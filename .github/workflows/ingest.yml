@@ -43,6 +43,10 @@ on:
         description: Ingest from this run's fetched extracts and county zips instead of downloading them again
         type: string
         default: ''
+      skip_cache:
+        description: Do not copy the extracts to osm-cache/ (with publish off, the run writes nothing to R2)
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -260,7 +264,7 @@ jobs:
   # when Geofabrik refuses a runner. Runs even when some fetches failed, so the states that did download stay fresh.
   cache-extracts:
     needs: [fetch, fetch-again]
-    if: ${{ !cancelled() && inputs.from_run == '' && inputs.fetch_from == '' }}
+    if: ${{ !cancelled() && inputs.from_run == '' && inputs.fetch_from == '' && !inputs.skip_cache }}
     # Only a fallback for later runs: its failure must not fail this run, which from_run needs to be a success.
     continue-on-error: true
     runs-on: ubuntu-latest
