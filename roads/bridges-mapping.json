@@ -1095,6 +1095,111 @@
    "note": "transfer station road off NY 55: no map road within 40 m of the point",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1793001P0000000": {
+   "on": "Eleanor Roosevelt Nhs",
+   "note": "entrance road of the Eleanor Roosevelt National Historic Site; the map names the drive after the site (service way 24183903, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3357470": {
+   "on": "Swiss Hill Road North",
+   "note": "NBI 'New Bridge' (the bridge's name): the map's bridge way at the point is Swiss Hill Road North (218678466, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1797002P0000000": {
+   "on": "Bard Rock Drive",
+   "note": "NPS route 11 at the Vanderbilt site = Bard Rock Drive (map bridge way 479516633, 3 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5524660": {
+   "note": "Neversink park road: on the map an unnamed service bridge, way 658007398",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3365170": {
+   "on": "CR 8A / County Route 8A",
+   "note": "county tour routes 8/8A = CR 8A (map bridge way 1551765434, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5524890": {
+   "on": "Cables Lake Road",
+   "note": "DEC access road = Cables Lake Road (map track bridge 842914452, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5524900": {
+   "note": "DEC access road: on the map a snowmobile trail (track 287146882), no road",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1011100": {
+   "on": "CR 115 / County Route 115",
+   "note": "Lawrenceville-Presho Road = CR 115 (map bridge way 167920731 at the point)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5523090": {
+   "note": "Camp Six Road: on the map an unnamed service bridge, way 907124787",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3323540": {
+   "on": "Busti-Sugar Grove Road",
+   "note": "NBI '952P Forest Ave': Google and the map both name the road at the point Busti-Sugar Grove Road (map way 1096513540, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3330420": {
+   "on": "Old County Route 19",
+   "note": "Spring Mills Road = the map's Old County Route 19 (bridge ways 0-12 m from the point)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3330370": {
+   "on": "Old County Route 19",
+   "note": "Spring Mills Road = the map's Old County Route 19 (bridge ways 0-12 m from the point)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3330410": {
+   "on": "Old County Route 19",
+   "note": "Spring Mills Road = the map's Old County Route 19 (bridge ways 0-12 m from the point)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3330670": {
+   "on": "Stone Dam Road",
+   "note": "NBI 'Eleven Mile Road': Google and the map both name the road at the point Stone Dam Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3330680": {
+   "on": "Stone Dam Road",
+   "note": "NBI 'Eleven Mile Road': the map's bridge way at the point is Stone Dam Road (384764438, 0 m); Google Stone Dam Rd nearby",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3357630": {
+   "on": "CR 5C / Halls Crossroads",
+   "note": "NBI 'Hall' = Halls Crossroads, CR 5C (map bridge way 261030201, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2359480": {
+   "note": "a driveway: no named road on the map (unnamed service way 909930101)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1050201": {
+   "note": "westbound ramp: on the map an unnamed motorway_link bridge, way 117719420",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3333690": {
+   "on": "CR44 / River Road",
+   "note": "NBI 'Mossy Glenn': Google and the map both name the road at the point River Road (map bridge way 1144954696)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5521850": {
+   "note": "Cabin Road near Bash Bish Falls: on the map an unnamed service bridge, way 807804046",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2268210": {
+   "note": "Wegmans entrance: on the map an unnamed service way 670136238",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
