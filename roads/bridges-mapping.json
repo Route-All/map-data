@@ -570,6 +570,26 @@
    "note": "NBI point rounded to 38.37,-79.16 (whole minutes): it lands by Tillman Road and the North River, not on Briery Branch; no forest road bridge at the point (Google)",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:11692": {
+   "on": "Rapidan Road",
+   "note": "NBI 'Hoover Road' over the Rapidan River (the road to Camp Hoover): Google and the map call it Rapidan Road; map bridge ways 550702261 / 550702266 at the point",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:11693": {
+   "on": "Rapidan Road",
+   "note": "NBI 'Hoover Road' over the Rapidan River (the road to Camp Hoover): Google and the map call it Rapidan Road; map bridge ways 550702261 / 550702266 at the point",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80805000003190": {
+   "note": "NBI point wrong: a forest road over the Pedlar River; the point is on a wooded slope by Big Run and Timber Ridge with no road (Google, map)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:25106": {
+   "note": "ramp from US 15 Business north to US 15 Bypass south over a branch of Cedar Run, Warrenton (NBI 'Rmp15BusN-15BypS'); on the map an unnamed motorway_link 19981827",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
