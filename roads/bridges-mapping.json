@@ -590,6 +590,31 @@
    "note": "ramp from US 15 Business north to US 15 Bypass south over a branch of Cedar Run, Warrenton (NBI 'Rmp15BusN-15BypS'); on the map an unnamed motorway_link 19981827",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:19900": {
+   "on": "Brenman Park Drive",
+   "note": "NBI 'C Street' (old Cameron Station name) over Duke Street is Brenman Park Drive (Google: Richard B Leibach Bridge; map bridge way 31315512)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:19894": {
+   "on": "VA 402 / Shirlington Circle",
+   "note": "NBI 'North Rotary' over I-395 is the Shirlington Circle bridge (Google + map way 591112162)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:6939": {
+   "on": "I Street",
+   "note": "I Street over a branch of the Potomac (map residential way 8836314 at the point); 'I' read as Interstate by the matcher",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:26251": {
+   "note": "VDOT salt dome access road over Long Branch (Google); on the map an unnamed service bridge way 143245662",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:25854": {
+   "note": "NBI point wrong: I-95 northbound over Old Keene Mill Road is in Springfield; the point sits on VA 244 Columbia Pike",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
