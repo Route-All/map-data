@@ -26,7 +26,8 @@ on:
 permissions: {}
 
 concurrency:
-  group: bridges
+  # a check-only run (publish off) writes nothing live: it runs beside a publishing one
+  group: ${{ (github.event_name == 'workflow_dispatch' && !inputs.publish) && format('bridges-check-{0}', github.run_id) || 'bridges' }}
   cancel-in-progress: false
 
 jobs:
