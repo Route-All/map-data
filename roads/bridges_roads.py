@@ -101,6 +101,7 @@ def numbers(text):
 def plain(text):
     """Words without apostrophes or periods: DICKEY'S CREEK RD. -> DICKEYS CREEK RD."""
     t = re.sub(r"\.(?=[A-Za-z])", ' ', str(text or ''))  # "Old Orch.Loop" is two words
+    t = re.sub(r'(?<=[a-z])(?=[A-Z])|(?<=[A-Za-z]{2})(?=\d)', ' ', t)  # FowlersFerryRd/635, AllgnySpringsRd637
     return re.sub(r'\s+', ' ', re.sub(r'[^A-Z0-9 ]+', ' ', re.sub(r"['.]", '', t.upper()))).strip()
 
 KIND = {'RD': 'RD', 'ROAD': 'RD', 'ST': 'ST', 'STREET': 'ST', 'AVE': 'AVE', 'AV': 'AVE', 'AVENUE': 'AVE', 'DR': 'DR', 'DRIVE': 'DR',
@@ -152,7 +153,7 @@ def similar(way, *texts):
 
 PLACEHOLDER = re.compile(r'^\W*(?:(?:US|SR|CR|I|ROUTE|RTE|RT)?\s*0+|ROAD|RD|STREET|ST|FOREST (?:ROAD|RD|SERVICE (?:ROAD|RD))|FS ROAD|UNNAMED(?: ROAD| STREET)?|'
                          r'N/?A|NONE|PRIVATE(?: ROAD| DRIVE)?|ACCESS(?: ROAD| RD)?|(?:\w+ )?CONNECTOR(?: \w)?|RAMPS?(?: \w{1,3})?|LOCAL ROAD|CITY STREET|'
-                         r'COUNTY ROAD|TOWNSHIP ROAD|TOWN ROAD|PARK ROAD|\d+)\W*$', re.I)
+                         r'COUNTY ROAD|TOWNSHIP ROAD|TOWN ROAD|PARK ROAD|NO DATA(?: ENTERED)?|UNKNOWN|\d+)\W*$', re.I)
 
 RAMP = re.compile(r'\b(RAMPS?|RMPS?|EXIT|ENTRANCE|ENTRY|ON-?RAMP|OFF-?RAMP|CD)\b|\bRAMP|RAMP\b', re.I)
 
@@ -295,6 +296,12 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None, fixed
     nbi = [r for r in rows if r[METHOD] not in ('OSM', 'NTI')]
     ways = load_ways(ways_path, nbi); ix = Index(ways)
     used, named_s = set(), set()  # bridge ways an NBI row took; those it took by name
+    def review_kind(near):
+        """Why a bridge is on the review list: the map has no road there, has one with no name or number, or names it otherwise."""
+        close = [wi for wi, d in near.items() if d <= 30 and ways[wi]['hw']]
+        if not any(ways[wi]['hw'] for wi, d in near.items() if d <= 150): return 'no map road'
+        if close and not any(label(ways[wi]) for wi in close): return 'map road unnamed'
+        return 'named differently'
     def under_by_census(r):
         """The road under, placed by the Census road file within 300 m and a named map road on it: the map's name added."""
         tp = T.place(tiger, r[LAT], r[LNG], (r[UNDER],), ways, ix, similar, label, placeholder, radius=300)
@@ -387,6 +394,7 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None, fixed
                     stats['map: on-road not found on the map (review)'] += 1
                     if len(review['on']) < 50000: review['on'].append({'state': st, 'structure': r[ID], 'at': [r[LAT], r[LNG]], 'nbi': [r[ON], r[CARRIED]],
                         'map_near': sorted({label(ways[wi]) or '?' for wi, d in near.items() if d <= 150 and ways[wi]['hw']})[:4],
+                        'kind': review_kind(near),
                         'census': ('road there, not on the map', tp[2]) if tp else None})
         if s is not None: used.add(s)
         was = base.get(key(r[ID]))
