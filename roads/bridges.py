@@ -414,7 +414,7 @@ def validate(states, records, work, year):
         # one of n parallel jobs ('i/n'): the states dealt largest first, round the jobs, so each job gets about the same number of rows
         i, n = map(int, shard.split('/'))
         order = sorted(sorted(states, key=lambda st: -len(states[st]))[i::n])
-    tmp = tempfile.mkdtemp(dir=work)
+    tmp = tempfile.mkdtemp(dir=work); failed = []
     t0 = time.time()
     for st in order:
         print(f'bridges: {st} ({len(states[st])} rows) at {(time.time() - t0) / 60:.0f} min')
@@ -427,7 +427,9 @@ def validate(states, records, work, year):
             od = os.environ.get('OSM_DIR')
             if od and os.path.exists(os.path.join(od, f'{st}.geojsonl')):
                 with open(os.path.join(od, f'{st}.geojsonl')) as h: signs = V.osm_signs(h)
-            elif not od: signs = V.fetch_signs(st, tmp)
+            elif not od:
+                signs = V.fetch_signs(st, tmp)
+                if signs is None: failed.append(st)
         try: added = V.merge_signs(st, rows, tun, signs, stats, review) if signs is not None else None
         except Exception as e: print(f'bridges: {st} OSM merge skipped ({e!r})'); added = None
         if added is None: added = [r for r in live if r[14] == 'OSM']; stats['osm: not checked, live rows kept'] += 1
@@ -435,6 +437,8 @@ def validate(states, records, work, year):
         per[st] = dict(stats); totals.update(stats)
     os.rmdir(tmp)
     if shard:
+        # a check job whose map download failed has not checked its states: fail it, so the publishing job (needs: every check) never runs
+        if failed: sys.exit(f'bridges: shard {shard}: the OSM extract could not be had for {failed}; not handing these states on')
         out = os.path.join(work, f"shard-{shard.split('/')[0]}.json.gz")
         with gzip.open(out, 'wt') as f: json.dump({'states': {st: {'rows': states[st], 'stats': per[st]} for st in order}, 'review': review}, f)
         print(f'bridges: shard {shard} done, {len(order)} states, {time.time() - t0:.0f} s -> {out}'); sys.exit(0)

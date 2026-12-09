@@ -165,7 +165,7 @@ def fetch_signs(st, tmp, run=subprocess.run):
     """Geofabrik's extract for st -> osm_signs; the pbf is deleted after. None when it cannot be had."""
     pbf, f, js = (os.path.join(tmp, f'{st}{x}') for x in ('.pbf', '-f.pbf', '.geojsonl'))
     try:
-        run(['curl', '-sfL', '--retry', '3', '--max-time', '900', '-A', 'RouteAll map-data build', '-o', pbf, GEOFABRIK.format(name=NAME[st])], check=True)
+        run(['curl', '-sfL', '--retry', '6', '--retry-delay', '30', '--retry-all-errors', '--max-time', '900', '-A', 'RouteAll map-data build', '-o', pbf, GEOFABRIK.format(name=NAME[st])], check=True)
         run(['osmium', 'tags-filter', '-O', '-o', f, pbf, 'w/maxheight'], check=True, capture_output=True)
         run(['osmium', 'export', '-O', '-f', 'geojsonseq', '-o', js, f], check=True, capture_output=True)
         with open(js) as h: return osm_signs(h)
