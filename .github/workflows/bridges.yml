@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 330
+    timeout-minutes: 350
     defaults:
       run:
         working-directory: roads
@@ -57,7 +57,7 @@ jobs:
         env:
           BRIDGES_FORCE: '1'
           BRIDGES_BASE: 20261127T004403Z # the 2025 NBI build, kept for good (KEEP_BUILDS): evidence of the roads under bridges
-        run: rm -rf .build && mkdir .build && python3 bridges.py .build
+        run: rm -rf .build && mkdir .build && python3 -u bridges.py .build
       - name: Checks
         run: python3 -c "import json; print(json.dumps(json.load(open('.build/bridges-review.json'))['totals'], indent=1))"
       - name: Report

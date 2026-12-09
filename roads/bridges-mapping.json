@@ -210,6 +210,51 @@
    "note": "MAP GAP: private crossing of War Fork off VA 83; no road on Google or OSM",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:31986": {
+   "note": "MAP GAP: school drive from US 460 over Levisa Fork into Twin Valley Elementary; the OSM way carries no name (US 460 does not cross it)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29818": {
+   "note": "MAP GAP: short connector from Garden Creek Rd (624) over the creek to Turn Down Rd on Google; not named in OSM",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:4770001P0000000": {
+   "on": "Siege Road",
+   "note": "Petersburg battlefield Tour Road is Siege Rd over the railroad on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:4770002P0000000": {
+   "on": "Siege Road",
+   "note": "Petersburg battlefield Tour Road is Siege Rd (OSM within 150 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80811000002004": {
+   "note": "MAP GAP: Dismal Creek Road (forest road) not visible on Google or OSM at the NBI point; No Business Rd 300 m east",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29484": {
+   "note": "MAP GAP: E. Mont. Lane: no road on Google or OSM at the NBI point (forest)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:4290026P0000000": {
+   "note": "NBI POINT WRONG: Colonial Parkway bridge placed in the middle of the James River",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:CEPORHVA1046501": {
+   "note": "NBI POINT WRONG: Flannagan Dam spillway bridge (SR 739) placed in woods 200 m from Flannagan Dam Rd / Spillway Ln",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29693": {
+   "on": "Maxwell Bottom Road",
+   "note": "Route 5180 is the bridge from Dismal River Rd (638) over the river onto Maxwell Bottom Rd on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
