@@ -335,6 +335,12 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None, fixed
         review.setdefault('mapped', []).append({'state': st, 'structure': r[ID], 'how': 'census under', 'at': [r[LAT], r[LNG]], 'under': r[UNDER]}); return True
     fixed = fixed or {}
     for r in nbi:
+        # some states write the crossing as one text in the feature-under field, "HUNTER ST O ROCKFISH RUN" (Hunter Street over Rockfish
+        # Run), with no name in the road field (ROUTE 0000): the road before the O is the one on the bridge, the feature after it is under
+        if (m := re.match(r'^(.+?)\s+O(?:VER)?\s+(.+)$', str(r[UNDER] or ''), re.I)) and road_kind(m.group(1)):
+            if placeholder(r[CARRIED], r[ON]): r[CARRIED] = m.group(1)
+            elif bare_number(r[CARRIED], r[ON]): r[CARRIED] = f'{r[CARRIED]} / {m.group(1)}'
+            r[UNDER] = m.group(2)
         f = fixed.get(f'{st}:{key(r[ID])}')
         if f:
             # checked by hand on Google Maps and the map (bridges-mapping.json): the map's road names, and the place when the NBI's is off

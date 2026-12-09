@@ -505,6 +505,26 @@
    "note": "Bean Road: a forest road leaving SR 617 Barbours Creek Road eastward (Google satellite); on the map an unnamed service way 19957397",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:20086": {
+   "on": "SR 743 / Hydraulic Road",
+   "note": "the NBI swaps the fields: Hydraulic Road over Meadow Creek, Charlottesville (Google); map way 1547360477 5 m",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:11461": {
+   "note": "NBI point wrong: CR 604 Roundabout Road over Harris Creek is near Yanceyville, Louisa County, about 20 km west (Google); the point sits on SR 655 Bethany Church Road over Long Creek",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:DAPFORAPH001143": {
+   "note": "Course Road 3 inside Fort A.P. Hill (Army training area, closed to the public; Google satellite); on the map an unnamed service bridge way 436333058",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:DAPFORAPH001421": {
+   "note": "K Road inside Fort A.P. Hill (Army, closed to the public; Google satellite); on the map an unnamed service way 1104105545",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
