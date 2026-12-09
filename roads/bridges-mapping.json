@@ -1025,6 +1025,76 @@
    "on": "Boulevard Road",
    "note": "NBI 'Boulevard' = Boulevard Road (map bridge way 402550220, 1 m)",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1072621": {
+   "note": "I-684 to Hutchinson River Parkway connector (984J): on the map unnamed motorway bridges 42220045 / 42219983",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1072622": {
+   "note": "I-684 to Hutchinson River Parkway connector (984J): on the map an unnamed motorway bridge, way 42219983",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1052890": {
+   "note": "I-684 ramp to I-287 westbound: on the map an unnamed motorway_link bridge, way 42213742",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5053371": {
+   "on": "Sprain Brook Parkway",
+   "note": "NBI 'SBSP Southbound' = Sprain Brook State Parkway (map bridge way 50096410, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1070490": {
+   "note": "I-87 southbound ramp to I-287 (987D): on the map an unnamed motorway_link bridge, way 51318412",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5514022": {
+   "on": "Garden State Parkway Connector",
+   "note": "NBI 'NJ 444 / Gar St Pk Int SB' = the Garden State Parkway connector in New York (map bridge way 54926970, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3365070": {
+   "note": "Westlake Drive at Kensico Dam: on the map a pedestrian way (183535216)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1091031": {
+   "on": "NY 9A / NY 100",
+   "note": "NBI 'Southbound' = NY 9A / NY 100 southbound (map bridge way 922791585, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2262070": {
+   "on": "Croton Dam Road",
+   "note": "Gate House Bridge at New Croton Dam = Croton Dam Road (map bridge way 55450840 at the point)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:DAPUSMWPT000025": {
+   "on": "Range Road 11",
+   "note": "West Point gravel road: the map's bridge way at the point (210335202, 1 m) is Range Road 11",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:DAPUSMWPT000031": {
+   "note": "West Point Range 11 access road: on the map an unnamed service way 20650512",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:DAPUSMWPT000012": {
+   "note": "West Point Range 1 access road: on the map an unnamed service bridge, way 1273380418",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:DAPUSMWPT000037": {
+   "note": "West Point Range Road 21: on the map an unnamed track bridge, way 1218120510",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3359680": {
+   "note": "transfer station road off NY 55: no map road within 40 m of the point",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
