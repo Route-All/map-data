@@ -140,7 +140,7 @@ jobs:
   # once more, each on a new runner (another address). A shard that already uploaded its artifact skips every step. Same lists as shard.
   shard-again:
     needs: [check, shard]
-    if: ${{ !cancelled() && needs.check.outputs.newer == 'true' && needs.shard.result == 'failure' }}
+    if: ${{ !cancelled() && needs.check.outputs.newer == 'true' && (needs.shard.result == 'failure' || needs.shard.result == 'cancelled') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -176,7 +176,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         working-directory: .
-        run: echo "n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=roads-shard-${{ matrix.n }}" --jq .total_count)" >> "$GITHUB_OUTPUT"
+        # Assigned first, so a failed API call fails this step (inside echo it would leave n empty and skip the build silently).
+        run: n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=roads-shard-${{ matrix.n }}" --jq .total_count); echo "n=$n" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.had.outputs.n == '0'
         with:
@@ -257,8 +258,9 @@ jobs:
       - name: Build tiles
         run: |
           ./merge-shards.sh .build $(ls ../shards/shard-*.tar.zst | sort -V)
-          n=$(cut -d' ' -f1 .build/sources.txt | sort -u | wc -l)
-          [ "$n" = 51 ] || { echo "::error::the shards built $n states, not 51"; exit 1; }
+          # 51 states, each once: a state in two shards' lists would add its roads and places twice.
+          n=$(cut -d' ' -f1 .build/sources.txt | sort -u | wc -l); lines=$(wc -l < .build/sources.txt)
+          [ "$n" = 51 ] && [ "$lines" -eq 51 ] || { echo "::error::the shards built $n states in $lines builds, not 51"; exit 1; }
           FINISH_ONLY=1 ./build.sh
 
       # v1 roads and places go live first: a v2 or boundary failure below must never hold back the
