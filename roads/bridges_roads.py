@@ -102,7 +102,8 @@ def plain(text):
     """Words without apostrophes or periods: DICKEY'S CREEK RD. -> DICKEYS CREEK RD."""
     t = re.sub(r"\.(?=[A-Za-z])", ' ', str(text or ''))  # "Old Orch.Loop" is two words
     t = re.sub(r'(?<=[a-z])(?=[A-Z])|(?<=[A-Za-z]{2})(?=\d)', ' ', t)  # FowlersFerryRd/635, AllgnySpringsRd637
-    return re.sub(r'\s+', ' ', re.sub(r'[^A-Z0-9 ]+', ' ', re.sub(r"['.]", '', t.upper()))).strip()
+    t = re.sub(r'\s+', ' ', re.sub(r'[^A-Z0-9 ]+', ' ', re.sub(r"['.]", '', t.upper()))).strip()
+    return re.sub(r'\bMLK\b', 'MARTIN LUTHER KING', t)  # MLK Jr Way: Martin Luther King Jr. Way, in every state
 
 KIND = {'RD': 'RD', 'ROAD': 'RD', 'ST': 'ST', 'STREET': 'ST', 'AVE': 'AVE', 'AV': 'AVE', 'AVENUE': 'AVE', 'DR': 'DR', 'DRIVE': 'DR',
         'LN': 'LN', 'LANE': 'LN', 'BLVD': 'BLVD', 'BOULEVARD': 'BLVD', 'CT': 'CT', 'COURT': 'CT', 'CIR': 'CIR', 'CIRCLE': 'CIR',
