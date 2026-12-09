@@ -90,7 +90,7 @@ WORD_SKIP = {'ROAD', 'STREET', 'AVENUE', 'DRIVE', 'LANE', 'BOULEVARD', 'HIGHWAY'
 # OH "USR 52" / "CH 56", IL "ILL 37", WY "WYO 230", MN "CSAH 58", TX "FM 370". Used only as evidence that two spellings are one road;
 # federal-aid numbers (FAS, FAP, FAU, NFA) are not route numbers and are left out.
 NUMBERED = re.compile(r'\b(INTERSTATE|IS|IR|IH|I|USH|USR|U\.?S\.?|STH|SR|SH|ILL|WYO|WIS|CSAH|CH|CR|FM|RM|RS|SH|STATE ROUTE|COUNTY ROAD|ROUTE|'
-                      r'RTE|RT|HWY|HIGHWAY|[A-Z]{2}|M|K)[\s-]*[A-Z]?(\d+)\b')  # SR T660: a Virginia town's route 660
+                      r'RTE|RT|HWY|HIGHWAY|STATE ROAD|TOWN ROAD|[A-Z]{2}|M|K)[\s-]*(?:[A-Z]-?)?(\d+)\b')  # SR T660: a Virginia town's route 660
 
 def numbers(text):
     t = re.sub(r'\b([A-Z])\.\s?([A-Z])\.', r'\1\2', str(text or '').upper())  # C.R. 20: CR 20
@@ -111,6 +111,17 @@ def road_kind(text):
     w = [x for x in plain(text).split() if x not in ('N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW', 'NORTH', 'SOUTH', 'EAST', 'WEST', 'EXT')]
     return KIND.get(w[-1]) if len(w) >= 2 else None
 
+def edits(a, b):
+    """Levenshtein distance, stopping early past 2."""
+    if abs(len(a) - len(b)) > 2: return 3
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i] + [0] * len(b)
+        for j, cb in enumerate(b, 1): cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb))
+        if min(cur) > 2: return 3
+        prev = cur
+    return prev[-1]
+
 def similar(way, *texts):
     """The same road spelled another way: the app's rule; or the same route number in another class or spelling (SR 1 / US 1,
     IS 664 / I 664, Route 690 / CR 690); or a distinctive name word in common (Dickey's Creek Rd / Dickeys Creek Road); or the
@@ -128,6 +139,8 @@ def similar(way, *texts):
     ka, kb = road_kind(way['name']), {road_kind(x) for x in re.split(r'\s*/\s*|;', t)} - {None}
     if ka and kb and ka not in kb: return False
     if a & b: return True
+    # one or two letters off (NAWNEY / NANNEYS CREEK): a typo, in a word of six letters or more
+    if any(min(len(x), len(y)) >= 6 and edits(x, y) <= 2 for x in a for y in b): return True
     # a state's abbreviation of the same word (ORCH / ORCHARD, CEMTERY / CEMETERY is not): 4+ letters, the start of a 6+ letter word
     if any(len(y) >= 6 and y.startswith(x) or len(x) >= 6 and x.startswith(y) for x in a for y in b if min(len(x), len(y)) >= 4): return True
     core = re.sub(r'\s', '', SUFFIX.sub(' ', plain(way['name'])))
@@ -140,6 +153,11 @@ PLACEHOLDER = re.compile(r'^\W*(?:(?:US|SR|CR|I|ROUTE|RTE|RT)?\s*0+|ROAD|RD|STRE
                          r'COUNTY ROAD|TOWNSHIP ROAD|TOWN ROAD|PARK ROAD|\d+)\W*$', re.I)
 
 RAMP = re.compile(r'\b(RAMPS?|RMPS?|EXIT|ENTRANCE|ENTRY|ON-?RAMP|OFF-?RAMP|CD)\b|\bRAMP|RAMP\b', re.I)
+
+def bare_number(*texts):
+    """NBI road texts that are only a route number (ROUTE 1124, CR 680 E, SR 0612): no name to match on."""
+    t = [str(x).strip() for x in texts if x and str(x).strip()]
+    return bool(t) and all(re.fullmatch(r'\W*(?:[A-Z]{1,3}|ROUTE|RTE|STATE ROUTE|COUNTY ROAD|SECONDARY ROUTE)?[\s-]*\d+[A-Z]?(?:\s*[NSEW]B?L?)?\W*', x, re.I) for x in t)
 
 def placeholder(*texts):
     """An NBI road text that names no road (ROUTE 0000, ROAD, FOREST ROAD, UNNAMED ROAD, RAMP G): only the map can say which it is."""
@@ -267,7 +285,7 @@ def no_name(text):
     """An under text that names no road: digits only (AZ 00000) or directions only (NY 'Eastbound / Westbound')."""
     return not set(re.findall(r'[A-Z]+', plain(text))) - DIRECTION_WORDS
 
-def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None):
+def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None, fixed=None):
     """Correlates the state's NBI rows with OSM's roads (in place: mapped road names added to 'carried' / 'under'), then returns the rows
     to add: railroad overpasses and short bridges with a posted limit. base: {structure: the 2025 build's under text}, kept as evidence:
     a road under the structure that 2025 named (NY's 2025 "RTE I278") and 2026 does not is mapped when OSM has it crossing there."""
@@ -282,7 +300,16 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None):
         lb = label(ways[tp[1]]); r[UNDER] = f'{r[UNDER]} / {lb}' if r[UNDER] else lb
         stats['map: road under placed by the Census road file, mapped'] += 1
         review.setdefault('mapped', []).append({'state': st, 'structure': r[ID], 'how': 'census under', 'at': [r[LAT], r[LNG]], 'under': r[UNDER]}); return True
+    fixed = fixed or {}
     for r in nbi:
+        f = fixed.get(f'{st}:{key(r[ID])}')
+        if f:
+            # checked by hand on Google Maps and the map (bridges-mapping.json): the map's road names, and the place when the NBI's is off
+            if f.get('at'): r[LAT], r[LNG] = f['at']
+            if f.get('on'): r[CARRIED] = f"{r[CARRIED]} / {f['on']}" if r[CARRIED] else f['on']
+            if f.get('under'): r[UNDER] = f"{r[UNDER]} / {f['under']}" if r[UNDER] else f['under']
+            stats['map: checked by hand (bridges-mapping.json)'] += 1
+            continue
         near = ix.near(r[LAT], r[LNG], 300)
         cands = {wi: d for wi, d in near.items() if ways[wi]['bridge'] and ways[wi]['hw']}
         under_of = lambda wi: [ways[wj] for wj in ix.crossing(wi) if ways[wj]['hw'] and ways[wj]['layer'] < ways[wi]['layer']]
@@ -328,8 +355,17 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None):
             else:
                 tp = T.place(tiger, r[LAT], r[LNG], (r[CARRIED], r[ON]), ways, ix, similar, label, placeholder)
                 ramps = [wi for wi, d in cands.items() if d <= 150 and str(ways[wi]['hw']).endswith('_link')]
+                at = sorted(((wi, d) for wi, d in near.items() if d <= 60 and ways[wi]['hw'] and label(ways[wi]) and not str(ways[wi]['hw']).endswith('_link')),
+                            key=lambda t: t[1])
+                one = at and at[0][1] <= 20 and len({label(ways[wi]) for wi, _ in at}) == 1
                 if RAMP.search(f'{r[CARRIED]} {r[ON]}') and ramps:
                     s = min(ramps, key=cands.get); stats['map: on-road is a ramp, the map\'s ramp bridge there'] += 1
+                elif one and (placeholder(r[CARRIED], r[ON]) or (bare_number(r[CARRIED], r[ON]) and not numbers(ways[at[0][0]]['ref']) | numbers(ways[at[0][0]]['name']))):
+                    # the NBI names no road (ROUTE 0000), or only a number the map does not carry (Route 1124 = Stokesland Avenue): the one
+                    # named road on the point (within 20 m, no other within 60 m) is it
+                    lb = label(ways[at[0][0]]); r[CARRIED] = f'{r[CARRIED]} / {lb}' if r[CARRIED] else lb
+                    stats['map: NBI gives no road name, the one road on the point'] += 1
+                    review.setdefault('mapped', []).append({'state': st, 'structure': r[ID], 'how': 'one road', 'at': [r[LAT], r[LNG]], 'carried': r[CARRIED]})
                 elif tp and tp[0] == 'map' and not RAMP.search(f'{r[CARRIED]} {r[ON]}'):  # a ramp is never its highway's main line
                     # the Census road file has the bridge's road here, and the map's road lies on it: the map's name is added; the point
                     # moves onto the map's bridge on that road within 300 m, or onto the road when the NBI point is off it by over 150 m

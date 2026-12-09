@@ -454,7 +454,8 @@ def validate(states, records, work, year):
             base = {V.key(r[2]): r[5] for r in build_rows(st, os.environ['BRIDGES_BASE'])} if os.environ.get('BRIDGES_BASE') else {}
             import bridges_tiger as T
             tiger = T.Tiger(fips[st], cty) if cty and os.environ.get('BRIDGES_CENSUS_ROADS') != 'off' else None
-            try: more = B.check_roads(st, rows + added, roads, stats, mapping, base, tiger)
+            fixed = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bridges-mapping.json')))['bridges']
+            try: more = B.check_roads(st, rows + added, roads, stats, mapping, base, tiger, fixed)
             except Exception as e: print(f'bridges: {st} map roads check skipped ({e!r})')
             finally:
                 if not od_set and os.path.exists(roads): os.remove(roads)

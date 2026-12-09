@@ -1,0 +1,15 @@
+{
+ "about": "Bridges whose road the build could not match to the map by itself, checked by hand on Google Maps and OpenStreetMap. Key: '<ST>:<structure number without leading zeros>'. on / under: the map's road label (ref / name) added to the bridge's road on / under it; at: [lat, lng] when the NBI point is off the bridge. checked: who, how, when.",
+ "bridges": {
+  "VA:20215": {
+   "on": "Stokesland Avenue",
+   "note": "Route 1124 is Stokesland Ave, over Rutledy Creek",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:20632": {
+   "on": "Corn Tassel Trail",
+   "note": "ROUTE 0000 is Corn Tassel Trail, over Mulberry Creek at the lake",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  }
+ }
+}
