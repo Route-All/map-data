@@ -2,8 +2,8 @@
 # network give each OpenStreetMap way, and the roads only they have. Run by hand once a year when TIGER/Line publishes (and after a DOT recipe
 # changes); the daily Roads build reads the published files (roads/ingest.mjs fetch) and never downloads TIGER itself.
 #
-# The extracts are fetched three at a time (Geofabrik refuses many at once), then one job per state, 20 at a time (wall clock is about the
-# fetch, ~15 min, plus Texas's ~80 min); each uploads its file and its coverage (<ST>.coverage.json: the
+# The extracts are fetched ten at a time, then one job per state, 20 at a time, longest first (wall clock is about the fetch, ~40 min,
+# plus Texas's ~140 min); each uploads its file and its coverage (<ST>.coverage.json: the
 # road-names audit's road-missing / name-missing measure, from ingest.py). A summary job prints one table of every state. With `publish`
 # (by hand only), one publish job: ingest/<year>/<ST>-<sha>.json.gz, then ingest/current.json LAST (publish.mjs KIND=ingest, inside the
 # dataset's lock), then the Roads build is started with force, so the tiles carry it the same hour. A failed state keeps its live file;
@@ -43,6 +43,10 @@ on:
         description: Ingest from this run's fetched extracts and county zips instead of downloading them again
         type: string
         default: ''
+      skip_cache:
+        description: Do not copy the extracts to osm-cache/ (with publish off, the run writes nothing to R2)
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -64,7 +68,8 @@ jobs:
         env:
           STATES: ${{ inputs.states || 'all' }}
         run: |
-          all="AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY"
+          # Longest first (each state job's minutes, 12-04 run), so Texas (~140 min) and California start in the first wave, not the last.
+          all="TX CA VA NC OH NY AZ FL AL PA MI TN OK WI CO IL SC MO GA IN WA MN UT KS IA MT NJ MD WV OR MA KY LA NV NE NM AR WY ID CT ME MS ND SD NH AK DE VT HI RI DC"
           want=$([ "$STATES" = all ] && echo "$all" || echo "$STATES" | tr '[:lower:],' '[:upper:] ')
           for s in $want; do case " $all " in *" $s "*) ;; *) echo "::error::unknown state $s"; exit 1;; esac; done
           echo "states=$(printf '%s\n' $want | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
@@ -87,8 +92,10 @@ jobs:
           gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$FROM/artifacts?per_page=100" --jq '.artifacts[].name' > artifacts.txt
           node roads/runcheck.mjs run.json artifacts.txt "$GITHUB_SHA" $STATES
 
-  # The extracts (and the Census's county zips) first, three at a time: Geofabrik refuses runners that download many at once (dry run 2026-11-30: AL, MA, ME, AR and MI
-  # "Could not connect" for 30 min with 20 jobs downloading). Each is cut to highways, waterways and railways and handed on as an artifact.
+  # The extracts (and the Census's county zips) first, ten at a time. Geofabrik refuses some runners' addresses whatever the count (dry run 2026-11-30:
+  # 5 of 20 at once; Roads 2026-12-07: one of 3), and fetch-state.sh then takes our cached copy or the mirror, and fetch-again a new runner.
+  # Three at a time took 135 min for 51 states (2026-12-04) with every state job waiting on the last; ten: ~40 min, California's download
+  # (~36 min) the floor. Each is cut to highways, waterways and railways and handed on as an artifact.
   fetch:
     needs: plan
     if: ${{ inputs.from_run == '' && inputs.fetch_from == '' }}
@@ -98,7 +105,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 10
       matrix:
         st: ${{ fromJson(needs.plan.outputs.states) }}
     defaults:
@@ -142,7 +149,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 10
       matrix:
         st: ${{ fromJson(needs.plan.outputs.states) }}
     defaults:
@@ -155,7 +162,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         working-directory: .
-        run: echo "n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=pbf-${{ matrix.st }}" --jq .total_count)" >> "$GITHUB_OUTPUT"
+        # Assigned first, so a failed API call fails this step (inside echo it would leave n empty and skip the build silently).
+        run: n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=pbf-${{ matrix.st }}" --jq .total_count); echo "n=$n" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.had.outputs.n == '0'
@@ -257,7 +265,7 @@ jobs:
   # when Geofabrik refuses a runner. Runs even when some fetches failed, so the states that did download stay fresh.
   cache-extracts:
     needs: [fetch, fetch-again]
-    if: ${{ !cancelled() && inputs.from_run == '' && inputs.fetch_from == '' }}
+    if: ${{ !cancelled() && inputs.from_run == '' && inputs.fetch_from == '' && !inputs.skip_cache }}
     # Only a fallback for later runs: its failure must not fail this run, which from_run needs to be a success.
     continue-on-error: true
     runs-on: ubuntu-latest
