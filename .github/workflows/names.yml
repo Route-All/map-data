@@ -89,7 +89,7 @@ jobs:
   # Same lists as shard.
   shard-again:
     needs: shard
-    if: ${{ !cancelled() && needs.shard.result == 'failure' }}
+    if: ${{ !cancelled() && (needs.shard.result == 'failure' || needs.shard.result == 'cancelled') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -125,7 +125,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         working-directory: .
-        run: echo "n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=names-${{ matrix.n }}" --jq .total_count)" >> "$GITHUB_OUTPUT"
+        # Assigned first, so a failed API call fails this step (inside echo it would leave n empty and skip the build silently).
+        run: n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=names-${{ matrix.n }}" --jq .total_count); echo "n=$n" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.had.outputs.n == '0'
         with:
