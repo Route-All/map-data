@@ -435,7 +435,7 @@ def validate(states, records, work, year):
     shards_dir, shard = os.environ.get('BRIDGES_SHARDS_DIR'), os.environ.get('BRIDGES_SHARD')
     if shards_dir:
         # the per-state work was done by the parallel jobs (BRIDGES_SHARD): take their rows, counts and review lists; every state or none
-        for fn in sorted(os.listdir(shards_dir)):
+        for fn in sorted(os.listdir(shards_dir) if os.path.isdir(shards_dir) else []):
             if not fn.startswith('shard-'): continue
             d = json.load(gzip.open(os.path.join(shards_dir, fn)))
             for st, v in d['states'].items(): states[st][:] = v['rows']; per[st] = v['stats']; totals.update(v['stats'])

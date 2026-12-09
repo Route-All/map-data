@@ -66,6 +66,7 @@ jobs:
           name: bridges-shard-${{ matrix.shard }}
           path: roads/.build/shard-*.json.gz
           if-no-files-found: ignore
+          include-hidden-files: true # .build is a hidden folder, which upload-artifact skips by default
           retention-days: 3
 
   bridges:
