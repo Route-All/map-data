@@ -1245,6 +1245,41 @@
    "on": "Rock City Road",
    "note": "county tour route 82 over Stony Kill: Google and the map both name the road at the point Rock City Road",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1095140": {
+   "on": "CR 23 / County Road 23",
+   "note": "Sidney Road over I-88 = CR 23 (map bridge way at 1 m; the I-88 at the point is the road below)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:1029500": {
+   "on": "CR 55 / County Road 55",
+   "note": "Bacon School Hall road over I-86 = CR 55 (map bridge way at 0 m; I-86 is the road below)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3350230": {
+   "on": "CR 30 / Long Hill Road",
+   "note": "NBI 'Smith Rd' over Bumps Creek: Google and the map both have Long Hill Road, route 30, at the point",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3302930": {
+   "on": "CR 2",
+   "note": "Little Westkill Road bridge over Schoharie Creek: the map's bridge way at the point (2 m) is CR 2, the crossing from NY 23A to Fuller Rd on Google",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3047790": {
+   "on": "CR 16 / County Highway 16",
+   "note": "NBI 'Dalton Rd' over Baker Creek: Google shows route 16 at the point; map CR 16 (0 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3352110": {
+   "on": "CR 11 / Bridge Street",
+   "note": "Pindars Corners Road over Charlotte Creek = Delaware County Road 11 (Google + map bridge way, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3352120": {
+   "on": "CR 11 / Bridge Street",
+   "note": "Pindars Corners Road over a branch of Charlotte Creek = Delaware County Road 11 (Google; map way at 3 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
