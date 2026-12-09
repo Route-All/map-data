@@ -316,7 +316,12 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None, fixed
         """Why a bridge is on the review list: the map has no road there, has one with no name or number, or names it otherwise."""
         close = [wi for wi, d in near.items() if d <= 30 and ways[wi]['hw']]
         if not any(ways[wi]['hw'] for wi, d in near.items() if d <= 150): return 'no map road'
-        if close and not any(label(ways[wi]) for wi in close): return 'map road unnamed'
+        if close and not any(label(ways[wi]) for wi in close):
+            # an unnamed driveway or track at the bridge, a named public road beside it: checked on Google in Virginia, these are private
+            # driveways and school or church drives off the named road, which a truck on that road never crosses
+            if any(ways[wi]['hw'] in ('service', 'track') for wi in close) and any(label(ways[wi]) and ways[wi]['hw'] in ROADS for wi, d in near.items() if d <= 60):
+                return 'side road unnamed on the map'
+            return 'map road unnamed'
         return 'named differently'
     def under_by_census(r):
         """The road under, placed by the Census road file within 300 m and a named map road on it: the map's name added."""

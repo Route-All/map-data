@@ -330,6 +330,46 @@
    "note": "MAP GAP: Riverpark Rd here is Green Hill Park Rd on Google; the OSM way carries no name",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29728": {
+   "note": "PRIVATE DRIVEWAY: Adkins Rd: driveway off Lesters Fork Rd (650) over Lester Fork; no named road on OSM or Google; trucks on the state road do not cross it",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29736": {
+   "note": "PRIVATE DRIVEWAY: Rhonda Lester bridge road: driveway off Knox Creek Dr (652) (cloud on Google imagery); no named road on OSM or Google; trucks on the state road do not cross it",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:30533": {
+   "note": "PRIVATE DRIVEWAY: private entrance off Lesters Fork Rd (650) over Lester Fork; no named road on OSM or Google; trucks on the state road do not cross it",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29732": {
+   "note": "PRIVATE DRIVEWAY: Lois Matney bridge: driveway off Hurley Rd (643); no named road on OSM or Google; trucks on the state road do not cross it",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80811000003069": {
+   "on": "Forest Road 714",
+   "note": "Butt Mtn Road is FR 714 in OSM (same road as VA:80811000003197; Google: Little Meadow Rd)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:8427": {
+   "on": "Branch Creek Lane",
+   "note": "Branch Creek Rd is Branch Creek Ln off Big Stony Creek Rd (635) on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80813000003068": {
+   "on": "SR 614 / Jennings Creek Road",
+   "note": "Chestnut Mtn Road at this point is Jennings Creek Rd (614) on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29518": {
+   "note": "MAP GAP: Airport Dr (SR 281 bypass) over Pocahontas Pkwy (VA 895) interchange; the OSM way carries no name or ref",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
