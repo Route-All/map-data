@@ -655,6 +655,86 @@
    "note": "NBI point off: VA 28 northbound crosses I-66 about 500 m east (Google); the point is on I-66 by a new interchange ramp (map unnamed motorway_link bridge 983276924)",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100041P0000000": {
+   "on": "Dulles Access Road",
+   "note": "NBI 'EB/WB DIAAH' = Dulles International Airport Access Highway; the nearest map bridge way (0-12 m) is Dulles Access Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100010P0000000": {
+   "on": "Dulles Access Road",
+   "note": "NBI 'EB/WB DIAAH' = Dulles International Airport Access Highway; the nearest map bridge way (0-12 m) is Dulles Access Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100009P0000000": {
+   "on": "Dulles Access Road",
+   "note": "NBI 'EB/WB DIAAH' = Dulles International Airport Access Highway; the nearest map bridge way (0-12 m) is Dulles Access Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100014P0000000": {
+   "on": "Dulles Access Road",
+   "note": "NBI 'EB/WB DIAAH' = Dulles International Airport Access Highway; the nearest map bridge way (0-12 m) is Dulles Access Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100013P0000000": {
+   "on": "Dulles Access Road",
+   "note": "NBI 'EB/WB DIAAH' = Dulles International Airport Access Highway; the nearest map bridge way (0-12 m) is Dulles Access Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100039P0000000": {
+   "on": "Dulles Access Road",
+   "note": "NBI 'EB/WB DIAAH' = Dulles International Airport Access Highway; the nearest map bridge way (0-12 m) is Dulles Access Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100035P0000000": {
+   "on": "Dulles Access Road",
+   "note": "NBI 'EB/WB DIAAH' = Dulles International Airport Access Highway; the nearest map bridge way (0-12 m) is Dulles Access Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100038P0000000": {
+   "on": "Dulles Access Road",
+   "note": "NBI 'EB/WB DIAAH' = Dulles International Airport Access Highway; the nearest map bridge way (0-12 m) is Dulles Access Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100040P0000000": {
+   "on": "Dulles Access Road",
+   "note": "NBI 'EB/WB DIAAH' = Dulles International Airport Access Highway; the nearest map bridge way (0-12 m) is Dulles Access Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100003P0000000": {
+   "on": "Dulles Access Road",
+   "note": "NBI 'EB/WB DIAAH' = Dulles International Airport Access Highway; the nearest map bridge way (0-12 m) is Dulles Access Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100004P0000000": {
+   "on": "Dulles Access Road",
+   "note": "NBI 'EB/WB DIAAH' = Dulles International Airport Access Highway; the nearest map bridge way (0-12 m) is Dulles Access Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100024P0000000": {
+   "note": "Road A Extension at Dulles Airport; on the map unnamed motorway_link bridge ways 8800142 / 8811975",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100065P0000000": {
+   "on": "VA 267 Toll / Dulles Toll Road",
+   "note": "NBI 'Old EB Airport Road': the map's bridge way at the point (0 m) is the Dulles Toll Road eastbound, way 137607443",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100025P0000000": {
+   "note": "south access road to the Dulles Airport satellite area; on the map an unnamed service way 129176551",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100026P0000000": {
+   "note": "north access road to the Dulles Airport satellite area; on the map an unnamed service way 129176549",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80804000001005": {
+   "note": "forest road off FR 1863 Cedar Creek Road; on the map an unnamed track 545060431 at the point",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
