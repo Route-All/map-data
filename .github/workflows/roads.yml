@@ -28,8 +28,9 @@ on:
 
 permissions: {}
 
+# A shards_only test never holds up (or, as a third run in the group, cancels) a real build waiting in the roads queue.
 concurrency:
-  group: roads
+  group: ${{ inputs.shards_only && format('roads-test-{0}', github.run_id) || 'roads' }}
   cancel-in-progress: false
 
 jobs:
@@ -79,8 +80,8 @@ jobs:
       # One shard's refused download must not cancel the other seven: re-run the failed shard (gh run rerun --failed) and the finish runs.
       fail-fast: false
       # No max-parallel. Geofabrik refuses some runners' addresses whatever the count (2026-12-02: 2 of 8 at once; 2026-12-07: Georgia with
-      # only 3 at once), so 3 at a time (3 waves, ~80 min) did not prevent it. extract.sh now retries 15 min, then takes the OpenStreetMap
-      # France mirror, so a refused runner costs minutes, not the run.
+      # only 3 at once), so 3 at a time (3 waves, ~80 min) did not prevent it. extract.sh retries 15 min, then takes the OpenStreetMap France
+      # mirror; the mirror carries only 10 states (CA CO FL GA IL MI NY NC TX VA), so a shard refused for longer elsewhere fails: rerun it.
       matrix:
         include:
           - n: 1
