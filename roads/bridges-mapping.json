@@ -755,6 +755,11 @@
    "note": "NBI point wrong: CR 637 Alleghany Spring Road over Stradletons Branch runs near Shawsville around 37.1315,-80.2644 (Google), about 15 km east; the point sits on SR 675 Smith Creek Road",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:19980": {
+   "note": "industrial access road into Leclerc Foods off Old Abingdon Highway over Beaver Creek, Bristol (Google); on the map an unnamed service bridge way 910385078",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
