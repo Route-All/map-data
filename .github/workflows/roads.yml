@@ -21,6 +21,10 @@ on:
         description: Build even if Geofabrik has nothing newer
         type: boolean
         default: false
+      shards_only:
+        description: Build the 8 shards and stop (no finish, nothing published), to test the shards
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -62,7 +66,8 @@ jobs:
         run: npm test && (cd ../format && npm test)
 
   # The per-state work on 8 runners at once (build.sh NO_FINISH=1): the time is Geofabrik's downloads and the per-state cuts,
-  # 183 of a build's ~200 min on one runner (2026-11-30). Shards are balanced by each state's measured time (~23 min each).
+  # 183 of a build's ~200 min on one runner (2026-11-30). Shards are balanced by each state's measured time (~23-30 min each), and all 8
+  # run at once: ~30 min, then the finish (~50 min).
   shard:
     needs: check
     if: needs.check.outputs.newer == 'true'
@@ -73,9 +78,9 @@ jobs:
     strategy:
       # One shard's refused download must not cancel the other seven: re-run the failed shard (gh run rerun --failed) and the finish runs.
       fail-fast: false
-      # Geofabrik refuses GitHub runners when too many download at once (curl 7: shards 6 and 2 on 2026-12-02 with 8 at once);
-      # Ingest's fetch jobs run 3 at a time for the same reason. 8 shards in ~3 waves: ~70 min, then the finish.
-      max-parallel: 3
+      # No max-parallel. Geofabrik refuses some runners' addresses whatever the count (2026-12-02: 2 of 8 at once; 2026-12-07: Georgia with
+      # only 3 at once), so 3 at a time (3 waves, ~80 min) did not prevent it. extract.sh now retries 15 min, then takes the OpenStreetMap
+      # France mirror, so a refused runner costs minutes, not the run.
       matrix:
         include:
           - n: 1
@@ -132,7 +137,7 @@ jobs:
 
   roads:
     needs: [check, shard]
-    if: needs.check.outputs.newer == 'true'
+    if: needs.check.outputs.newer == 'true' && !inputs.shards_only
     runs-on: ubuntu-latest
     permissions:
       contents: read
