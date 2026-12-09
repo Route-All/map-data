@@ -975,6 +975,56 @@
    "on": "I 678 / Van Wyck Expressway",
    "note": "NBI 'JFK Terminal 4 access road': Google labels the road at the point JFK Access Rd, the Van Wyck's continuation; the map's bridge way there is the Van Wyck Expressway, 46932160 (1 m)",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3344650": {
+   "on": "CR 1 / County Road 1",
+   "note": "Pine Island Turnpike over Rutgers Creek = Orange County Route 1 (Google shows route 1 at the point; map CR 1)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3344790": {
+   "on": "CR 22 / County Road 22",
+   "note": "Johnson-South Centerville Road over Indigot Creek = Orange County Route 22 (Google route 22 / S Plank Rd at the point; map CR 22)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3344430": {
+   "on": "CR 17 / County Road 17",
+   "note": "Thompson Ridge Road over Dwaar Kill = Orange County Route 17 (Google route 17 at the point; map CR 17)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3369280": {
+   "on": "CR 36 / Leber Road",
+   "note": "NBI 'Lieber Rd' is Leber Road, Rockland CR 36 (Google Leber Rd at the point)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3344780": {
+   "on": "CR 22 / County Route 22",
+   "note": "South Centerville / Johnson-South Centerville Road = Orange County Route 22 (map way 698022486 at the point)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3344610": {
+   "on": "Echo Lake Road",
+   "note": "NBI 'Cheechunk Rd': Google and the map both name the road at the point Echo Lake Road; Cheechunk Road starts ~300 m east (map bridge way 48622999)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3355430": {
+   "on": "CR 23 / County Road 23",
+   "note": "NBI 'Swamp Pond' road: Google shows route 23 at the point by Luxton Lake Rd; map CR 23 bridge way 861134158",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3355440": {
+   "on": "CR 23 / County Road 23",
+   "note": "Lumberland-Mount Hope Road = Sullivan County Route 23 (Google route 23; map way 20187796 at the point)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:2270530": {
+   "on": "Mile Hill Road",
+   "note": "NBI 'Little Italy Rd', Highland: Google and the map name the road at the point Mile Hill Road (map bridge way 82249352)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:3346160": {
+   "on": "Boulevard Road",
+   "note": "NBI 'Boulevard' = Boulevard Road (map bridge way 402550220, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
