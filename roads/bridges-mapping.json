@@ -465,6 +465,26 @@
    "on": "Chamberlayne Road",
    "note": "NBI 'Access Road' is the old two-lane bridge beside US 301 over the Chickahominy (Google satellite); on the map Chamberlayne Road, tertiary bridge way 48841524",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:30594": {
+   "note": "NBI point wrong: Allenbend Road is in Innsbrook, Henrico, about 32 km west at 37.6595,-77.5972 (Google); the point sits in a field near Mechanicsville Turnpike",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:901": {
+   "note": "private road off VA 269 Longdale Furnace Road (Google); on the map an unnamed service bridge way 944189648",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80803000001037": {
+   "on": "SR 606 / Sulphur Spring Road",
+   "note": "NBI 'Forest Highway': the forest highway here is Sulphur Spring Road (Google: Sulfur Spring Rd) by Dolly Ann Drive; map way 1284285521 23 m",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80805000001083": {
+   "on": "FR 91 / Sherando Lake Road",
+   "note": "NBI 'Forest Road' in the Sherando Lake recreation area over North Fork Back Creek (Google); map FR 91 Sherando Lake Road 12 m",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
