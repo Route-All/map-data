@@ -370,6 +370,46 @@
    "note": "MAP GAP: Airport Dr (SR 281 bypass) over Pocahontas Pkwy (VA 895) interchange; the OSM way carries no name or ref",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29730": {
+   "note": "Rebel Bridge Rd: private crossing of Knox Creek off SR 643 Hurley Road (Google satellite); not a named way on the map",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29729": {
+   "note": "Cooper Bridge Rd: private crossing of Knox Creek off SR 643 Hurley Road near Dooley Road (Google satellite); not a named way on the map",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29751": {
+   "note": "J.J. Bridge Rd: private crossing off SR 650 Lesters Fork Road (Google satellite); not a named way on the map",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29764": {
+   "note": "Whispering Ck. Dr: private crossing of Knox Creek off SR 643 Hurley Road (Google satellite); not a named way on the map",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29822": {
+   "note": "Tester Bridge: private crossing of Pawpaw Creek off SR 645 Pawpaw Road (Google satellite); not a named way on the map",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29756": {
+   "note": "Juanita Matney Bridge: private crossing off SR 646 Guesses Fork Road at Sycamore Fork (Google satellite); not a named way on the map",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29520": {
+   "note": "Airport Drive (SR 281) over VA 895 at the Pocahontas Parkway interchange: on the map the bridge is an unnamed motorway_link (ways 173465604, 173465608)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:23791": {
+   "note": "Route 1000: the access road to Pauls Fan Company over Home Creek off SR 650 (Google); on the map an unnamed service way (bridge ways 1487213506, 1487213509)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
