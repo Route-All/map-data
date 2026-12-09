@@ -31,7 +31,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The per-state work (Geofabrik download, osmium, the road check) in 10 jobs side by side, about 5 states each, dealt by size. Free:
+  # this repo is public, so GitHub's standard runners cost nothing and up to 20 jobs run at once. One job for all 50 states took 3-4 hours.
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 350
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - name: Install osmium
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - name: Check states
+        env:
+          BRIDGES_FORCE: '1'
+          BRIDGES_SHARD: ${{ matrix.shard }}/10
+          BRIDGES_BASE: 20261127T004403Z # the 2025 NBI build, kept for good (KEEP_BUILDS): evidence of the roads under bridges
+        run: rm -rf .build && mkdir .build && python3 -u bridges.py .build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bridges-shard-${{ matrix.shard }}
+          path: roads/.build/shard-*.json.gz
+          if-no-files-found: ignore
+          retention-days: 3
+
   bridges:
+    needs: check
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -49,14 +86,15 @@ jobs:
           node-version: 22
       - name: Install
         run: npm ci --omit=dev && (cd ../format && npm ci --omit=dev)
-      - name: Free disk
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
-      - name: Install osmium
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: bridges-shard-*
+          merge-multiple: true
+          path: roads/.shards
       - name: Build
         env:
           BRIDGES_FORCE: '1'
-          BRIDGES_BASE: 20261127T004403Z # the 2025 NBI build, kept for good (KEEP_BUILDS): evidence of the roads under bridges
+          BRIDGES_SHARDS_DIR: .shards # every state's checked rows from the check jobs; a state missing stops the build
         run: rm -rf .build && mkdir .build && python3 -u bridges.py .build
       - name: Checks
         run: python3 -c "import json; print(json.dumps(json.load(open('.build/bridges-review.json'))['totals'], indent=1))"
