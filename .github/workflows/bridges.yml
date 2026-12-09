@@ -17,6 +17,11 @@ on:
   schedule:
     - cron: '41 9 3 * *' # the 3rd of each month, 09:41 UTC
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Write the build to R2 and move current.json'
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -25,7 +30,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # The per-state work (Geofabrik download, osmium, the checks) in 10 jobs side by side, about 5 states each, dealt by size. Free: this
+  # The per-state work (Geofabrik download, osmium, the checks) in 10 jobs side by side, about 5 states each, dealt by state code. Free: this
   # repo is public, so GitHub's standard runners cost nothing and up to 20 jobs run at once. One job for all 50 states took over 2.5 hours.
   check:
     runs-on: ubuntu-latest
@@ -87,7 +92,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         working-directory: .
-        run: echo "n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=bridges-shard-${{ matrix.shard }}" --jq .total_count)" >> "$GITHUB_OUTPUT"
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=bridges-shard-${{ matrix.shard }}" --jq .total_count)
+          echo "n=$n" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.had.outputs.n == '0'
         with:
@@ -146,6 +153,7 @@ jobs:
       - name: Checks
         run: python3 -c "import json; print(json.dumps(json.load(open('.build/bridges-review.json'))['totals'], indent=1))"
       - name: Publish
+        if: github.event_name == 'schedule' || inputs.publish
         env:
           R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}

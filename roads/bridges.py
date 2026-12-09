@@ -411,9 +411,10 @@ def validate(states, records, work, year):
         return report
     order = sorted(states)
     if shard:
-        # one of n parallel jobs ('i/n'): the states dealt largest first, round the jobs, so each job gets about the same number of rows
+        # one of n parallel jobs ('i/n'): the states dealt by code, round the jobs. Not by row count: each job reads FHWA itself, and a
+        # republish mid-run could reorder the counts and put a state in two jobs or none (none stops the build: the missing check above)
         i, n = map(int, shard.split('/'))
-        order = sorted(sorted(states, key=lambda st: -len(states[st]))[i::n])
+        order = sorted(states)[i::n]
     tmp = tempfile.mkdtemp(dir=work); failed = []
     t0 = time.time()
     for st in order:
