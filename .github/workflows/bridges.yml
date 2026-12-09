@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 150
+    timeout-minutes: 350
     defaults:
       run:
         working-directory: roads
@@ -50,7 +50,7 @@ jobs:
       - name: Build
         env:
           BRIDGES_FORCE: '1'
-        run: rm -rf .build && mkdir .build && python3 bridges.py .build
+        run: rm -rf .build && mkdir .build && python3 -u bridges.py .build
       - name: Checks
         run: python3 -c "import json; print(json.dumps(json.load(open('.build/bridges-review.json'))['totals'], indent=1))"
       - name: Publish
