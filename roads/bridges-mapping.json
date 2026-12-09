@@ -965,6 +965,16 @@
    "note": "Rye Nature Center drive: on the map an unnamed service bridge, way 219467530",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5525130": {
+   "on": "Eastern Road",
+   "note": "NBI 'Boundary Rd' at JFK: Google and the map both name the road at the point Eastern Road (map way 843927004, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "NY:5524330": {
+   "on": "I 678 / Van Wyck Expressway",
+   "note": "NBI 'JFK Terminal 4 access road': Google labels the road at the point JFK Access Rd, the Van Wyck's continuation; the map's bridge way there is the Van Wyck Expressway, 46932160 (1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
