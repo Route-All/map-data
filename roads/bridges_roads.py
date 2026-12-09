@@ -317,7 +317,7 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None, fixed
             if f.get('at'): r[LAT], r[LNG] = f['at']
             if f.get('on'): r[CARRIED] = f"{r[CARRIED]} / {f['on']}" if r[CARRIED] else f['on']
             if f.get('under'): r[UNDER] = f"{r[UNDER]} / {f['under']}" if r[UNDER] else f['under']
-            stats['map: checked by hand (bridges-mapping.json)'] += 1
+            stats['map: checked by hand, a map gap (road missing from the map)' if f.get('gap') else 'map: checked by hand (bridges-mapping.json)'] += 1
             continue
         near = ix.near(r[LAT], r[LNG], 300)
         cands = {wi: d for wi, d in near.items() if ways[wi]['bridge'] and ways[wi]['hw']}

@@ -10,6 +10,41 @@
    "on": "Corn Tassel Trail",
    "note": "ROUTE 0000 is Corn Tassel Trail, over Mulberry Creek at the lake",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:20631": {
+   "on": "Country Club Drive",
+   "note": "ROUTE 0000: Country Club Dr over Mulberry Creek",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:19192": {
+   "on": "Rivermont Drive",
+   "note": "Google: Rivermont Dr, route 803, over the river; OSM tags it SR 706",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:22121": {
+   "on": "SR 644 / Lake Kirby Road",
+   "note": "Google: Lake Cohoon Rd, route 639; OSM names this bridge SR 644 Lake Kirby Road (OSM may be wrong: report)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:30266": {
+   "on": "Old Mill Road",
+   "note": "Campostella Road at this point is Old Mill Rd on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80814000003220": {
+   "on": "SR 601 / Flat Ridge Road",
+   "note": "Claude Road at this point is Flat Ridge Rd (601) over Cressy Creek on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80814000003216": {
+   "on": "SR 740 / C C Camp Road",
+   "note": "Dry Run Road at this point is C C Camp Rd over East Dry Run Fork on Google and OSM",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:5140206P0000000": {
+   "note": "MAP GAP: Google has Rock Castle Rd along Rock Castle Creek here; OSM has no road",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
