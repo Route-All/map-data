@@ -117,6 +117,8 @@ def feature_name(s):
         if not p or p.isdigit(): continue
         i = re.match(r'^(\d+)IX?(?:\s?\d[\dA-Z]*)?$', p)
         if i: out.append(f'I {int(i.group(1))}'); continue
+        r = re.fullmatch(r'0*(\d+[A-Z]?) 0*\1 \d{6,}', p)  # '60 60 52013001': a touring route (US or NY) and its LRS code
+        if r: out.append(f'ROUTE {r.group(1)}'); continue
         if re.fullmatch(r'[\dA-Z ]*\d{5,}[\dA-Z]*', p) or re.fullmatch(r'\d+[A-Z]+\d[\dA-Z]{3,}', p): continue  # an LRS code, no road name
         p = re.sub(r'^(US|NY|I)(\d+[A-Z]?)\b\s*-?\s*', lambda m: f'{m.group(1)} {m.group(2)} / ', p).rstrip(' /')
         out += p.split(' / ')
