@@ -27,8 +27,10 @@ jobs:
   shard:
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    # A refused shard is built again by shard-again; the run stays green when that works.
+    continue-on-error: true
     strategy:
-      # One refused shard must not cancel the other seven: re-run it (gh run rerun --failed) and the publish runs.
+      # One refused shard must not cancel the other seven.
       fail-fast: false
       matrix:
         include:
@@ -86,10 +88,10 @@ jobs:
 
   # A runner Geofabrik refuses is refused on every try (2026-12-09 test: shards 2 and 3, 31 refusals each in 15 min; the other six none), and
   # the mirror carries only 10 states: the failed shards once more, each on a new runner. A shard that uploaded its names skips every step.
-  # Same lists as shard.
+  # Runs every time: a built shard skips every step (seconds). Same lists as shard.
   shard-again:
     needs: shard
-    if: ${{ !cancelled() && (needs.shard.result == 'failure' || needs.shard.result == 'cancelled') }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -168,7 +170,7 @@ jobs:
   publish:
     needs: [shard, shard-again]
     # Every shard built, the first time or again (finish below refuses fewer than 51 states).
-    if: ${{ !cancelled() && (needs.shard.result == 'success' || needs.shard-again.result == 'success') }}
+    if: ${{ !cancelled() && needs.shard-again.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # publish=false uploads nothing, so it never waits in (or cancels a run pending in) the roads queue.
