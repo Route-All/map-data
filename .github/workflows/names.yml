@@ -88,8 +88,9 @@ jobs:
     needs: shard
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # publish=false uploads nothing, so it never waits in (or cancels a run pending in) the roads queue.
     concurrency:
-      group: roads
+      group: ${{ inputs.publish && 'roads' || format('names-test-{0}', github.run_id) }}
       cancel-in-progress: false
     defaults:
       run:
