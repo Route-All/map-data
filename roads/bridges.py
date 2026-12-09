@@ -360,6 +360,46 @@ def nti_states(year, data=None):
         if row: out.setdefault(st, []).append(row)
     return out
 
+def live_rows(st):
+    """The live build's rows for st ([] when there is none). LIVE_DIR=<folder of <ST>.json.gz> reads a saved copy instead."""
+    d = os.environ.get('LIVE_DIR')
+    try:
+        if d: return json.load(gzip.open(os.path.join(d, f'{st}.json.gz')))['bridges'] if os.path.exists(os.path.join(d, f'{st}.json.gz')) else []
+        ptr = json.loads(get(LIVE))
+        return json.loads(gzip.decompress(get(f"https://tiles.routeall.app/{ptr['path']}/{st}.json.gz")))['bridges']
+    except Exception as e:
+        print(f'bridges: live {st} not read ({e}); nothing carried forward'); return []
+
+def validate(states, records, work, year):
+    """bridges_validate's checks on an SNBI build, and the year's tunnels added, in place. Each input is optional: a check whose source
+    cannot be read is skipped and said so. Writes <work>/bridges-review.json (totals, per state, signs to look at). Local runs:
+    CENSUS_FILE, NTI_FILE, LIVE_DIR, OSM_DIR=<folder of <ST>.geojsonl>, BRIDGES_OSM=off."""
+    import collections, tempfile, bridges_validate as V
+    try: cty = V.counties(open(os.environ['CENSUS_FILE'], 'rb').read() if os.environ.get('CENSUS_FILE') else get(V.COUNTIES))
+    except Exception as e: cty = None; print(f'bridges: county check skipped ({e})')
+    try: tunnels = next((t for y in (year, year - 1) if (t := nti_states(y, open(os.environ['NTI_FILE'], 'rb').read() if os.environ.get('NTI_FILE') else None))), {})
+    except Exception as e: tunnels = {}; print(f'bridges: tunnels skipped ({e})')
+    fips = {v: int(k) for k, v in STATES.items()}
+    totals, per, review, state_rings = collections.Counter(), {}, [], {}
+    tmp = tempfile.mkdtemp(dir=work)
+    for st in sorted(states):
+        stats = collections.Counter(); rows = states[st]; tun = tunnels.get(st, [])
+        V.check_state(st, fips[st], rows, records.get(st, []), live_rows(st), cty, stats, state_rings)
+        signs = None
+        if os.environ.get('BRIDGES_OSM') != 'off':
+            od = os.environ.get('OSM_DIR')
+            if od and os.path.exists(os.path.join(od, f'{st}.geojsonl')):
+                with open(os.path.join(od, f'{st}.geojsonl')) as h: signs = V.osm_signs(h)
+            elif not od: signs = V.fetch_signs(st, tmp)
+        added = V.merge_signs(st, rows, tun, signs, stats, review) if signs is not None else []
+        if signs is None: stats['osm: not checked'] += 1
+        rows += tun + added; stats['tunnels (NTI)'] += len(tun)
+        per[st] = dict(stats); totals.update(stats)
+    os.rmdir(tmp)
+    report = {'totals': dict(totals), 'states': per, 'signs_below_nbi': review}
+    with open(os.path.join(work, 'bridges-review.json'), 'w') as f: json.dump(report, f, indent=1)
+    return report
+
 def main(argv):
     if len(argv) < 2: sys.exit('usage: python3 bridges.py <work> [<NBI zip or txt, or a folder of SNBI <ST><yy>.json[.gz]>]')
     work = argv[1]; os.makedirs(work, exist_ok=True)
@@ -383,7 +423,7 @@ def main(argv):
         source = next((h for y in range(this, this - 3, -1) for h in (snbi_head(y), fhwa_head(y)) if h), None)
         if not source: sys.exit('no FHWA NBI file found for the last three years')
         live = live_build()
-        if not should_build(source, live and live.get('source')):
+        if os.environ.get('BRIDGES_FORCE') != '1' and not should_build(source, live and live.get('source')):
             print(f"bridges: FHWA's {source['year']} file is the one live ({source['lastModified']}); nothing to build"); return
         if source.get('format') != 'snbi':
             path = os.path.join(work, 'nbi.zip')
@@ -391,17 +431,18 @@ def main(argv):
             with urllib.request.urlopen(req, timeout=300) as r, open(path, 'wb') as f:
                 while chunk := r.read(1 << 20): f.write(chunk)
             if source['bytes'] and os.path.getsize(path) != source['bytes']: sys.exit(f"downloaded {os.path.getsize(path)} bytes, FHWA said {source['bytes']}")
+    report = None
     if source.get('format') == 'snbi':
-        states, dropped = build_snbi(snbi_states(source, folder), cells)
+        records = snbi_states(source, folder)
+        states, dropped = build_snbi(records, cells)
+        report = validate(states, records, work, source['year'])
     else:
         states, dropped = build(lines_of(path), cells)
         if len(argv) == 2: os.remove(path)
-    # Tunnels from the National Tunnel Inventory of the same year (or the year before when FHWA has not posted it yet).
-    tunnels = next((t for y in (source['year'], source['year'] - 1) if (t := nti_states(y, open(os.environ['NTI_FILE'], 'rb').read() if os.environ.get('NTI_FILE') else None))), {})
-    for st, rows in tunnels.items(): states.setdefault(st, []).extend(rows)
     n = sum(len(b) for b in states.values())
     if short(n, live): sys.exit(f"{n} bridges, under {FLOOR:.0%} of the live build's {live['count']}; not publishing")
     index = write(work, states, source)
+    if report: print('bridges: checks', json.dumps(report['totals']))
     print(f"bridges: {n} in {len(index)} states, {sum(s['bytes'] for s in index.values()) / 1e6:.1f} MB gzip; dropped {dropped}")
 
 if __name__ == '__main__':
