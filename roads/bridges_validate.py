@@ -82,9 +82,10 @@ def in_county(cty, fips, county, pt, state_rings):
 def check_state(st, fips, rows, records, old_rows, cty, stats, state_rings):
     """Location and carry-forward on one state's NBI rows, in place. records: the SNBI records; old_rows: the live build's rows or []."""
     raw = {key(b.get('BID01')): b for b in records}
-    old = {key(r[ID]): r for r in old_rows}
+    exact, old = {str(r[ID]).strip(): r for r in old_rows}, {key(r[ID]): r for r in old_rows}
+    raw_exact = {str(b.get('BID01') or '').strip(): b for b in records}
     for r in rows:
-        k = key(r[ID]); b = raw.get(k, {}); o = old.get(k)
+        k = key(r[ID]); b = raw_exact.get(str(r[ID]).strip()) or raw.get(k, {}); o = exact.get(str(r[ID]).strip()) or old.get(k)
         if cty:
             here = in_county(cty, fips, b.get('BL02'), (r[LAT], r[LNG]), state_rings)
             if here is None: stats['location: no county polygons'] += 1
@@ -93,6 +94,9 @@ def check_state(st, fips, rows, records, old_rows, cty, stats, state_rings):
                 r[LAT], r[LNG] = o[LAT], o[LNG]; stats['location: 2026 point outside its county, live point kept'] += 1
             else: stats['location: outside its county in both builds (kept)'] += 1
         if not o: continue
+        if o[UNDER_FT] is not None and not any(f.get('BH13') not in (None, '') for f in b.get('Features') or []
+                                               if str(f.get('BF02') or '').upper() == 'B' and str(f.get('BF01') or '').upper().startswith('H')):
+            if r[UNDER_FT] is None or o[UNDER_FT] < r[UNDER_FT]: r[UNDER_FT] = o[UNDER_FT]; stats['under clearance: BH13 blank, live kept'] += 1
         if r[OPR_T] is None and b.get('BLR06') in (None, '') and o[OPR_T] is not None:
             r[OPR_T], r[METHOD] = o[OPR_T], o[METHOD]; stats['rating: not reported, live kept'] += 1
         if r[POSTING] is None and b.get('BLR07') in (None, '') and o[POSTING] is not None:
@@ -105,7 +109,7 @@ def check_state(st, fips, rows, records, old_rows, cty, stats, state_rings):
 def feet_of(s):
     """OSM maxheight -> feet: 13'6", 13 ft 6 in, 4.1, 4.1 m; None for default / none / below_default / unsigned."""
     s = str(s or '').strip().lower().replace('″', '"').replace('′', "'")
-    a = re.fullmatch(r"(\d+)\s*(?:'|ft|feet)\s*(?:(\d+(?:\.\d+)?)\s*(?:\"|in|inch|inches)?)?", s)
+    a = re.fullmatch(r"(\d+)\s*(?:'|ft|feet)\s*-?\s*(?:(\d+(?:\.\d+)?)\s*(?:\"|in|inch|inches)?)?", s)
     if a: return round(int(a.group(1)) + float(a.group(2) or 0) / 12, 2)
     b = re.fullmatch(r'(\d+(?:\.\d+)?)\s*(?:m)?', s)
     if b: v = float(b.group(1)); return round(v * 3.28084, 2) if v < 10 else None
@@ -121,22 +125,46 @@ def samples(c):
 
 def osm_signs(lines):
     """GeoJSON-seq lines (osmium export of w/maxheight) -> posted clearances on road ways shorter than 1 km (longer = a road-wide limit)."""
-    out = []
+    ways = []
     for line in lines:
         f = json.loads(line.lstrip('\x1e')); t = f.get('properties', {}); g = f.get('geometry') or {}
         ft = feet_of(t.get('maxheight'))
         if ft is None or g.get('type') != 'LineString' or t.get('highway') not in ROADS: continue  # garage gates are nodes or service ways
-        c = g['coordinates']; pts = samples(c)
-        if sum(m(pts[i], pts[i + 1]) for i in range(len(pts) - 1)) >= 1000: continue
-        out.append({'pts': pts, 'pt': pts[len(pts) // 2], 'ft': ft, 'raw': t.get('maxheight'), 'road': t.get('ref') or t.get('name'),
-                    'name': t.get('name'), 'tunnel': t.get('tunnel'), 'highway': t.get('highway')})
+        c = g['coordinates']
+        ways.append({'c': c, 'ft': ft, 'raw': t.get('maxheight'), 'road': t.get('ref') or t.get('name'), 'name': t.get('name'),
+                     'tunnel': t.get('tunnel'), 'highway': t.get('highway')})
+    # A limit tagged on a road split into many short ways (I 10 in Los Angeles at 14'11", 15 pieces) is one limit: ways with the same
+    # road and height that share an end are joined, and a chain of 1 km or more is a road-wide limit, not a structure.
+    parent = list(range(len(ways)))
+    def root(i):
+        while parent[i] != i: parent[i] = parent[parent[i]]; i = parent[i]
+        return i
+    ends = {}
+    for i, w in enumerate(ways):
+        for e in (w['c'][0], w['c'][-1]):
+            k = (w['road'], w['ft'], round(e[0], 6), round(e[1], 6))
+            if k in ends: parent[root(i)] = root(ends[k])
+            else: ends[k] = i
+    chains = collections.defaultdict(list)
+    for i in range(len(ways)): chains[root(i)].append(ways[i])
+    out = []
+    for ws in chains.values():
+        pts = [p for w in ws for p in samples(w['c'])]
+        if sum(line_m(w['c']) for w in ws) >= 1000: continue
+        w = min(ws, key=lambda w: line_m(w['c']))  # the shortest piece is the one under the structure
+        mid = samples(w['c']); mid = mid[len(mid) // 2]
+        out.append({'pts': pts, 'pt': mid, 'ft': w['ft'], 'raw': w['raw'], 'road': w['road'], 'name': w['name'], 'tunnel': w['tunnel'],
+                    'highway': w['highway']})
     return out
+
+def line_m(c):
+    return sum(m((c[i][1], c[i][0]), (c[i + 1][1], c[i + 1][0])) for i in range(len(c) - 1))
 
 def fetch_signs(st, tmp, run=subprocess.run):
     """Geofabrik's extract for st -> osm_signs; the pbf is deleted after. None when it cannot be had."""
     pbf, f, js = (os.path.join(tmp, f'{st}{x}') for x in ('.pbf', '-f.pbf', '.geojsonl'))
     try:
-        run(['curl', '-sfL', '--retry', '3', '-A', 'RouteAll map-data build', '-o', pbf, GEOFABRIK.format(name=NAME[st])], check=True)
+        run(['curl', '-sfL', '--retry', '3', '--max-time', '900', '-A', 'RouteAll map-data build', '-o', pbf, GEOFABRIK.format(name=NAME[st])], check=True)
         run(['osmium', 'tags-filter', '-O', '-o', f, pbf, 'w/maxheight'], check=True, capture_output=True)
         run(['osmium', 'export', '-O', '-f', 'geojsonseq', '-o', js, f], check=True, capture_output=True)
         with open(js) as h: return osm_signs(h)
@@ -153,7 +181,7 @@ def same_road(sign_road, under):
     wa, wb = (set(re.findall(r'[A-Z]{4,}', x)) - GENERIC for x in (a, b))
     return bool(wa & wb)
 
-def grid(points, cell=0.002):
+def grid(points, cell=0.003):  # 0.003 deg of longitude is > 150 m up to 69 N
     g = collections.defaultdict(list)
     for i, p in points: g[(math.floor(p[0] / cell), math.floor(p[1] / cell))].append((i, p))
     return g, cell
@@ -166,14 +194,15 @@ def merge_signs(st, rows, tunnels, signs, stats, review):
     """Adds OSM low clearances with no structure near, lowers tunnels to a lower sign on their route, reports signs below the NBI.
     rows: the state's NBI rows; tunnels: its NTI rows (changed in place). Returns the rows to add."""
     measured = grid((i, (r[LAT], r[LNG])) for i, r in enumerate(rows) if r[UNDER_REF] == 'H' or r[UNDER_FT] is not None)
-    every = grid((i, (r[LAT], r[LNG])) for i, r in enumerate(rows))
-    added = {}
+    added, near_added = {}, collections.defaultdict(list)
     for s in signs:
         under = [rows[i] for i in {i for p in s['pts'] for i in within(measured, p, 120)} if same_road(s['road'], rows[i][UNDER])]
         if under:
             # one tagged way can pass under several structures: the tag is the lowest along it, so only the lowest is compared
             r = min((r for r in under if r[UNDER_FT] is not None), key=lambda r: r[UNDER_FT], default=None)
-            if r is None: continue
+            if r is None:
+                for r in under: r[UNDER_FT] = s['ft']
+                stats['osm sign: NBI had no clearance, sign used'] += len(under); continue
             d = r[UNDER_FT] - s['ft']
             stats['osm sign: agrees (NBI 0-2 ft above)' if 0 <= d <= 2 else 'osm sign: NBI lower (kept)' if d < 0 else 'osm sign: 2+ ft below NBI (review)'] += 1
             if d > 2: review.append({'state': st, 'structure': r[ID], 'bridge': f'{r[CARRIED]} over {r[UNDER]}', 'nbi_ft': r[UNDER_FT],
@@ -184,10 +213,13 @@ def merge_signs(st, rows, tunnels, signs, stats, review):
             for t in tun:
                 if t[OVER] is None or s['ft'] < t[OVER]: t[OVER] = t[MIN_FT] = s['ft']; stats['tunnel: lowered to its posted sign'] += 1
             continue
-        if s['ft'] >= 16 or any(within(every, p, 150) for p in s['pts'][::4]): continue
+        if s['ft'] >= 16: continue
         name = s['name'] if s['tunnel'] and s['name'] and 'tunnel' in s['name'].lower() else 'Low clearance'
-        sid = f"OSM {st} {s['pt'][0]:.5f},{s['pt'][1]:.5f}"  # both directions' ways can share a midpoint: one row, the lower sign
+        # both carriageways of one underpass are two ways: one row per road and height within 200 m
+        if any(a[UNDER] == s['road'] and a[UNDER_FT] == s['ft'] and m(s['pt'], (a[LAT], a[LNG])) < 200 for a in near_added.get(s['road'], [])): continue
+        sid = f"OSM {st} {s['pt'][0]:.5f},{s['pt'][1]:.5f}"
         if sid not in added or s['ft'] < added[sid][UNDER_FT]:
             added[sid] = [round(s['pt'][0], 6), round(s['pt'][1], 6), sid, None, name, s['road'], 'H', None, s['ft'], None, None, None, None, None, 'OSM']
+            near_added[s['road']].append(added[sid])
     stats['osm: low clearances added'] += len(added)
     return list(added.values())

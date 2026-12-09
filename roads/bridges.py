@@ -169,7 +169,7 @@ def snbi_status(b):
     """Item 41's letter from the newest B.PS.01."""
     ps = sorted((p for p in b.get('PostingStatuses') or [] if p.get('BPS01')), key=lambda p: str(p.get('BPS02') or ''))
     if not ps: return None
-    code = ps[-1]['BPS01'].strip().upper()
+    code = ps[-1]['BPS01'].strip().upper().split('-')[0]  # PP-T, PR-T, PA-T: the same status, temporary
     if code in POSTED: return POSTED[code]
     return {'T': 'E', 'S': 'D'}.get(code[:1])
 
@@ -196,14 +196,18 @@ def snbi_row(b, st, cells):
     routes = sorted((r for f in on_f for r in f.get('Routes') or []), key=lambda r: str(r.get('BRT04') or 'Z'))
     on = next((x for x in map(snbi_route, routes) if x), None)
     name = lambda fs: text(' / '.join(dict.fromkeys(str(f.get('BF03') or '').strip() for f in fs if str(f.get('BF03') or '').strip()))) if fs else None
-    under_ft = [v for v in [ft(f.get('BH13')) for f in under_h] + [ft(f.get('BRR02')) for f in under_r] if v is not None]
+    under_ft = [v for v in [ft(f.get('BH13')) if f.get('BH13') not in (None, '') else ft(f.get('BH12')) for f in under_h]
+                + [ft(f.get('BRR02')) for f in under_r] if v is not None]  # BH13 blank and BH12 filled: TX 7,241, PA 4,284
     over = [v for v in (ft(f.get('BH13')) for f in on_f) if v is not None]
     usable = [v for v in (ft(f.get('BH12')) for f in on_f) if v is not None]
     width = [v for v in (ft(f.get('BH16')) for f in on_f) if v is not None]
     rf = b.get('BLR06')
     try: opr = round(float(rf) * HL93_T, 1) if rf not in (None, '') else None
     except (TypeError, ValueError): opr = None
-    return [round(lat, 5), round(lng, 5), str(b.get('BID01') or '').strip(), on, name(on_f), name(under_h or under_r or under),
+    below = under_h or under_r or under
+    below_routes = [x for x in dict.fromkeys(snbi_route(r) for f in under_h for r in f.get('Routes') or []) if x]
+    under_name = ' / '.join(x for x in below_routes + [name(below)] if x) or None
+    return [round(lat, 5), round(lng, 5), str(b.get('BID01') or '').strip(), on, name(on_f), under_name,
             'H' if under_h else 'R' if under_r else None, min(over) if over else None, min(under_ft) if under_ft else None,
             min(width) if width else ft(b.get('BG06')), opr, snbi_posting(b.get('BLR07')), snbi_status(b),
             min(usable) if usable else None, str(b.get('BLR04') or '').strip().upper() or None]
@@ -377,22 +381,29 @@ def validate(states, records, work, year):
     import collections, tempfile, bridges_validate as V
     try: cty = V.counties(open(os.environ['CENSUS_FILE'], 'rb').read() if os.environ.get('CENSUS_FILE') else get(V.COUNTIES))
     except Exception as e: cty = None; print(f'bridges: county check skipped ({e})')
-    try: tunnels = next((t for y in (year, year - 1) if (t := nti_states(y, open(os.environ['NTI_FILE'], 'rb').read() if os.environ.get('NTI_FILE') else None))), {})
-    except Exception as e: tunnels = {}; print(f'bridges: tunnels skipped ({e})')
+    tunnels = None
+    for y in (year, year - 1):
+        try: tunnels = nti_states(y, open(os.environ['NTI_FILE'], 'rb').read() if os.environ.get('NTI_FILE') else None)
+        except Exception as e: print(f'bridges: tunnels {y} not read ({e})'); continue
+        if tunnels: break
+    if not tunnels: print('bridges: no tunnel inventory read; live tunnel rows kept')
     fips = {v: int(k) for k, v in STATES.items()}
     totals, per, review, state_rings = collections.Counter(), {}, [], {}
     tmp = tempfile.mkdtemp(dir=work)
     for st in sorted(states):
-        stats = collections.Counter(); rows = states[st]; tun = tunnels.get(st, [])
-        V.check_state(st, fips[st], rows, records.get(st, []), live_rows(st), cty, stats, state_rings)
+        stats = collections.Counter(); rows = states[st]; live = live_rows(st)
+        tun = tunnels.get(st, []) if tunnels else [r for r in live if r[14] == 'NTI']
+        try: V.check_state(st, fips[st], rows, records.get(st, []), [r for r in live if r[14] not in ('NTI', 'OSM')], cty, stats, state_rings)
+        except Exception as e: print(f'bridges: {st} checks skipped ({e!r})'); stats['checks: failed'] += 1
         signs = None
         if os.environ.get('BRIDGES_OSM') != 'off':
             od = os.environ.get('OSM_DIR')
             if od and os.path.exists(os.path.join(od, f'{st}.geojsonl')):
                 with open(os.path.join(od, f'{st}.geojsonl')) as h: signs = V.osm_signs(h)
             elif not od: signs = V.fetch_signs(st, tmp)
-        added = V.merge_signs(st, rows, tun, signs, stats, review) if signs is not None else []
-        if signs is None: stats['osm: not checked'] += 1
+        try: added = V.merge_signs(st, rows, tun, signs, stats, review) if signs is not None else None
+        except Exception as e: print(f'bridges: {st} OSM merge skipped ({e!r})'); added = None
+        if added is None: added = [r for r in live if r[14] == 'OSM']; stats['osm: not checked, live rows kept'] += 1
         rows += tun + added; stats['tunnels (NTI)'] += len(tun)
         per[st] = dict(stats); totals.update(stats)
     os.rmdir(tmp)
@@ -423,6 +434,7 @@ def main(argv):
         source = next((h for y in range(this, this - 3, -1) for h in (snbi_head(y), fhwa_head(y)) if h), None)
         if not source: sys.exit('no FHWA NBI file found for the last three years')
         live = live_build()
+        if live and source['year'] < live.get('source', {}).get('year', 0): sys.exit(f"bridges: found {source['year']}, older than live; not building")
         if os.environ.get('BRIDGES_FORCE') != '1' and not should_build(source, live and live.get('source')):
             print(f"bridges: FHWA's {source['year']} file is the one live ({source['lastModified']}); nothing to build"); return
         if source.get('format') != 'snbi':
