@@ -525,6 +525,26 @@
    "note": "K Road inside Fort A.P. Hill (Army, closed to the public; Google satellite); on the map an unnamed service way 1104105545",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:25058": {
+   "note": "the access road leaving VA 252 Middlebrook Avenue to the south-east over Lewis Creek, Staunton (Google); on the map an unnamed residential way 839521306",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:20468": {
+   "on": "Bluestone Drive",
+   "note": "Harrisonburg city route 331 over a branch of Blacks Run at James Madison University is Bluestone Drive (Google + map, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:31533": {
+   "note": "NBI point wrong: US 250 Hankey Mountain Highway over Bell Creek; the point is in a field off Eagle Rock Lane, no road within 75 m (Google)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:1VA0159": {
+   "on": "Caskey Road",
+   "note": "NBI 'Bagby Road' over Gambo Creek, Dahlgren: Google and the map call it Caskey Road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
