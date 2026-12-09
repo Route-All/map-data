@@ -52,8 +52,13 @@ def keys_meet(a, b):
             if j == k or ((k[0] == '*' or j[0] == '*') and re.sub(r'^\D+', '', j) == n): return True
     return False
 
+ORDINAL = {w: str(i) for i, w in enumerate('FIRST SECOND THIRD FOURTH FIFTH SIXTH SEVENTH EIGHTH NINTH TENTH ELEVENTH TWELFTH THIRTEENTH '
+                                            'FOURTEENTH FIFTEENTH SIXTEENTH SEVENTEENTH EIGHTEENTH NINETEENTH TWENTIETH'.split(), 1)}
+
 def plain_name(s):
     s = re.sub(r"['’.]", '', str(s or '').upper()); s = re.sub(r'[^A-Z0-9 ]+', ' ', s)
+    s = re.sub(r'\b([NSEW])(\d+)', r'\1 \2', s)  # E125 ST: East 125th Street
+    s = re.sub(r'\b[A-Z]+\b', lambda m: ORDINAL.get(m.group(0), m.group(0)), s)  # THIRD STREET: 3rd Street
     s = re.sub(r'\b(\d+)(?:ST|ND|RD|TH)\b', r'\1', s); s = re.sub(r'\b[A-Z]+\b', lambda m: ABBR.get(m.group(0), m.group(0)), s)
     return f" {re.sub(r'\s+', ' ', s).strip()} "
 
@@ -88,7 +93,8 @@ NUMBERED = re.compile(r'\b(INTERSTATE|IS|IR|IH|I|USH|USR|U\.?S\.?|STH|SR|SH|ILL|
                       r'RTE|RT|HWY|HIGHWAY|[A-Z]{2}|M|K)[\s-]*[A-Z]?(\d+)\b')  # SR T660: a Virginia town's route 660
 
 def numbers(text):
-    return {str(int(n)) for _, n in NUMBERED.findall(re.sub(r"[.,;/&()']", ' ', str(text or '').upper()))}
+    t = re.sub(r'\b([A-Z])\.\s?([A-Z])\.', r'\1\2', str(text or '').upper())  # C.R. 20: CR 20
+    return {str(int(n)) for _, n in NUMBERED.findall(re.sub(r"[.,;/&()']", ' ', t))}
 
 def plain(text):
     """Words without apostrophes or periods: DICKEY'S CREEK RD. -> DICKEYS CREEK RD."""
@@ -254,6 +260,13 @@ def cross(a, b, c, d):
 
 # ---- the checks --------------------------------------------------------------------------------------------------------------------------
 
+DIRECTION_WORDS = {'EASTBOUND', 'WESTBOUND', 'NORTHBOUND', 'SOUTHBOUND', 'EB', 'WB', 'NB', 'SB', 'EBL', 'WBL', 'NBL', 'SBL', 'EAST', 'WEST',
+                   'NORTH', 'SOUTH', 'BOUND', 'N', 'S', 'E', 'W', 'LANES', 'LANE', 'AND', 'BOTH', 'DIRECTIONS'}
+
+def no_name(text):
+    """An under text that names no road: digits only (AZ 00000) or directions only (NY 'Eastbound / Westbound')."""
+    return not set(re.findall(r'[A-Z]+', plain(text))) - DIRECTION_WORDS
+
 def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None):
     """Correlates the state's NBI rows with OSM's roads (in place: mapped road names added to 'carried' / 'under'), then returns the rows
     to add: railroad overpasses and short bridges with a posted limit. base: {structure: the 2025 build's under text}, kept as evidence:
@@ -336,7 +349,7 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None):
         was = base.get(key(r[ID]))
         if r[UNDER_REF] != 'H' and not route_keys(r[UNDER]) and not route_keys(was): continue  # water, rail or nothing below: no road to meet
         below = under_of(s) if s is not None else []
-        if below and not any(road_is(w, r[UNDER]) for w in below) and not any(similar(w, r[UNDER]) or (was and similar(w, was)) for w in below) \
+        if below and not no_name(r[UNDER]) and not any(road_is(w, r[UNDER]) for w in below) and not any(similar(w, r[UNDER]) or (was and similar(w, was)) for w in below) \
                 and not re.search(r'\b(RAMPS?|RMPS?|EXIT|ENTRANCE|FRONTAGE|CD)\b', str(r[UNDER]), re.I):
             below = []  # what the map bridge crosses is another road: look for the NBI's road near the point instead
         if not below:
@@ -357,7 +370,7 @@ def check_roads(st, rows, ways_path, stats, review, base=None, tiger=None):
             continue
         if any(road_is(w, r[UNDER]) for w in below): stats['map: road under named the same'] += 1; continue
         same = [w for w in below if similar(w, r[UNDER]) or (was and similar(w, was))]
-        if not same and not re.search(r'[A-Za-z]', str(r[UNDER] or '')) and s in named_s:  # AZ "00000": no name given, the structure named
+        if not same and no_name(r[UNDER]) and s in named_s:  # AZ "00000", NY "Eastbound / Westbound": no road named, the structure named
             same = below; stats['map: road under had no name, map road used'] += 1
         add = [lb for lb in dict.fromkeys(label(w) for w in same) if lb]
         if not add and re.search(r'\b(RAMPS?|RMPS?|EXIT|ENTRANCE|FRONTAGE|CD)\b', str(r[UNDER]), re.I):
