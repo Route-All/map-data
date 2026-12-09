@@ -62,8 +62,60 @@ jobs:
           include-hidden-files: true # .build is a hidden folder, which upload-artifact skips by default
           retention-days: 3
 
-  bridges:
+  # Geofabrik sometimes refuses one runner on every try (4 runners of ~30 on 12-09): a check job that failed runs once more on another
+  # runner, skipping any whose results were uploaded.
+  check-again:
     needs: check
+    if: ${{ !cancelled() && needs.check.result == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false # one state's failed download should not cancel the others' work; the publishing job still needs them all
+      max-parallel: 5 # Geofabrik refused connections from runners when 10 jobs and a publish downloaded at once
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - name: Checked already?
+        id: had
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: .
+        run: echo "n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=bridges-shard-${{ matrix.shard }}" --jq .total_count)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.had.outputs.n == '0'
+        with:
+          persist-credentials: false
+      - name: Free disk
+        if: steps.had.outputs.n == '0'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - name: Install osmium
+        if: steps.had.outputs.n == '0'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - name: Check states
+        if: steps.had.outputs.n == '0'
+        env:
+          BRIDGES_FORCE: '1'
+          BRIDGES_SHARD: ${{ matrix.shard }}/10
+        run: rm -rf .build && mkdir .build && python3 -u bridges.py .build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.had.outputs.n == '0'
+        with:
+          name: bridges-shard-${{ matrix.shard }}
+          path: roads/.build/shard-*.json.gz
+          if-no-files-found: ignore
+          include-hidden-files: true # .build is a hidden folder, which upload-artifact skips by default
+          retention-days: 3
+
+  bridges:
+    needs: [check, check-again]
+    if: ${{ !cancelled() && (needs.check.result == 'success' || needs.check-again.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
