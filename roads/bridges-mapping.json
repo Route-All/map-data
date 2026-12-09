@@ -445,6 +445,26 @@
    "note": "Blue Ridge Parkway bridge over US 501 and the James River: on the map highway=construction access=no (ways 38284544, 1556475518); closed, like 5140027P/28P",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80805000001142": {
+   "on": "FR 36 / Rocky Row Run Road",
+   "note": "Forest Service bridge on the one road up Rocky Row Run (Google: Hercules Rd, Rte 812; map: FR 36 Rocky Row Run Road); the NBI point is 30-60 m off the road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80804000001008": {
+   "on": "FR 36 / Rocky Row Run Road",
+   "note": "Forest Service bridge on the one road up Rocky Row Run (Google: Hercules Rd, Rte 812; map: FR 36 Rocky Row Run Road); the NBI point is 30-60 m off the road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80804000001009": {
+   "on": "FR 36 / Rocky Row Run Road",
+   "note": "Forest Service bridge on the one road up Rocky Row Run (Google: Hercules Rd, Rte 812; map: FR 36 Rocky Row Run Road); the NBI point is 30-60 m off the road",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:9603": {
+   "on": "Chamberlayne Road",
+   "note": "NBI 'Access Road' is the old two-lane bridge beside US 301 over the Chickahominy (Google satellite); on the map Chamberlayne Road, tertiary bridge way 48841524",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
