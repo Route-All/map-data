@@ -34,7 +34,7 @@ It writes <work>/bridges/<ST>.json.gz (gzip, mtime 0, so an unchanged state is b
     opr_method   item 63, how opr_t was found: 0 field evaluation, 1 load factor, 2 allowable stress, 3 LRFR, 4 load test, 5 no rating analysis,
                  6-8 the same as rating factors, A-F assigned ratings.
 """
-import sys, os, io, csv, json, gzip, hashlib, math, re, zipfile, datetime, email.utils, urllib.request, urllib.error
+import time, sys, os, io, csv, json, gzip, hashlib, math, re, zipfile, datetime, email.utils, urllib.request, urllib.error
 
 FHWA = 'https://www.fhwa.dot.gov/bridge/nbi/{year}hwybronefiledel.zip'
 LIVE = 'https://tiles.routeall.app/bridges/current.json'
@@ -398,7 +398,9 @@ def validate(states, records, work, year):
     fips = {v: int(k) for k, v in STATES.items()}
     totals, per, review, state_rings = collections.Counter(), {}, [], {}
     tmp = tempfile.mkdtemp(dir=work)
+    t0 = time.time()
     for st in sorted(states):
+        print(f'bridges: {st} ({len(states[st])} rows) at {(time.time() - t0) / 60:.0f} min')
         stats = collections.Counter(); rows = states[st]; live = live_rows(st)
         tun = tunnels.get(st, []) if tunnels else [r for r in live if r[14] == 'NTI']
         try: V.check_state(st, fips[st], rows, records.get(st, []), [r for r in live if r[14] not in ('NTI', 'OSM')], cty, stats, state_rings)
