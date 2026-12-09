@@ -615,6 +615,46 @@
    "note": "NBI point wrong: I-95 northbound over Old Keene Mill Road is in Springfield; the point sits on VA 244 Columbia Pike",
    "gap": "1",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:26252": {
+   "note": "VDOT salt dome access road over Long Branch (second structure); on the map an unnamed service bridge way 143245661",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:6174": {
+   "note": "connector road over US 50 Arlington Boulevard at Sleepy Hollow Road; on the map an unnamed tertiary bridge way 131144303",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:30143": {
+   "note": "fire department access road over Four Mile Run; on the map an unnamed service bridge way 820106644",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:40": {
+   "on": "Little Falls Road",
+   "note": "NBI '26TH; LITFALLS RD.' over Four Mile Run = Little Falls Road (map way 8795791, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:25216": {
+   "on": "Route 50 Service Road",
+   "note": "NBI 'Frontage Road' over Flatlick Branch = the Route 50 service road (map bridge way 62095692, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:6251": {
+   "note": "the outbound roadway over the inbound one and the SR 7 frontage; on the map an unnamed bridge way 47172257",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:2100037P0000000": {
+   "on": "Dulles Access Road",
+   "note": "NBI 'EB DIAAH' = Dulles International Airport Access Highway eastbound over Spring Hill Road (map bridge way 38168372)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:31056": {
+   "note": "NBI point off: VA 28 northbound crosses I-66 about 500 m east (Google); the point is on I-66 by a new interchange ramp (map unnamed motorway_link bridge 983276924)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
