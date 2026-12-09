@@ -545,6 +545,31 @@
    "on": "Caskey Road",
    "note": "NBI 'Bagby Road' over Gambo Creek, Dahlgren: Google and the map call it Caskey Road",
    "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:21254": {
+   "on": "Jefferson Avenue North",
+   "note": "JEFFSN AV over Peak Creek, Pulaski = Jefferson Avenue North (map bridge way 416910553, 1 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80802000001105": {
+   "on": "FR 62 / Hone Quarry Road",
+   "note": "Forest bridge on Hone Quarry Road over Hone Quarry Run by the picnic area (Google + map 27 m)",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80802000001014": {
+   "note": "Forest bridge over Skidmore Fork in the North River gorge: no road there on Google or the map (only North River Gorge Trail 538, 140 m); old forest road now a trail, or the point is off",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:29274": {
+   "note": "NBI point wrong: SR 42 Scenic Highway over a branch of Mossy Creek is in the valley; the point is on a forested ridge with no road (Google)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
+  },
+  "VA:80802000003171": {
+   "note": "NBI point rounded to 38.37,-79.16 (whole minutes): it lands by Tillman Road and the North River, not on Briery Branch; no forest road bridge at the point (Google)",
+   "gap": "1",
+   "checked": "Google Maps satellite + OSM, 2026-12-09"
   }
  }
 }
