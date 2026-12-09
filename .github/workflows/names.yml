@@ -127,8 +127,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         working-directory: .
-        # Assigned first, so a failed API call fails this step (inside echo it would leave n empty and skip the build silently).
-        run: n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=names-${{ matrix.n }}" --jq .total_count); echo "n=$n" >> "$GITHUB_OUTPUT"
+        # Three tries; still no answer fails the step (an empty n would skip the build silently).
+        run: |
+          n=
+          for try in 1 2 3; do n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=names-${{ matrix.n }}" --jq .total_count) && break; sleep 15; done
+          [ -n "$n" ] && echo "n=$n" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.had.outputs.n == '0'
         with:
