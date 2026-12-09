@@ -17,6 +17,11 @@ on:
   schedule:
     - cron: '41 9 3 * *' # the 3rd of each month, 09:41 UTC
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Write the build to R2 and move current.json'
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -25,7 +30,99 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The per-state work (Geofabrik download, osmium, the checks) in 10 jobs side by side, about 5 states each, dealt by state code. Free: this
+  # repo is public, so GitHub's standard runners cost nothing and up to 20 jobs run at once. One job for all 50 states took over 2.5 hours.
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false # one state's failed download should not cancel the others' work; the publishing job still needs them all
+      max-parallel: 5 # Geofabrik refused connections from runners when 10 jobs and a publish downloaded at once
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - name: Install osmium
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - name: Check states
+        env:
+          BRIDGES_FORCE: '1'
+          BRIDGES_SHARD: ${{ matrix.shard }}/10
+        run: rm -rf .build && mkdir .build && python3 -u bridges.py .build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bridges-shard-${{ matrix.shard }}
+          path: roads/.build/shard-*.json.gz
+          if-no-files-found: ignore
+          include-hidden-files: true # .build is a hidden folder, which upload-artifact skips by default
+          retention-days: 3
+
+  # Geofabrik sometimes refuses one runner on every try (4 runners of ~30 on 12-09): a check job that failed runs once more on another
+  # runner, skipping any whose results were uploaded.
+  check-again:
+    needs: check
+    if: ${{ !cancelled() && needs.check.result == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false # one state's failed download should not cancel the others' work; the publishing job still needs them all
+      max-parallel: 5 # Geofabrik refused connections from runners when 10 jobs and a publish downloaded at once
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - name: Checked already?
+        id: had
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: .
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=bridges-shard-${{ matrix.shard }}" --jq .total_count)
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.had.outputs.n == '0'
+        with:
+          persist-credentials: false
+      - name: Free disk
+        if: steps.had.outputs.n == '0'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - name: Install osmium
+        if: steps.had.outputs.n == '0'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - name: Check states
+        if: steps.had.outputs.n == '0'
+        env:
+          BRIDGES_FORCE: '1'
+          BRIDGES_SHARD: ${{ matrix.shard }}/10
+        run: rm -rf .build && mkdir .build && python3 -u bridges.py .build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.had.outputs.n == '0'
+        with:
+          name: bridges-shard-${{ matrix.shard }}
+          path: roads/.build/shard-*.json.gz
+          if-no-files-found: ignore
+          include-hidden-files: true # .build is a hidden folder, which upload-artifact skips by default
+          retention-days: 3
+
   bridges:
+    needs: [check, check-again]
+    if: ${{ !cancelled() && (needs.check.result == 'success' || needs.check-again.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -43,17 +140,20 @@ jobs:
           node-version: 22
       - name: Install
         run: npm ci --omit=dev && (cd ../format && npm ci --omit=dev)
-      - name: Free disk
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
-      - name: Install osmium
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: bridges-shard-*
+          merge-multiple: true
+          path: roads/.shards
       - name: Build
         env:
           BRIDGES_FORCE: '1'
+          BRIDGES_SHARDS_DIR: .shards # every state's checked rows from the check jobs; a state missing stops the build
         run: rm -rf .build && mkdir .build && python3 -u bridges.py .build
       - name: Checks
         run: python3 -c "import json; print(json.dumps(json.load(open('.build/bridges-review.json'))['totals'], indent=1))"
       - name: Publish
+        if: github.event_name == 'schedule' || inputs.publish
         env:
           R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
