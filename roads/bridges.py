@@ -34,7 +34,7 @@ It writes <work>/bridges/<ST>.json.gz (gzip, mtime 0, so an unchanged state is b
     opr_method   item 63, how opr_t was found: 0 field evaluation, 1 load factor, 2 allowable stress, 3 LRFR, 4 load test, 5 no rating analysis,
                  6-8 the same as rating factors, A-F assigned ratings.
 """
-import sys, os, io, csv, json, gzip, hashlib, math, re, zipfile, datetime, urllib.request, urllib.error
+import sys, os, io, csv, json, gzip, hashlib, math, re, zipfile, datetime, email.utils, urllib.request, urllib.error
 
 FHWA = 'https://www.fhwa.dot.gov/bridge/nbi/{year}hwybronefiledel.zip'
 LIVE = 'https://tiles.routeall.app/bridges/current.json'
@@ -140,6 +140,113 @@ def build(lines, cells=None):
     for b in out.values(): b.sort(key=lambda x: (x[0], x[1], x[2]))
     return out, dropped
 
+# ---- SNBI (2026 on): FHWA publishes one JSON file per state in the Specifications for the NBI format ---------------------------------------
+# Spec: https://www.fhwa.dot.gov/bridge/snbi/snbi_march_2022_publication.pdf. Feet, not metres; 99.9 = 100 ft or more / no restriction.
+SNBI = 'https://www.fhwa.dot.gov/bridge/nbi/{year}/JSON/{st}{yy}.json'
+ROUTE_TYPE = {'1': 'I', '2': 'US', '3': 'SR', '4': 'CR'}                    # B.RT.04; 5 city, 6/7 federal / state lands, X other: no number to match
+SERVICE = {'2': 'Alt', '3': 'Byp', '4': 'Spur', '6': 'Bus', '7': 'Ramp', '8': 'Frontage'}  # B.RT.05; 1 mainline
+HEADING = {'NB': 'N', 'EB': 'E', 'SB': 'S', 'WB': 'W'}                      # B.RT.03; NS / EW = both directions, no letter
+# B.PS.01 (Table 15) to item 41: closed K, new G, temporary bridge E, shored D, posted for weight P, other limits R, posting recommended B, open A.
+# Temporary and shored win over their posting (the app flags them amber either way); a posted temporary bridge reads E, as item 41 had it.
+POSTED = {'C': 'K', 'N': 'G', 'PO': 'A', 'PA': 'B', 'PP': 'P', 'PR': 'R', 'PD': 'P', 'PM': 'P'}
+HL93_T = 32.4  # the tonnes FHWA multiplied a rating factor by in the 2025 file (MS18), so opr_t means the same in both years
+
+def ft(v, unrestricted=99.9):
+    """An SNBI dimension in feet, or None for blank, 0 and 99.9 (100 ft or more / no restriction)."""
+    try: v = float(v)
+    except (TypeError, ValueError): return None
+    return round(v, 2) if 0 < v < unrestricted else None
+
+def snbi_route(r):
+    """'I 35 W', 'US 98 Bus', 'SR 9A N' from one B.RT record; None for a route type with no number (city, federal or state lands, other)."""
+    kind, num = ROUTE_TYPE.get(str(r.get('BRT04') or '').strip()), str(r.get('BRT02') or '').strip().upper().lstrip('0')
+    if not kind or not num: return None
+    m = re.fullmatch(r'(\d+)([NESW])', num)  # I-35W: the split route's letter, as item 5E had it
+    num, letter = (m.group(1), m.group(2)) if m else (num, HEADING.get(str(r.get('BRT03') or '').strip().upper()))
+    return ' '.join(x for x in (kind, num, letter, SERVICE.get(str(r.get('BRT05') or '').strip())) if x)
+
+def snbi_status(b):
+    """Item 41's letter from the newest B.PS.01."""
+    ps = sorted((p for p in b.get('PostingStatuses') or [] if p.get('BPS01')), key=lambda p: str(p.get('BPS02') or ''))
+    if not ps: return None
+    code = ps[-1]['BPS01'].strip().upper()
+    if code in POSTED: return POSTED[code]
+    return {'T': 'E', 'S': 'D'}.get(code[:1])
+
+def snbi_posting(rf):
+    """Item 70 from the controlling legal load rating factor (B.LR.07): 5 at or above legal, 4..0 for each 10 % below it."""
+    try: rf = float(rf)
+    except (TypeError, ValueError): return None
+    if rf >= 1: return 5
+    return max(0, 4 - int((1 - rf) * 10))
+
+def snbi_row(b, st, cells):
+    """One SNBI bridge -> the FIELDS row, or a reason it is dropped."""
+    try: lat, lng = float(b['BL05']), float(b['BL06'])
+    except (KeyError, TypeError, ValueError): return 'no location'
+    if lng > 0: lng = -lng  # a few states drop the sign
+    if not (17 < lat < 72 and -180 < lng < -64): return 'no location'
+    feats = b.get('Features') or []
+    hwy = lambda f: str(f.get('BF01') or '').upper().startswith('H')
+    on_f = [f for f in feats if hwy(f) and str(f.get('BF02') or '').upper() in ('C', 'T', 'L')]
+    under = [f for f in feats if str(f.get('BF02') or '').upper() == 'B']
+    under_h = [f for f in under if hwy(f)]
+    under_r = [f for f in under if str(f.get('BF01') or '').upper().startswith('R')]
+    # The route on the bridge: the highest class of all routes the carried highway features list (I-35 before US-77).
+    routes = sorted((r for f in on_f for r in f.get('Routes') or []), key=lambda r: str(r.get('BRT04') or 'Z'))
+    on = next((x for x in map(snbi_route, routes) if x), None)
+    name = lambda fs: text(' / '.join(dict.fromkeys(str(f.get('BF03') or '').strip() for f in fs if str(f.get('BF03') or '').strip()))) if fs else None
+    under_ft = [v for v in [ft(f.get('BH13')) for f in under_h] + [ft(f.get('BRR02')) for f in under_r] if v is not None]
+    over = [v for v in (ft(f.get('BH13')) for f in on_f) if v is not None]
+    usable = [v for v in (ft(f.get('BH12')) for f in on_f) if v is not None]
+    width = [v for v in (ft(f.get('BH16')) for f in on_f) if v is not None]
+    rf = b.get('BLR06')
+    try: opr = round(float(rf) * HL93_T, 1) if rf not in (None, '') else None
+    except (TypeError, ValueError): opr = None
+    return [round(lat, 5), round(lng, 5), str(b.get('BID01') or '').strip(), on, name(on_f), name(under_h or under_r or under),
+            'H' if under_h else 'R' if under_r else None, min(over) if over else None, min(under_ft) if under_ft else None,
+            min(width) if width else ft(b.get('BG06')), opr, snbi_posting(b.get('BLR07')), snbi_status(b),
+            min(usable) if usable else None, str(b.get('BLR04') or '').strip().upper() or None]
+
+def build_snbi(by_state, cells=None):
+    """{ST: [SNBI bridge, ...]} -> ({ST: [bridge, ...]}, {reason: rows dropped}), the same rows build() makes from the old format."""
+    out, dropped = {}, {'other territory': 0, 'no location': 0, 'outside state': 0}
+    for st, records in by_state.items():
+        if st not in STATES.values(): dropped['other territory'] += len(records); continue
+        for b in records:
+            row = snbi_row(b, st, cells)
+            if isinstance(row, str): dropped[row] += 1; continue
+            # Kept: a point outside its state is the NBI's own error (a border bridge, a typo); it is counted for the validation report.
+            if cells and cells.get(cell_key(row[0], row[1])) not in (st, 0): dropped['outside state'] += 1
+            out.setdefault(st, []).append(row)
+    for b in out.values(): b.sort(key=lambda x: (x[0], x[1], x[2]))
+    return out, dropped
+
+def snbi_head(year):
+    """FHWA's SNBI files for that year: {url, year, lastModified (newest), bytes (sum), format}, or None when any state's file is missing."""
+    found = []
+    for st in sorted(STATES.values()):
+        url = SNBI.format(year=year, st=st, yy=str(year)[2:])
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, method='HEAD', headers=UA), timeout=30) as r:
+                found.append((email.utils.parsedate_to_datetime(r.headers['Last-Modified']), r.headers['Last-Modified'], int(r.headers.get('Content-Length') or 0)))
+        except Exception:
+            return None
+    newest = max(found)
+    return {'url': SNBI.format(year=year, st='{st}', yy=str(year)[2:]), 'year': year, 'lastModified': newest[1], 'bytes': sum(f[2] for f in found), 'format': 'snbi'}
+
+def snbi_states(source, folder=None):
+    """{ST: [records]} from FHWA (source['url'] with {st}) or a folder of <ST><yy>.json[.gz] files."""
+    yy = str(source['year'])[2:]; out = {}
+    for st in sorted(STATES.values()):
+        if folder:
+            p = next((os.path.join(folder, f'{st}{yy}.json{z}') for z in ('', '.gz') if os.path.exists(os.path.join(folder, f'{st}{yy}.json{z}'))), None)
+            if not p: raise SystemExit(f'no {st}{yy}.json in {folder}')
+            out[st] = json.load(gzip.open(p) if p.endswith('.gz') else open(p))
+        else:
+            out[st] = json.loads(get(source['url'].format(st=st)))
+    return out
+
 def fhwa_head(year):
     """FHWA's HEAD for that year's file, or None (FHWA answers 503, not 404, for a year it has not published)."""
     try:
@@ -208,30 +315,90 @@ def lines_of(path):
         return io.TextIOWrapper(z.open(name), encoding='latin-1', newline='')
     return open(path, encoding='latin-1', newline='')
 
+NTI = 'https://www.fhwa.dot.gov/bridge/inspection/tunnel/inventory/download/{year}NTI.xlsx'  # National Tunnel Inventory (SNTI 2015)
+NTI_STATUS = set('ABDEGKPR')  # L.4: the same letters as bridge item 41, which the app reads
+
+def xlsx_rows(data):
+    """The first sheet of an .xlsx as dicts keyed by header text; stdlib only (shared strings + inline numbers)."""
+    import xml.etree.ElementTree as ET
+    z = zipfile.ZipFile(io.BytesIO(data)); M = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
+    ss = [''.join(t.text or '' for t in si.iter(M + 't')) for si in ET.fromstring(z.read('xl/sharedStrings.xml')).iter(M + 'si')]
+    head = None
+    for r in ET.fromstring(z.read('xl/worksheets/sheet1.xml')).iter(M + 'row'):
+        row = {}
+        for c in r.iter(M + 'c'):
+            v = c.find(M + 'v')
+            if v is not None: row[re.match(r'[A-Z]+', c.get('r')).group()] = ss[int(v.text)] if c.get('t') == 's' else v.text
+        if head is None: head = {k: re.search(r'\(([A-Z]\.\d+)\)', ' '.join(v.split())).group(1) for k, v in row.items() if re.search(r'\([A-Z]\.\d+\)', v)}
+        else: yield {head[k]: v for k, v in row.items() if k in head}
+
+def nti_row(t):
+    """One tunnel as a bridge row the app checks as a structure ON the route: its clearance is overhead (over_ft, min_ft), its
+    roadway width is the width. Tunnels are not in the NBI (US 60 Queen Creek Tunnel, 13'6", Street View 2026-10)."""
+    num = lambda k: (lambda v: v if v and v > 0 else None)(float(t[k]) if re.fullmatch(r'-?[\d.]+', str(t.get(k) or '').strip()) else None)
+    lat = num('I.13'); lng = (lambda v: -abs(float(v)) if re.fullmatch(r'-?[\d.]+', v) and float(v) else None)(str(t.get('I.14') or '').strip())
+    if lat is None or lng is None: return None  # every U.S. state is west of Greenwich: a positive longitude lost its sign
+    kind, rn = ROUTE_TYPE.get(str(t.get('I.9') or '').strip()), str(t.get('I.7') or '').strip().lstrip('0')
+    clear = num('G.2'); clear = clear if clear and clear < 99 else None
+    status = str(t.get('L.4') or '').strip().upper()
+    name, fac = str(t.get('I.2') or '').strip(), str(t.get('I.10') or '').strip()
+    return [round(lat, 6), round(lng, 6), 'NTI ' + str(t.get('I.1') or '').strip().lstrip('0'), f'{kind} {rn}' if kind and rn else None,
+            f'{fac} ({name})' if name and name.lower() not in fac.lower() else fac or name or None, None, None, clear, None,
+            num('G.3'), None, None, status if status in NTI_STATUS else None, clear, 'NTI']
+
+def nti_states(year, data=None):
+    """{state: [rows]} from FHWA's tunnel inventory for year (fetched when data is None); {} when FHWA has none for it."""
+    if data is None:
+        try:
+            with urllib.request.urlopen(urllib.request.Request(NTI.format(year=year), headers=UA), timeout=120) as r: data = r.read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404: return {}
+            raise
+    out = {}
+    for t in xlsx_rows(data):
+        st = STATES.get(str(t.get('I.3') or '').strip().zfill(2)); row = st and nti_row(t)
+        if row: out.setdefault(st, []).append(row)
+    return out
+
 def main(argv):
-    if len(argv) < 2: sys.exit('usage: python3 bridges.py <work> [<NBI zip or txt>]')
+    if len(argv) < 2: sys.exit('usage: python3 bridges.py <work> [<NBI zip or txt, or a folder of SNBI <ST><yy>.json[.gz]>]')
     work = argv[1]; os.makedirs(work, exist_ok=True)
     # Without the grid a decimal-degree row cannot be told from DMS, and what is published stays live until FHWA's next file: stop instead.
     cells = state_cells(work)
     if cells is None: sys.exit('bridges: the state grid could not be read (boundaries build or live); not building')
-    live = None
+    live, path, folder = None, None, None
     if len(argv) > 2:
-        path = argv[2]; m = re.search(r'(20\d\d)', os.path.basename(path))
-        source = {'url': None, 'year': int(m.group(1)) if m else None, 'lastModified': None, 'bytes': os.path.getsize(path)}
+        m = re.search(r'(20\d\d)', os.path.basename(os.path.normpath(argv[2])))
+        year = int(m.group(1)) if m else None
+        if os.path.isdir(argv[2]):
+            folder = argv[2]
+            if not year: year = 2000 + int(re.search(r'[A-Z]{2}(\d\d)\.json', ' '.join(os.listdir(folder))).group(1))
+            source = {'url': None, 'year': year, 'lastModified': None, 'bytes': None, 'format': 'snbi'}
+        else:
+            path = argv[2]; source = {'url': None, 'year': year, 'lastModified': None, 'bytes': os.path.getsize(path)}
     else:
+        # The newest year FHWA has published, in either format: SNBI JSON per state (2026 on) or the old delimited zip (to 2025).
+        # Until 2026-12 only the zip was looked for, so the daily check kept finding 2025 after FHWA moved to SNBI (Aug 2026).
         this = datetime.date.today().year
-        source = next((h for h in map(fhwa_head, range(this, this - 3, -1)) if h), None)
+        source = next((h for y in range(this, this - 3, -1) for h in (snbi_head(y), fhwa_head(y)) if h), None)
         if not source: sys.exit('no FHWA NBI file found for the last three years')
         live = live_build()
         if not should_build(source, live and live.get('source')):
             print(f"bridges: FHWA's {source['year']} file is the one live ({source['lastModified']}); nothing to build"); return
-        path = os.path.join(work, 'nbi.zip')
-        req = urllib.request.Request(source['url'], headers=UA)
-        with urllib.request.urlopen(req, timeout=300) as r, open(path, 'wb') as f:
-            while chunk := r.read(1 << 20): f.write(chunk)
-        if source['bytes'] and os.path.getsize(path) != source['bytes']: sys.exit(f"downloaded {os.path.getsize(path)} bytes, FHWA said {source['bytes']}")
-    states, dropped = build(lines_of(path), cells)
-    if len(argv) == 2: os.remove(path)
+        if source.get('format') != 'snbi':
+            path = os.path.join(work, 'nbi.zip')
+            req = urllib.request.Request(source['url'], headers=UA)
+            with urllib.request.urlopen(req, timeout=300) as r, open(path, 'wb') as f:
+                while chunk := r.read(1 << 20): f.write(chunk)
+            if source['bytes'] and os.path.getsize(path) != source['bytes']: sys.exit(f"downloaded {os.path.getsize(path)} bytes, FHWA said {source['bytes']}")
+    if source.get('format') == 'snbi':
+        states, dropped = build_snbi(snbi_states(source, folder), cells)
+    else:
+        states, dropped = build(lines_of(path), cells)
+        if len(argv) == 2: os.remove(path)
+    # Tunnels from the National Tunnel Inventory of the same year (or the year before when FHWA has not posted it yet).
+    tunnels = next((t for y in (source['year'], source['year'] - 1) if (t := nti_states(y, open(os.environ['NTI_FILE'], 'rb').read() if os.environ.get('NTI_FILE') else None))), {})
+    for st, rows in tunnels.items(): states.setdefault(st, []).extend(rows)
     n = sum(len(b) for b in states.values())
     if short(n, live): sys.exit(f"{n} bridges, under {FLOOR:.0%} of the live build's {live['count']}; not publishing")
     index = write(work, states, source)
