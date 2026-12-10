@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { gunzipSync, gzipSync, strFromU8, strToU8 } from 'fflate';
 import { encodeTile, decodeTile, waysNear, TileFormatError, TileBudgetError, tilesForBox, tileKey,
   encodeTile3, headLength, decodeHead, decodeIndex, chunksMatching, decodeChunks, blockOf, sha256, bytesToHex } from '../roadTile.mjs';
 
@@ -187,4 +188,124 @@ test('ingest rows: in every tile a way\'s own OSM group comes before any added g
     const got = first.get('12640110');
     assert.deepEqual([got.ref, got.name, got.coords.length], ['LA 29', 'Whiteville Road', 3]);
   }
+});
+
+// ---- decodeChunks ways read lazily (2026-12-10): the same values as parsing everything up front -------------------------------------------
+// decodeChunks as it first was: every group's numbers and [lon, lat] pairs made up front with split(',').map(Number), ways plain { id, coords }.
+function decodeChunksPlain(list) {
+  const groups = [], tags = new Map();
+  for (const bytes of list) {
+    const s = strFromU8(gunzipSync(bytes)), nul = s.indexOf('\0');
+    const sets = s.slice(0, nul).split('\n').map((l) => Object.fromEntries(l ? l.split('\x1f').map((p) => { const eq = p.indexOf('='); return [p.slice(0, eq), p.slice(eq + 1)]; }) : []));
+    const body = s.slice(nul + 1);
+    if (!body) continue;
+    for (const text of body.split('\n\n')) {
+      const rows = text.split('\n'), [ref, name] = rows[0].split('\t');
+      let w = Infinity, so = Infinity, e = -Infinity, n = -Infinity;
+      const ways = rows.slice(1).map((row) => {
+        const t1 = row.indexOf('\t'), t2 = row.indexOf('\t', t1 + 1), id = row.slice(0, t1);
+        const flat = row.slice(t2 + 1).split(',').map(Number), coords = [];
+        for (let i = 0; i < flat.length; i += 2) { coords.push([flat[i + 1], flat[i]]); so = Math.min(so, flat[i]); n = Math.max(n, flat[i]); w = Math.min(w, flat[i + 1]); e = Math.max(e, flat[i + 1]); }
+        tags.set(id, sets[Number(row.slice(t1 + 1, t2))] ?? {});
+        return { id, coords };
+      });
+      groups.push({ ref, name, ways, box: { offset: 0, length: 0, west: w, south: so, east: e, north: n } });
+    }
+  }
+  return {
+    groupCount: () => groups.length, spatial: () => groups.map((g) => g.box), group: (g) => ({ ref: groups[g].ref, name: groups[g].name, ways: groups[g].ways }),
+    groupsMatching: (field, test) => groups.flatMap((g, i) => { const v = field === 'ref' ? g.ref : g.name; test.lastIndex = 0; return v && test.test(v) ? [i] : []; }),
+    tags: (id) => tags.get(String(id)) ?? {},
+  };
+}
+// The same cases every run: real-shaped chunks from the encoder (long refs, names, ids and tag values, which V8 cuts as slices), and
+// hand-written ones with the stray numbers a decoder must still read as it always did ('-0', '1e-7', '01', an empty field, an odd count).
+function lazyCases() {
+  let seed = 20261210;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const cases = [];
+  for (let k = 0; k < 6; k++) {
+    const ways = Array.from({ length: 120 }, (_, i) => {
+      let lat = 30.5 + rand() * 0.2, lon = -97.75 + rand() * 0.2;
+      const coords = [];
+      for (let p = 0, n = 2 + Math.floor(rand() * 12); p < n; p++) { lat += (rand() - 0.5) * 0.004; lon += (rand() - 0.5) * 0.004; coords.push(+lat.toFixed(5), +lon.toFixed(5)); }
+      const named = rand() < 0.6, numbered = rand() < 0.3;
+      return { id: String(i % 7 === 0 ? 12345678901234 + i : 900000 + i), ref: numbered ? `US ${Math.floor(rand() * 4)}90;TX ${Math.floor(rand() * 3)} Business Loop` : '',
+        name: named ? `North Interstate ${Math.floor(rand() * 5)} Frontage Road` : '', coords,
+        tags: { highway: ['motorway', 'residential', 'service', 'motorway_link'][Math.floor(rand() * 4)], ...(rand() < 0.3 ? { routes: 'US:TX|290||forward|east;US:US|290||forward|east' } : {}), ...(rand() < 0.2 ? { oneway: 'yes' } : {}) } };
+    });
+    const tile = encodeTile3(ways, '122_-391', { chunkText: 4000 }), head = decodeHead(tile.subarray(0, headLength(tile)));
+    cases.push(head.chunks.map((c) => tile.subarray(c.offset, c.offset + c.length)));
+  }
+  for (let k = 0; k < 20; k++) {
+    const num = () => (rand() < 0.08 ? ['-0', '1e-7', '01', '', ' '][Math.floor(rand() * 5)] : String(+(30 + rand() * 10).toFixed(Math.floor(rand() * 8))));
+    const groups = Array.from({ length: 1 + Math.floor(rand() * 6) }, (_, g) => [`US ${g}1 Business Route\tMain Street Number ${g}a`, ...Array.from({ length: Math.floor(rand() * 5) }, (_, r) =>
+      `${g * 100 + r}\t${Math.floor(rand() * 3)}\t${Array.from({ length: 1 + Math.floor(rand() * 11) }, num).join(',')}`)].join('\n'));
+    cases.push([gzipSync(strToU8(`highway=primary\nhighway=motorway\x1foneway=yes\x1froutes=US:TX|290||forward|east\0${groups.join('\n\n')}`))]);
+  }
+  return cases;
+}
+const plainWays = (ways) => ways.map((w) => ({ id: w.id, coords: w.coords }));
+
+test('decodeChunks, ways read lazily: every group, way, pair, box and tag is what parsing everything up front gave, in any order of asking', () => {
+  for (const list of lazyCases()) {
+    const plain = decodeChunksPlain(list), n = plain.groupCount();
+    for (const order of ['groups', 'spatial', 'backwards']) {
+      const t = decodeChunks(list);
+      assert.equal(t.groupCount(), n);
+      if (order === 'spatial') assert.deepEqual(t.spatial(), plain.spatial());
+      for (let k = 0; k < n; k++) {
+        const g = order === 'backwards' ? n - 1 - k : k, got = t.group(g), want = plain.group(g);
+        assert.deepEqual([got.ref, got.name], [want.ref, want.name]);
+        assert.equal(JSON.stringify(got), JSON.stringify(want)); // a way prints as { id, coords }
+        assert.deepEqual(plainWays(got.ways), want.ways); // -0 is not 0 here, and a hole is not undefined
+        for (const w of want.ways) assert.deepEqual(t.tags(w.id), plain.tags(w.id));
+      }
+      assert.deepEqual(t.spatial(), plain.spatial());
+      for (const [field, re] of [['ref', /1/], ['name', /a/i], ['ref', /^US \d90(;|$)/]]) assert.deepEqual(t.groupsMatching(field, re), plain.groupsMatching(field, re));
+    }
+  }
+});
+
+test('decodeChunks, a lazy way: its numbers until its pairs are read, then the same pairs array every time', () => {
+  for (const list of lazyCases()) {
+    const plain = decodeChunksPlain(list), t = decodeChunks(list);
+    for (let g = 0; g < plain.groupCount(); g++) {
+      const ways = t.group(g).ways;
+      plain.group(g).ways.forEach((want, i) => {
+        const way = ways[i];
+        // [lat, lon, ...] as written: the pairs' own numbers, the other way round.
+        for (let p = 0; p < want.coords.length; p++) { assert.ok(Object.is(way.flat[2 * p], want.coords[p][1])); assert.ok(Object.is(way.flat[2 * p + 1], want.coords[p][0])); }
+        assert.equal(Math.ceil(way.flat.length / 2), want.coords.length);
+        const coords = way.coords;
+        assert.deepEqual(coords, want.coords);
+        assert.equal(way.flat, null);
+        assert.equal(way.coords, coords); // one array, shared by every reader
+        assert.equal(t.group(g).ways[i], way);
+      });
+    }
+  }
+});
+
+test('waysNear from a lazy way\'s numbers: the same candidates as from its pairs, and only the ways in reach are paired', () => {
+  let seed = 7;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  let paired = 0, all = 0, found = 0;
+  for (const list of lazyCases().slice(0, 6)) {
+    const plain = list.map((c) => decodeChunksPlain([c]));
+    for (let k = 0; k < 40; k++) {
+      const p = [-97.75 + rand() * 0.2, 30.5 + rand() * 0.2], m = [15, 60, 250, 2000][k % 4];
+      const lazy = list.map((c) => decodeChunks([c])); // fresh: nothing paired yet
+      const got = waysNear(lazy, p, m), want = waysNear(plain, p, m);
+      assert.deepEqual(got, want);
+      found += got.length;
+      // Asked again of the same tiles, some ways now paired: the same answer, over the same arrays.
+      const again = waysNear(lazy, p, m);
+      assert.deepEqual(again, want);
+      again.forEach((c, i) => assert.equal(c.coords, got[i].coords));
+      const hit = new Set(got.map((c) => c.wayId));
+      for (const t of lazy) for (let g = 0; g < t.groupCount(); g++) { if (!t.spatial()[g]) continue; for (const w of t.group(g).ways) { all++; if (!w.flat) { paired++; assert.ok(hit.has(w.id)); } } }
+    }
+  }
+  assert.ok(found > 100 && paired > 0 && paired < all / 5, `${found} candidates, ${paired} of ${all} ways paired`);
 });

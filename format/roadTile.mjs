@@ -201,6 +201,7 @@ export function pointSegment(p, a, b) {
   return { meters: Math.sqrt(x * x + y * y) * RAD * R, point: [p[0] + x / k, p[1] + y], t };
 }
 
+const SEG_A = [0, 0], SEG_B = [0, 0]; // waysNear's segment ends read from a way's numbers; pointSegment keeps neither
 /**
  * Every way in the given decoded tiles passing within `radiusMeters` of `point` ([lon, lat]): one candidate per way
  * (its nearest segment), deduplicated across tiles, sorted by distance then way id. Only groups whose box can reach
@@ -216,8 +217,13 @@ export function waysNear(tiles, point, radiusMeters) {
       const { ref, name, ways } = tile.group(g);
       for (const way of ways) {
         let hit = null;
-        for (let i = 0; i < way.coords.length; i++) {
-          const near = pointSegment(point, way.coords[i], way.coords[Math.min(i + 1, way.coords.length - 1)]);
+        // A decodeChunks way not yet read as pairs is measured from its numbers (`flat`: the same doubles its pairs would hold), so only a
+        // way in reach is ever paired: a group's box spans its chunk, and pairing every way of every group in reach was most of the memory.
+        const flat = way.flat, n = flat ? Math.ceil(flat.length / 2) : way.coords.length;
+        for (let i = 0; i < n; i++) {
+          const j = Math.min(i + 1, n - 1);
+          if (flat) { SEG_A[0] = flat[2 * i + 1]; SEG_A[1] = flat[2 * i]; SEG_B[0] = flat[2 * j + 1]; SEG_B[1] = flat[2 * j]; }
+          const near = flat ? pointSegment(point, SEG_A, SEG_B) : pointSegment(point, way.coords[i], way.coords[j]);
           if (near.meters <= radiusMeters && (!hit || near.meters < hit.meters)) hit = { ...near, segment: i };
         }
         if (!hit) continue;
@@ -414,26 +420,26 @@ export function decodeChunks(list, budget = { left: Infinity }) {
     const s = strFromU8(gunzipSync(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)));
     if ((budget.left -= s.length) < 0) throw new TileBudgetError();
     const nul = s.indexOf('\0');
-    const sets = s.slice(0, nul).split('\n').map((l) => Object.fromEntries(l ? l.split('\x1f').map((p) => { const eq = p.indexOf('='); return [p.slice(0, eq), p.slice(eq + 1)]; }) : []));
+    const sets = s.slice(0, nul).split('\n').map((l) => Object.fromEntries(l ? l.split('\x1f').map((p) => { const eq = p.indexOf('='); return [own(p.slice(0, eq)), own(p.slice(eq + 1))]; }) : []));
     const body = s.slice(nul + 1);
     if (!body) continue;
     for (const text of body.split('\n\n')) {
       const rows = text.split('\n'), [ref, name] = rows[0].split('\t');
-      // Tags now, in row order as before; numbers and pairs when the group is first asked for (boxGroup, pairGroup): a reader by ref or name asks for one or
-      // two of a chunk's groups, and parsing every group's numbers was most of a build's decoding.
+      // Tags now, in row order as before; numbers when the group is first asked for (boxGroup) and each way's pairs when they are (LazyWay): a
+      // reader by ref or name asks for one or two of a chunk's groups, and parsing every group's numbers was most of a build's decoding.
       for (let r = 1; r < rows.length; r++) {
         const row = rows[r], t1 = row.indexOf('\t'), t2 = row.indexOf('\t', t1 + 1);
-        tags.set(row.slice(0, t1), sets[Number(row.slice(t1 + 1, t2))] ?? {});
+        tags.set(own(row.slice(0, t1)), sets[Number(row.slice(t1 + 1, t2))] ?? {});
       }
-      groups.push({ ref, name, rows, flats: null, ways: null, box: null });
+      // The group's text, not its rows: an unread group kept a string object per way beside the text.
+      groups.push({ ref: own(ref), name: own(name), text, ways: null, box: null });
     }
   }
   const boxed = (x) => { if (!x.box) boxGroup(x); return x; };
-  const parsed = (x) => { if (!x.ways) pairGroup(boxed(x)); return x; };
   return {
     groupCount: () => groups.length,
     spatial: () => groups.map((g) => boxed(g).box),
-    group: (g) => { const x = groups[g]; if (!x) throw new TileFormatError(`no group ${g}`); parsed(x); return { ref: x.ref, name: x.name, ways: x.ways }; },
+    group: (g) => { const x = groups[g]; if (!x) throw new TileFormatError(`no group ${g}`); boxed(x); return { ref: x.ref, name: x.name, ways: x.ways }; },
     groupsMatching(field, test) {
       const out = [];
       groups.forEach((g, i) => { const v = field === 'ref' ? g.ref : g.name; test.lastIndex = 0; if (v && test.test(v)) out.push(i); });
@@ -443,29 +449,47 @@ export function decodeChunks(list, budget = { left: Infinity }) {
   };
 }
 /*
-  A decodeChunks group in two steps, each value exactly as it was parsed up front before. The numbers and the box first (spatial(): waysNear
-  only reads the groups whose box reaches its radius), then the [lon, lat] pairs when the group itself is read: most groups of a chunk never
-  are, and their pairs were most of the decoding time and of the decoded chunks' memory.
+  A decodeChunks group in steps, each value exactly as it was parsed up front before. The numbers and the box first (spatial(): waysNear
+  only reads the groups whose box reaches its radius), then each way's [lon, lat] pairs when that way's `coords` are first read: most ways of
+  a group read whole (every road in a box, every way near a point) are turned away on their tags, their box or their distance, and their pairs
+  (an array object per point, several times the numbers) were most of a build's memory.
 */
 function boxGroup(x) {
   let w = Infinity, so = Infinity, e = -Infinity, n = -Infinity;
-  x.flats = x.rows.slice(1).map((row) => {
-    const t1 = row.indexOf('\t'), t2 = row.indexOf('\t', t1 + 1), id = row.slice(0, t1);
+  const rows = x.text.split('\n');
+  x.ways = new Array(rows.length - 1);
+  for (let r = 1; r < rows.length; r++) {
+    const row = rows[r], t1 = row.indexOf('\t'), t2 = row.indexOf('\t', t1 + 1);
     const flat = numbers(row.slice(t2 + 1));
     for (let i = 0; i < flat.length; i += 2) { so = Math.min(so, flat[i]); n = Math.max(n, flat[i]); w = Math.min(w, flat[i + 1]); e = Math.max(e, flat[i + 1]); }
-    return { id, flat };
-  });
+    x.ways[r - 1] = new LazyWay(own(row.slice(0, t1)), flat);
+  }
   x.box = { offset: 0, length: 0, west: w, south: so, east: e, north: n };
-  x.rows = null;
+  x.text = null;
 }
-function pairGroup(x) {
-  x.ways = x.flats.map(({ id, flat }) => {
-    const coords = [];
-    for (let i = 0; i < flat.length; i += 2) coords.push([flat[i + 1], flat[i]]); // [lon, lat]
-    return { id, coords };
-  });
-  x.flats = null;
+/**
+ * A decodeChunks way: `coords` are its [lon, lat] pairs, made the first time they are read and the same array ever after. Until then `flat`
+ * holds its numbers as written, [lat, lon, lat, lon, ...] (afterwards null): a reader that can judge a way from them (its box, its distance)
+ * never makes the pairs. Both are read-only. As JSON it is { id, coords }, as a decodeTile way.
+ */
+class LazyWay {
+  constructor(id, flat) { this.id = id; this.flat = flat; this.pairs = null; }
+  get coords() {
+    if (!this.pairs) {
+      const flat = this.flat, coords = [];
+      for (let i = 0; i < flat.length; i += 2) coords.push([flat[i + 1], flat[i]]); // [lon, lat]
+      this.pairs = coords.slice(); // the same pairs in an array of exactly their number: push leaves room for half as many again
+      this.flat = null;
+    }
+    return this.pairs;
+  }
+  toJSON() { return { id: this.id, coords: this.coords }; }
 }
+/**
+ * The same string, holding no part of the text it was cut from. V8 keeps a slice of 13 characters or more as a pointer into its parent, so
+ * one long road name, tag value or id kept its chunk's whole decoded text alive for as long as the chunk (or a way's tags) lived.
+ */
+const own = (s) => (typeof s === 'string' && s.length >= 13 ? s.split('').join('') : s);
 /**
  * `text.split(',').map(Number)`, by the JSON parser where the text is a JSON number list (what the encoder writes: numbers joined by commas):
  * the same doubles, about twice as fast. Anything else (empty, a stray format) takes the old way, so the answer is always the old one.
