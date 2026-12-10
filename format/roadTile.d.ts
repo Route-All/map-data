@@ -10,7 +10,11 @@ export declare function tilesForBox(west: number, south: number, east: number, n
 export interface EncodeWay { id: string | number; ref?: string; name?: string; /** flat [lat, lon, ...] */ coords: number[]; tags?: Record<string, string | undefined> }
 export declare function encodeTile(ways: EncodeWay[]): Uint8Array;
 export interface GroupBox { offset: number; length: number; west: number; south: number; east: number; north: number }
-export interface Group { ref: string; name: string; ways: { id: string; coords: LonLat[] }[] }
+/**
+ * `coords` are read-only. A decodeChunks way makes them the first time they are read; until then `flat` holds its numbers as written,
+ * [lat, lon, lat, lon, ...] (the same doubles; null once `coords` were read, absent on a decodeTile way), also read-only.
+ */
+export interface Group { ref: string; name: string; ways: { id: string; readonly coords: LonLat[]; readonly flat?: number[] | null }[] }
 export interface DecodedTile {
   groupCount(): number;
   spatial(): GroupBox[];
