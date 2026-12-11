@@ -74,6 +74,22 @@ def nv_route(v):
     m = re.match(r'^(IR|US|SR|FR)0*(\d+)([A-Z]??)([NSEW]?)$', str(v or '').strip().upper())
     return (ref(m.group(1), m.group(2) + m.group(3), 'NV'), m.group(4) or None) if m else (None, None)
 
+# Nebraska's RouteID is the bare number ("080", "275", "002"): Nebraska numbers no state highway like an Interstate or a US route, so the
+# number names the system. Links and spurs ("L24D", "S01A") and the R rows ("006R") name none.
+NE_INTERSTATE = {80, 129, 180, 480, 680}
+NE_US = {6, 20, 26, 30, 34, 73, 75, 77, 81, 83, 136, 138, 159, 183, 275, 281, 283, 385}
+def ne_route(v):
+    m = re.match(r'^0*(\d+)$', str(v or '').strip())
+    if not m: return None
+    n = int(m.group(1))
+    return ref('I' if n in NE_INTERSTATE else 'US' if n in NE_US else 'NE', n, 'NE')
+
+def az_route(v):
+    """ADOT's SHSRoute: "I 010", "U 060", "S 202" (Loop 202 is SR 202), "S 085(1)" (a numbered section of SR-85). Alternates, business and
+    spur routes ("SA089", "SB010(1)", "UX060") name none."""
+    m = re.match(r'^([ISU]) 0*(\d+)(?:\(\d+\))?$', str(v or '').strip().upper())
+    return ref({'I': 'I', 'U': 'US', 'S': 'AZ'}[m.group(1)], m.group(2), 'AZ') if m else None
+
 def num(v):
     try: f = float(str(v).strip())
     except (TypeError, ValueError): return None
@@ -160,6 +176,17 @@ SOURCES = {
          # Only a disclaimer that reproduction "is subject to this disclaimer" (item c28d01851a634e278b06e3bf87f6b31e), no grant of reuse.
          'licence': UNVERIFIED,
          'row': lambda a: (lambda r, d: (r, num(a['PostedMileage']), text(a['PostedCounty']), d))(*nv_route(a['PostedRoute']))},
+  'AZ': {'layers': ['https://services6.arcgis.com/clPWQMwZfdWn4MQZ/arcgis/rest/services/Mileposts/FeatureServer/0'], 'where': '1=1',
+         # ADOT MPD GIS "Mileposts on ADOT-Owned Carriageways" (AZGeo item 9c7cd73c75794746a022cb324048294a): the item states no licence; its
+         # view (29814ec273534586ba28f52872131905) carries only ADOT's as-is data disclaimer, no grant of reuse. ADOT's other copy
+         # (Milepost_Reference) is "Restricted from commercial use" and is not read. Cardinality C / N is the carriageway; MPNumber the posted mile.
+         'licence': UNVERIFIED,
+         'row': lambda a: (az_route(a['SHSRoute']), num(a['MPNumber']), None, text(a['Cardinality']))},
+  'NE': {'layers': ['https://gis.ne.gov/Enterprise/rest/services/Highway_Mile_Markers/FeatureServer/0'], 'where': '1=1',
+         'licence': 'Nebraska DOT Highway Mile Markers (NebraskaMAP item e52cde2e119e4157b72e6daa4ae1602d); public information furnished as a '
+                    'public service by the State of Nebraska, "for use by the general public"; the State disclaims accuracy',
+         # RefPost is the posted reference post (I-80 exit 211 is post 211); LogMile is the measured mile and is not printed.
+         'row': lambda a: (ne_route(a['RouteID']), num(a['RefPost']), None, None)},
   'OH': {'layers': ['https://tims.dot.state.oh.us/ags/rest/services/Roadway_Information/State_Milepost/MapServer/0'], 'where': '1=1',
          'licence': 'ODOT TIMS State Mileposts; public information',
          'row': lambda a: (ref(a['ROUTE_CODE'], a['RTE_NUMBER'], 'OH'), num(a['MILEPOST']), text(a['COUNTY']), None)},
@@ -260,14 +287,14 @@ def same_layers(a, b):
     """A state's layers unchanged: every stamp carries an edit date and matches the live one (a count alone does not prove a layer unedited)."""
     return bool(a) and bool(b) and len(a) == len(b) and all(x.get('edited') and x == y for x, y in zip(a, b))
 
-def build(work, states, live):
+def build(work, states, live, unverified=False):
     """{ST: gz bytes}, {ST: layer stamps}, notes. A layer that fails keeps the live rows for its state (or none), and the run carries on."""
     files, stamps, notes = {}, {}, []
     for st in sorted(states):
         dot, licences = [], []
         if st in SOURCES:
             src, where = SOURCES[st], SOURCES[st]['where']
-            if src['licence'] == UNVERIFIED:
+            if src['licence'] == UNVERIFIED and not unverified:
                 notes.append(f'{st}: licence unverified, not published'); src = None
         if st in SOURCES and src:
             try:
@@ -332,8 +359,9 @@ def main(argv):
     work = argv[1]; os.makedirs(work, exist_ok=True)
     only = argv[argv.index('--states') + 1].upper().split(',') if '--states' in argv else None
     states = only or sorted(set(ABBR.values()))
+    if '--unverified' in argv and not only: sys.exit('mileposts: --unverified is for a local copy of named states (--states) only')
     live = None if only else live_build()
-    files, stamps, notes = build(work, states, live)
+    files, stamps, notes = build(work, states, live, '--unverified' in argv)
     for n in notes: print('mileposts:', n)
     if not files: sys.exit('mileposts: no state has any markers; not writing')
     if unchanged(files, live): print('mileposts: every state is the live build, byte for byte; nothing to build'); return

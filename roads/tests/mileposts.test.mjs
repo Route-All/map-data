@@ -93,14 +93,39 @@ print(json.dumps(out))`);
 
 test('mileposts: every published source names a public-domain or open licence; unverified ones are not built', () => {
   const lic = py(`print(json.dumps({st: s['licence'] for st, s in M.SOURCES.items()}))`);
-  assert.deepEqual(Object.keys(lic).sort(), ['IA', 'ID', 'IN', 'KY', 'MA', 'MI', 'MN', 'MO', 'NC', 'ND', 'NV', 'OH', 'SD']);
-  assert.deepEqual(Object.keys(lic).filter((st) => lic[st] === 'unverified').sort(), ['MO', 'NC', 'ND', 'NV']);
+  assert.deepEqual(Object.keys(lic).sort(), ['AZ', 'IA', 'ID', 'IN', 'KY', 'MA', 'MI', 'MN', 'MO', 'NC', 'ND', 'NE', 'NV', 'OH', 'SD']);
+  assert.deepEqual(Object.keys(lic).filter((st) => lic[st] === 'unverified').sort(), ['AZ', 'MO', 'NC', 'ND', 'NV']);
   for (const [st, l] of Object.entries(lic)) if (l !== 'unverified') assert.match(l, /public domain|CC0|CC BY 4\.0|open data|public information|no restrictions|Distribution Liability/, st);
   // An unverified layer is never fetched, and its state gets no DOT file.
   const got = py(`M.stamp = lambda *a: (_ for _ in ()).throw(AssertionError('fetched'))
 files, stamps, notes = M.build('/nonexistent', ['NC'], None)
 print(json.dumps([sorted(files), notes]))`);
   assert.deepEqual(got, [[], ['NC: licence unverified, not published']]);
+  // --unverified (a local bench copy) reads it; the publishing build (no --states) refuses the flag.
+  const local = py(`M.stamp = lambda u, w: ({'url': u, 'edited': None, 'count': 1, 'parser': M.PARSER}, {})
+M.fetch = lambda u, w, i: [{'attributes': {'RouteName': 'I-40', 'SignMP': '5', 'County': 'Wake', 'RouteDirection': 'E'}, 'geometry': {'x': -78.6, 'y': 35.8}}]
+files, stamps, notes = M.build('/nonexistent', ['NC'], None, True)
+print(json.dumps(sorted(files)))`);
+  assert.deepEqual(local, ['NC']);
+  assert.throws(() => execFileSync('python3', [path.join(DIR, 'mileposts.py'), os.tmpdir(), '--unverified'], { stdio: 'pipe' }), /--unverified is for a local copy/);
+});
+
+test('mileposts: Arizona (ADOT SHSRoute) and Nebraska (bare RouteID) read as our refs', () => {
+  const got = py(`S_ = M.SOURCES
+print(json.dumps([
+  S_['AZ']['row']({'SHSRoute': 'S 202', 'MPNumber': 72, 'Cardinality': 'C'}),       # Loop 202 is SR 202: a permit's "SR-202 MP 72"
+  S_['AZ']['row']({'SHSRoute': 'I 010', 'MPNumber': 255, 'Cardinality': 'N'}),
+  S_['AZ']['row']({'SHSRoute': 'U 060', 'MPNumber': 1, 'Cardinality': 'C'})[0],
+  S_['AZ']['row']({'SHSRoute': 'S 085(2)', 'MPNumber': 140, 'Cardinality': 'C'})[0],  # a numbered section of SR-85
+  S_['AZ']['row']({'SHSRoute': 'SB010(1)', 'MPNumber': 3, 'Cardinality': 'C'})[0],   # business, alternate, spur: none
+  S_['AZ']['row']({'SHSRoute': 'UX060', 'MPNumber': 3, 'Cardinality': 'C'})[0],
+  S_['NE']['row']({'RouteID': '080', 'RefPost': 211.0, 'LogMile': 211.4}),           # the posted reference post, not the log mile
+  S_['NE']['row']({'RouteID': '275', 'RefPost': 60.0})[0], S_['NE']['row']({'RouteID': '002', 'RefPost': 506.0})[0],
+  S_['NE']['row']({'RouteID': '129', 'RefPost': 1.0})[0], S_['NE']['row']({'RouteID': 'L24D', 'RefPost': 1.0})[0],
+  S_['NE']['row']({'RouteID': '006R', 'RefPost': 1.0})[0],
+]))`);
+  assert.deepEqual(got, [['AZ 202', 72, null, 'C'], ['I 10', 255, null, 'N'], 'US 60', 'AZ 85', null, null, ['I 80', 211, null, null],
+    'US 275', 'NE 2', 'I 129', null, null]);
 });
 
 test('mileposts: route variants keep their own ref, never the mainline (review: SD, MN, ID spurs, IA foreign posts, NC, ND, NV, OSM CR)', () => {
