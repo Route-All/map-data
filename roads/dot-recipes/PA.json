@@ -1,7 +1,7 @@
 {
  "state": "PA",
  "url": "https://gis.penndot.gov/arcgis/rest/services/opendata/roadwaysegments/MapServer/0",
- "where": "TRAF_RT_NO_PREFIX IN ('I','US','PA') AND ST_RT_NO < '1000' AND SEG_STATUS = 'A' AND (TRAF_RT_NO_SUF IS NULL OR TRAF_RT_NO_SUF = '') AND NOT (TRAF_RT_NO_PREFIX = 'PA' AND TRAF_RT_NO = '222')",
+ "where": "(TRAF_RT_NO_PREFIX IN ('I','US','PA') AND ST_RT_NO < '1000' AND SEG_STATUS = 'A' AND (TRAF_RT_NO_SUF IS NULL OR TRAF_RT_NO_SUF = '') AND NOT (TRAF_RT_NO_PREFIX = 'PA' AND TRAF_RT_NO = '222')) OR (SEG_STATUS = 'A' AND ST_RT_NO LIKE '9___' AND (TRAF_RT_NO_PREFIX IS NULL OR TRAF_RT_NO_PREFIX = ''))",
  "fields": "OBJECTID,ST_RT_NO,TRAF_RT_NO_PREFIX,TRAF_RT_NO,TRAF_RT_NO_SUF,STREET_NAME",
  "evidence_where": "SEG_STATUS = 'A'",
  "evidence_fields": ["CTY_CODE", "SEG_NO", "TRAF_RT_NO_PREFIX2", "TRAF_RT_NO2", "TRAF_RT_NO_SUF2", "TRAF_RT_NO_PREFIX3", "TRAF_RT_NO3", "TRAF_RT_NO_SUF3"],
@@ -10,6 +10,11 @@
    "field": "TRAF_RT_NO_PREFIX+TRAF_RT_NO",
    "match": "^(I|US|PA) 0*([1-9]\\d*)$",
    "out": "$1-$2"
+  },
+  {
+   "field": "ST_RT_NO",
+   "match": "^(9\\d{3})$",
+   "out": "SR-$1"
   }
  ],
  "inventory": [
@@ -19,7 +24,7 @@
    "out": "SR-$1"
   }
  ],
- "notes": "PennDOT RMS State Roadway Segments. Keep ST_RT_NO (inventory) and TRAF_RT_NO_PREFIX with TRAF_RT_NO (signed) independent. The map enrichment includes active unsuffixed routes below SR 1000. The PA branch of SR 0222 stays excluded from this layer's build scope. Quadrant roads, ramps, suffixed routes and concurrent routes in TRAF_RT_NO2/3 remain in the evidence export.",
+ "notes": "PennDOT RMS State Roadway Segments. Keep ST_RT_NO (inventory) and TRAF_RT_NO_PREFIX with TRAF_RT_NO (signed) independent. The map enrichment includes active unsuffixed routes below SR 1000. Also the unsigned SR 9xxx connectors (rest area, weigh station, park and ride, jughandle and wye roads; 662 active segments), which permits print as the route itself: \"SR-9201\" through the I-84 W rest area and weigh station, Pike County (41.360,-75.215 to 41.357,-75.226) (e2e-92f88067, AWS run 2, 2026-12-10). Ingest still never puts one on a *_link way or on a local way under 300 m, so those need a ways-extra entry. The PA branch of SR 0222 stays excluded from this layer's build scope. Quadrant roads, ramps, suffixed routes and concurrent routes in TRAF_RT_NO2/3 remain in the evidence export.",
  "tested": {
   "rows": 44032,
   "sample": [

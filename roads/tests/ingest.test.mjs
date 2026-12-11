@@ -107,6 +107,32 @@ src = list(ingest.dot_sources('PA', dot.fetch_all(recipe)))`);
   }
 });
 
+// AWS run 2 (2026-12-10): permits print the DOT's unsigned connector numbers as the route. PA "SR-9201" through the I-84 W rest area,
+// Pike County (e2e-92f88067); NY "HITE RD NY-992L" from I-88 exit 21 to NY 7 (e2e-21c2c975). The recipes now keep both; a ramp still never
+// takes one, nor a local way under 300 m (the class guard): the 220 m rest-area lanes of e2e-92f88067 need a ways-extra entry.
+test('DOT recipes keep PennDOT SR 9xxx and NYSDOT reference routes (SH 992L), never on a ramp', () => {
+  const pa = conflate('PA', [-75.22, 41.358], `
+import dot
+recipe = dot.recipe('PA')
+osm = [
+  (401, {'highway': 'service', 'oneway': 'yes'}, line((0, 0), (400, 0))),
+  (402, {'highway': 'motorway_link', 'oneway': 'yes'}, line((400, 0), (800, 0))),
+]
+dot.query = lambda *_: {'features': [{'attributes': {'OBJECTID': 1, 'ST_RT_NO': '9201', 'TRAF_RT_NO_PREFIX': None, 'TRAF_RT_NO': '000'},
+                                      'geometry': {'paths': [line((0, 0), (800, 0))]}}]}
+src = list(ingest.dot_sources('PA', dot.fetch_all(recipe)))`);
+  const paRefs = Object.fromEntries(pa.ways.map((w) => [w.way, w.refs ?? []]));
+  assert.deepEqual(paRefs[401], ['SR 9201']);
+  assert.deepEqual(paRefs[402] ?? [], []);
+  const ny = conflate('NY', [-74.51, 42.655], `
+import dot
+recipe = dot.recipe('NY')
+osm = [(501, {'highway': 'secondary', 'name': 'Mickle Road'}, line((0, 0), (0, 300)))]
+dot.query = lambda *_: {'features': [{'attributes': {'OBJECTID': 1, 'SHIELD': 'SH', 'HighwayNumber': '992L'}, 'geometry': {'paths': [line((0, 0), (0, 300))]}}]}
+src = list(ingest.dot_sources('NY', dot.fetch_all(recipe)))`);
+  assert.deepEqual(ny.ways.find((w) => w.way === 501)?.refs, ['NY 992L']);
+});
+
 test('KY JC 9003: the I-69 rows of the former Purchase Parkway up to MP 21.285 carry inventory JC 9003; I-69 past Mayfield does not', () => {
   // KYTC orders 113821-113823 (2024-10-31) made JC 9003 MP 0.000-21.285 I 69; KYTC's layer has no JC rows now (dot-recipes/KY.json part 2).
   const body = conflate('KY', [-88.72, 36.70], `

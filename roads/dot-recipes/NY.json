@@ -1,7 +1,7 @@
 {
  "state": "NY",
  "url": "https://nysgeohub.ny.gov/arcgis/rest/services/Transportation/NYS_Streets/MapServer/4",
- "where": "Status = 'Active' AND FCC NOT LIKE 'A6%' AND SHIELD IN ('I','U','S') AND HighwayNumber IS NOT NULL AND HighwayNumber <> ''",
+ "where": "Status = 'Active' AND FCC NOT LIKE 'A6%' AND HighwayNumber IS NOT NULL AND HighwayNumber <> '' AND (SHIELD IN ('I','U','S') OR (SHIELD = 'SH' AND HighwayNumber LIKE '9%'))",
  "fields": "OBJECTID,SHIELD,HighwayNumber,CompleteStreetName,FCC",
  "page": 2000,
  "printed": [
@@ -19,7 +19,12 @@
    "field": "SHIELD+HighwayNumber",
    "match": "^S 0*(\\d+[A-Z]?)$",
    "out": "NY-$1"
+  },
+  {
+   "field": "SHIELD+HighwayNumber",
+   "match": "^SH (9\\d\\d[A-Z])$",
+   "out": "NY-$1"
   }
  ],
- "notes": "NYS Streets layer 4 (NYS ITS GIS Program Office); licence: none named, NYS 'as is' disclaimer only. NYSDOT's own inventory timed out (503) on 2026-11-29. Every active I / US / NY segment, read from SHIELD + HighwayNumber together (the runner's joined-field rule, 2026-11-30), replacing the earlier name-spelled subset (US 19%, NY 47% of rows). Concurrent second routes are not on the row and are not checked."
+ "notes": "NYS Streets layer 4 (NYS ITS GIS Program Office); licence: none named, NYS 'as is' disclaimer only. NYSDOT's own inventory timed out (503) on 2026-11-29. Every active I / US / NY segment, read from SHIELD + HighwayNumber together (the runner's joined-field rule, 2026-11-30), replacing the earlier name-spelled subset (US 19%, NY 47% of rows). Also NYSDOT's reference routes (SHIELD SH, 9xx plus a letter: about 5,000 segments), unsigned and printed by permits: \"HITE RD NY-992L\" from I-88 exit 21 to NY 7 at Warnerville (e2e-21c2c975, AWS run 2, 2026-12-10). Concurrent second routes are not on the row and are not checked."
 }
