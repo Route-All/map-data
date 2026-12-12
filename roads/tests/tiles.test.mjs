@@ -213,3 +213,39 @@ test('ways-extra: NC 74 beside I 74 on the Winston-Salem Northern Beltway (NCDOT
   assert.ok(!(at(760686457, { highway: 'motorway_link', ref: 'I 74' }, eb).v1 ?? '').includes('NC 74'));
   assert.ok(!(at(760686457, { highway: 'motorway', ref: 'I 74' }, [[-80.31015, 36.21828], [-80.40, 36.25]]).v1 ?? '').includes('NC 74'));
 });
+
+test('ways-extra: NV way 1155675792 is Treaty Hill Road, as NDOT permits print it (app trip 93e22950); only that unnamed way in its box', async () => {
+  const { withWayExtras } = await import('../waysExtra.mjs');
+  const c = [[-117.1894, 40.8411], [-117.1557, 40.8599], [-117.1488, 40.8793]];
+  assert.equal(withWayExtras(1155675792, { highway: 'unclassified' }, c).name, 'Treaty Hill Road');
+  assert.equal(withWayExtras(1155675792, { highway: 'unclassified', name: 'Stonehouse Highway' }, c).name, 'Stonehouse Highway');
+  assert.equal(withWayExtras(1155675792, { highway: 'unclassified' }, [[-117.30, 40.84], ...c]).name, undefined);
+});
+
+test('ways-extra: WI 26 northbound at US 151 (Waupun) gets its ref, as the southbound side has (app trip 2506a6d8)', async () => {
+  const { withWayExtras } = await import('../waysExtra.mjs');
+  const c = [[-88.68394, 43.65547], [-88.68401, 43.65938]];
+  assert.equal(withWayExtras(349354596, { highway: 'primary', name: 'State Highway 26', oneway: 'yes' }, c).ref, 'WI 26');
+  assert.equal(withWayExtras(349354596, { highway: 'primary', name: 'State Highway 26', ref: 'WI 26' }, c).ref, 'WI 26');
+  assert.equal(withWayExtras(349354596, { highway: 'primary', name: 'Other Road' }, c).ref, undefined);
+});
+
+test('ways-extra: MS Stoneville Road at the US-61 crossover (app trip 641cd074), and NY Hite Road at I-88 exit 21 (app trip 21c2c975)', async () => {
+  const { withWayExtras } = await import('../waysExtra.mjs');
+  assert.equal(withWayExtras(13987530, { highway: 'residential' }, [[-90.88589, 33.42374], [-90.88108, 33.42557]]).name, 'Stoneville Road');
+  const g = withWayExtras(13988831, { highway: 'secondary', name: 'Griffin Road' }, [[-90.88083, 33.42322], [-90.88043, 33.42343]]);
+  assert.equal(g.name, 'Griffin Road');
+  assert.equal(g.alt_name, 'Stoneville Road');
+  const m = withWayExtras(38522122, { highway: 'secondary', name: 'Mickle Road' }, [[-74.51079, 42.65506], [-74.50941, 42.65736]]);
+  assert.equal(m.name, 'Mickle Road');
+  assert.equal(m.alt_name, 'Hite Road');
+  assert.equal(withWayExtras(20164996, { highway: 'residential', name: 'Mickle Road' }, [[-74.51, 42.64]]).alt_name, undefined);
+});
+
+test('ways-extra: FL W Diamond T Lane on the stub from CR 488, Crystal River (app trip 93736c04)', async () => {
+  const { withWayExtras } = await import('../waysExtra.mjs');
+  const c = [[-82.61919, 28.97391], [-82.6185, 28.9735], [-82.61777, 28.97276]];
+  const w = withWayExtras(10831456, { highway: 'residential', name: 'North Bull Townsend Point' }, c);
+  assert.equal(w.name, 'North Bull Townsend Point');
+  assert.equal(w.alt_name, 'West Diamond T Lane');
+});

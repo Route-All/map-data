@@ -1,6 +1,8 @@
 {
   "about": "Numbers a state's permits print for pavement OpenStreetMap refs or names another way, and no OSM tag ties the two. Each entry is checked against the state DOT's own open data and read only inside its box [south, west, north, east]. `on`: the OSM refs that pavement carries (the printed ref becomes their alias there, and their names carry it). `names`: UPPERCASE street names with no ref at all that are the printed number there. `name` (instead of `ref`) with `on` and `highway`: a NAME the permits print for the ways of that class carrying those refs. Read by names.py; format/names.md.",
   "entries": [
+    { "state": "NM", "ref": "NM 141", "names": ["PALOMAS ROAD"], "box": [32.18, -107.76, 32.21, -107.64],
+      "source": "Luna Co NM: OSM ways 555315957 and 14528944 (Palomas Road / Rockhound Rd SW, 6.0 mi from NM 11 to NM 143) carry old_ref \"NM 141 (old NM 497)\" in a form names.py cannot read, and no ref; TIGER name_base \"Palomas:State Road 141\"; Google Maps labels it NM-141. NM permits print \"NM-141 6 mi\" there (trip 77186321)" },
     { "state": "SD", "ref": "US 16B", "on": ["US 16 Truck"], "box": [43.85, -103.75, 44.15, -103.10],
       "source": "SDDOT prints the Rapid City truck bypass (Elk Vale Rd, Catron Blvd) and Hill City's as US16B; OSM relations 1944291 / 1944290 are US 16 Truck" },
     { "state": "PA", "ref": "SR 3160", "on": ["I 376 BUS", "I 376 Business"], "box": [40.455, -80.29, 40.535, -80.19],

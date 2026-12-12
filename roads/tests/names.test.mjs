@@ -545,3 +545,14 @@ test('names: an ingest number on a way hides no alias and makes no frontage (reg
   assert.deepEqual(Object.keys(idx.names['CARBON PLANT ROAD']).sort(), ['AR 179', 'CR 93']); // the ingest adds, never takes away
   assert.ok(idx.unsigned['CR 93'].includes('CARBON PLANT ROAD'));
 });
+
+test('names: NM 141 is Palomas Road in Luna Co (names-extra; OSM old_ref "NM 141 (old NM 497)" is unreadable), only there (app trip 77186321)', () => {
+  const nm = runNames('new-mexico', [
+    way(14528944, { highway: 'tertiary', name: 'Palomas Road', old_ref: 'NM 141 (old NM 497)' }, line(-107.7512, -107.6481, 32.1963)),
+    way(99, { highway: 'residential', name: 'Palomas Road' }, line(-106.60, -106.59, 35.10)),
+  ]);
+  assert.deepEqual(nm.unsigned['NM 141'], ['PALOMAS ROAD']);
+  const cells = decode(nm.names['PALOMAS ROAD']['NM 141']);
+  assert.ok(cells.some((c) => c.startsWith('3219:')) && !cells.some((c) => c.startsWith('3510:')));
+});
+
