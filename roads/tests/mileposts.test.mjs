@@ -166,3 +166,14 @@ print(json.dumps(out))`);
   assert.equal(got[2], false);
   assert.deepEqual(got.slice(3), ['LIVE FILE', true, ['SD: 503; no DOT markers this run', 'SD: 0 markers against 100 live; live file kept'], null, 500]);
 });
+
+test('ARNOLD: an AR route id names the state highway and its county by ArDOT\'s alphabetical number (Sebastian 65; St. Francis after Sharp); I and US numbers name none', () => {
+  const r = py(`print(json.dumps([M.arnold_route('AR', x, None) for x in ['65x255x3xA', '60x10x1xA', '68x1x2xA', '73x5x1xA', '65x40x1xA', '65xN30THSTx10xA']]))`);
+  assert.deepEqual(r, [['AR 255', 'SEBASTIAN'], ['AR 10', 'PULASKI'], ['AR 1', 'ST FRANCIS'], ['AR 5', 'WHITE'], null, null]);
+  assert.equal(py(`print(json.dumps(len(M.AR_COUNTIES)))`), 75);
+});
+
+test('ARNOLD: an MD route id is named from MDOT\'s centerline; one it does not name gives none', () => {
+  const r = py(`print(json.dumps([M.arnold_route('MD', x, {'13000CO00112--1-----': ('WHISKEY BOTTOM RD', 'HOWARD')}) for x in ['13000CO00112--1-----', '13000CO00999--1-----']]))`);
+  assert.deepEqual(r, [['WHISKEY BOTTOM RD', 'HOWARD'], null]);
+});

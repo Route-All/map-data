@@ -52,6 +52,7 @@ VARIANT = {'BYPASS': 'Bypass', 'BYP': 'Bypass', 'BUSINESS': 'Business', 'BUS': '
 PARSER = 2         # in every layer stamp: bump it when a row() changes, so the next run re-reads layers whose edit date did not move
 SHRINK = 0.9       # a state's new marker set must hold at least this share of its live file's, or the live file is kept
 RESTARTS_BY_COUNTY = {'KY', 'NV'}
+ARNOLD_STATES = {'AR', 'MD'}  # county mileposts from FHWA ARNOLD (arnold_rows)
 UNVERIFIED = 'unverified'
 
 def ref(kind, number, st):
@@ -164,6 +165,75 @@ SOURCES = {
          'licence': 'ODOT TIMS State Mileposts; public information',
          'row': lambda a: (ref(a['ROUTE_CODE'], a['RTE_NUMBER'], 'OH'), num(a['MILEPOST']), text(a['COUNTY']), None)},
 }
+
+# County mileposts from FHWA's ARNOLD road networks (public domain; geo.dot.gov Hosted/ARNOLD_<ST>_2019): each route's own measure (M) on its
+# line, so a permit end printed as a county milepost on a road with no DOT marker layer ("WHISKEY BOTTOM RD MP HOWARD 1.93", "AR-255 AT MP
+# SEBASTIAN 5.35") can be placed. One marker at each whole mile and at both ends of every section. MD 572720b9 / 36e6e86f and AR fba3d9f1 were
+# held "end at a county milepost not placed" (2026-12-12).
+#   AR: route ids "<county>x<number>x<section>x<dir>"; the county is ArDOT's alphabetical number (St. Francis after Sharp: Pulaski 60, Sebastian 65,
+#       St. Francis 68, checked against places). Only numbered state highways ("AR 255"); I and US numbers are left out (ARNOLD does not say which
+#       system a number is). Log miles restart by county AND by section, so one county can hold two places for one value: the app picks by place.
+#   MD: county (CO) and municipal (MU) routes, inventory direction ("--1"), named from MDOT SHA's centerline by the same route id (ROAD_NAME,
+#       COUNTY_NAME). State routes keep MD's own marker sources.
+ARNOLD = 'https://geo.dot.gov/server/rest/services/Hosted/ARNOLD_{}_2019/FeatureServer/0'
+ARNOLD_LICENCE = 'FHWA ARNOLD (All Road Network of Linear Referenced Data) 2019, public domain (US federal government work)'
+AR_COUNTIES = ('ARKANSAS ASHLEY BAXTER BENTON BOONE BRADLEY CALHOUN CARROLL CHICOT CLARK CLAY CLEBURNE CLEVELAND COLUMBIA CONWAY CRAIGHEAD '
+  'CRAWFORD CRITTENDEN CROSS DALLAS DESHA DREW FAULKNER FRANKLIN FULTON GARLAND GRANT GREENE HEMPSTEAD HOT_SPRING HOWARD INDEPENDENCE IZARD '
+  'JACKSON JEFFERSON JOHNSON LAFAYETTE LAWRENCE LEE LINCOLN LITTLE_RIVER LOGAN LONOKE MADISON MARION MILLER MISSISSIPPI MONROE MONTGOMERY '
+  'NEVADA NEWTON OUACHITA PERRY PHILLIPS PIKE POINSETT POLK POPE PRAIRIE PULASKI RANDOLPH SALINE SCOTT SEARCY SEBASTIAN SEVIER SHARP '
+  'ST_FRANCIS STONE UNION VAN_BUREN WASHINGTON WHITE WOODRUFF YELL').split()
+AR_COUNTIES = tuple(c.replace('_', ' ') for c in AR_COUNTIES)
+AR_FEDERAL = {30, 40, 49, 55, 57, 62, 63, 64, 65, 67, 69, 70, 71, 79, 82, 130, 165, 167, 270, 278, 371, 412, 425, 430, 440, 530, 540, 555}
+MD_CENTERLINE = 'https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/MDOT_SHA_Roadway_Centerline/FeatureServer/0'
+
+def arnold_names(st):
+    """route id -> (printed road, county) for the routes this state's ARNOLD layer is read for."""
+    if st == 'MD':
+        where = "ID_PREFIX IN ('CO','MU') AND ROUTEID_RH LIKE '%--1%'"
+        info = arcgis(MD_CENTERLINE)
+        out = {}
+        for f in fetch(MD_CENTERLINE, where, {**info, 'fields': info.get('fields')}):
+            a = f.get('attributes') or {}
+            if a.get('ROUTEID_RH') and a.get('ROAD_NAME'): out[a['ROUTEID_RH']] = (a['ROAD_NAME'].strip(), text(a.get('COUNTY_NAME')))
+        return out
+    return None
+
+def arnold_route(st, rid, names):
+    if st == 'AR':
+        m = re.match(r'^(\d+)x(\d+)x', rid)
+        if not m or not (1 <= int(m.group(1)) <= len(AR_COUNTIES)) or int(m.group(2)) in AR_FEDERAL: return None
+        return f'AR {int(m.group(2))}', AR_COUNTIES[int(m.group(1)) - 1]
+    return names.get(rid) if names is not None else None
+
+def arnold_rows(st):
+    """Marker rows from the state's ARNOLD layer: whole miles and section ends, by the route's own measure."""
+    url = ARNOLD.format(st)
+    names = arnold_names(st)
+    info = arcgis(url)
+    out, offset, size = [], 0, int(info.get('maxRecordCount') or 1000)
+    while True:
+        d = arcgis(f'{url}/query', where='1=1', outFields='route_id', returnM='true', outSR=4326, geometryPrecision=6,
+                   orderByFields='objectid', resultOffset=offset, resultRecordCount=size)
+        feats = d.get('features') or []
+        for f in feats:
+            r = arnold_route(st, (f.get('attributes') or {}).get('route_id') or '', names)
+            if not r: continue
+            for path in (f.get('geometry') or {}).get('paths') or []:
+                pts = [q for q in path if len(q) >= 3 and isinstance(q[2], (int, float))]
+                if len(pts) < 2: continue
+                def at(m):
+                    for a, b in zip(pts, pts[1:]):
+                        lo, hi = sorted((a[2], b[2]))
+                        if lo - 1e-9 <= m <= hi + 1e-9:
+                            t = 0 if b[2] == a[2] else (m - a[2]) / (b[2] - a[2])
+                            return [round(a[1] + t * (b[1] - a[1]), 6), round(a[0] + t * (b[0] - a[0]), 6), r[0], round(m, 3), r[1], None, 'dot']
+                    return None
+                m0, m1 = sorted((pts[0][2], pts[-1][2]))
+                for m in sorted({m0, m1, *range(math.ceil(m0), math.floor(m1) + 1)}):
+                    row = at(m)
+                    if row: out.append(row)
+        offset += len(feats)
+        if not feats or not (d.get('exceededTransferLimit') or len(feats) == size): return out
 
 def get(url, timeout=60):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r: return r.read()
@@ -294,6 +364,11 @@ def build(work, states, live):
                 else: stamps.pop(st, None)
                 if dot: licences.append(src['licence'])
                 notes.append(f'{st}: {e}; {"live rows kept" if dot else "no DOT markers this run"}')
+        if st in ARNOLD_STATES:
+            try:
+                got = arnold_rows(st)
+                if got: dot += got; licences.append(ARNOLD_LICENCE + f' ({ARNOLD.format(st)})' + ('; road names: MDOT SHA Roadway Centerline' if st == 'MD' else ''))
+            except Exception as e: notes.append(f'{st}: ARNOLD {e}; no ARNOLD markers this run')
         osm = osm_rows(work, st)
         if osm: licences.append(OSM_LICENCE)
         # Never publish a state with far fewer markers than its live file (a failed layer with no live rows, a broken parse): keep the live file.
