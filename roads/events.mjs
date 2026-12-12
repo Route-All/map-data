@@ -457,7 +457,7 @@ async function getBody(url, fetchImpl, seen = null, extraHeaders = {}) {
   if (seen?.etag) headers['if-none-match'] = seen.etag;
   if (seen?.modified) headers['if-modified-since'] = seen.modified;
   const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(25_000) });
-  if (res.status === 304) return { unchanged: true, stamp: seen };
+  if (res.status === 304) return { unchanged: true, stamp: seen, paging: pagingOf(res.headers) };
   // Trihydro SDX (Wyoming) answers 400 "…returned no features." when the state has no work zones: that is a fresh, empty
   // feed, not a failure, or old events would be kept and freshness would alert every 3 h.
   if (res.status === 400) {
@@ -469,7 +469,7 @@ async function getBody(url, fetchImpl, seen = null, extraHeaders = {}) {
   const paging = pagingOf(res.headers);
   let bytes = new Uint8Array(await res.arrayBuffer());
   const stamp = { etag: res.headers.get('etag'), modified: res.headers.get('last-modified'), hash: sha256(bytes) };
-  if (seen?.hash && seen.hash === stamp.hash) return { unchanged: true, stamp };
+  if (seen?.hash && seen.hash === stamp.hash) return { unchanged: true, stamp, paging };
   // Florida's feed is gzip without a Content-Encoding header.
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
     bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -490,11 +490,10 @@ function pagingOf(headers) {
  * page request is its own and untested until one needs it.
  */
 export function morePages(body) {
-  const json = body.json, items = Array.isArray(json) ? json.length : json?.features?.length ?? json?.data?.length ?? 0;
+  const json = oneWrapped(body.json), items = Array.isArray(json) ? json.length : json?.features?.length ?? json?.data?.length ?? 0;
   if (body.paging?.token) return 'X-Continuation-Token';
   if (body.paging?.link || json?.links?.some?.((l) => l?.rel === 'next')) return 'a next link';
   if (body.paging?.pageSize && items >= body.paging.pageSize) return `a full page of ${body.paging.pageSize}`;
-  if (json?.exceededTransferLimit || json?.properties?.exceededTransferLimit) return 'exceededTransferLimit';
   return null;
 }
 
@@ -650,8 +649,11 @@ async function refreshFeed(source, prev, { store, known, now, fetchImpl, secrets
     if (body.unchanged) {
       // A 304 or the same bytes: confirmed again (lastValidatedAt moves), published time does not.
       const { rows, fix } = await snapshot(prev.normalizedObjectKey);
-      const { error, ...kept } = prev;
-      return { rows, state: { ...kept, ...fix, ...attempt, status: 'fresh', coverage: kept.morePages ? 'partial' : 'complete', lastValidatedAt: iso(now),
+      const { error, morePages: was, ...kept } = prev;
+      // Same first page: the headers still say whether more pages exist; a full-page flag needs the body, so it stays.
+      const more = morePages({ json: null, paging: body.paging }) ?? (was?.startsWith('a full page') ? was : null);
+      if (more) console.log(`::warning::road work ${source.id} (${source.name}): more pages exist (${more}); only the first was read`);
+      return { rows, state: { ...kept, ...fix, ...attempt, status: 'fresh', coverage: more ? 'partial' : 'complete', ...(more && { morePages: more }), lastValidatedAt: iso(now),
         validators: { etag: body.stamp?.etag ?? prev.validators?.etag ?? null, modified: body.stamp?.modified ?? prev.validators?.modified ?? null } } };
     }
     // A FeatureCollection wrapped in a one-element list (MDOT RIDE) is read as the collection: its rows and its feed_info alike.
@@ -676,7 +678,7 @@ async function refreshFeed(source, prev, { store, known, now, fetchImpl, secrets
       return { rows, state: { ...prev, ...fix, ...attempt, status: 'retained', coverage: 'partial', error } };
     } catch {
       // The area it last reported in is kept, so its tiles still read as unchecked, not empty.
-      return { rows: [], state: { ...attempt, status: 'unavailable', coverage: 'unavailable', error,
+      return { rows: [], state: { ...attempt, status: 'unavailable', coverage: 'unavailable', error, ...(prev?.morePages && { morePages: prev.morePages }),
         lastValidatedAt: prev?.lastValidatedAt ?? null, bbox: prev?.bbox ?? null } };
     }
   }

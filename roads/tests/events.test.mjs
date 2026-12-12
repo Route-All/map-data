@@ -209,4 +209,9 @@ test('morePages: a first page is flagged, a whole feed is not (feed audit, 2026-
   assert.equal(morePages({ json: fc(18), paging: { token: true } }), 'X-Continuation-Token');
   assert.equal(morePages({ json: { ...fc(5), links: [{ rel: 'next', href: 'x' }] }, paging: {} }), 'a next link');
   assert.equal(morePages({ json: fc(4982), paging: {} }), null);
+  // MDOT RIDE's collection wrapped in a one-element list is counted by its features.
+  assert.equal(morePages({ json: [fc(300)], paging: { pageSize: 300 } }), 'a full page of 300');
+  // An unchanged first page (no body) is still flagged by its headers.
+  assert.equal(morePages({ json: null, paging: { token: true } }), 'X-Continuation-Token');
+  assert.equal(morePages({ json: null, paging: {} }), null);
 });
