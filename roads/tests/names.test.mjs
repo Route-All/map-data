@@ -555,3 +555,4 @@ test('names: NM 141 is Palomas Road in Luna Co (names-extra; OSM old_ref "NM 141
   const cells = decode(nm.names['PALOMAS ROAD']['NM 141']);
   assert.ok(cells.some((c) => c.startsWith('3219:')) && !cells.some((c) => c.startsWith('3510:')));
 });
+

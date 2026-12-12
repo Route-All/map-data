@@ -213,3 +213,11 @@ test('ways-extra: NC 74 beside I 74 on the Winston-Salem Northern Beltway (NCDOT
   assert.ok(!(at(760686457, { highway: 'motorway_link', ref: 'I 74' }, eb).v1 ?? '').includes('NC 74'));
   assert.ok(!(at(760686457, { highway: 'motorway', ref: 'I 74' }, [[-80.31015, 36.21828], [-80.40, 36.25]]).v1 ?? '').includes('NC 74'));
 });
+
+test('ways-extra: NV way 1155675792 is Treaty Hill Road, as NDOT permits print it (app trip 93e22950); only that unnamed way in its box', async () => {
+  const { withWayExtras } = await import('../waysExtra.mjs');
+  const c = [[-117.1894, 40.8411], [-117.1557, 40.8599], [-117.1488, 40.8793]];
+  assert.equal(withWayExtras(1155675792, { highway: 'unclassified' }, c).name, 'Treaty Hill Road');
+  assert.equal(withWayExtras(1155675792, { highway: 'unclassified', name: 'Stonehouse Highway' }, c).name, 'Stonehouse Highway');
+  assert.equal(withWayExtras(1155675792, { highway: 'unclassified' }, [[-117.30, 40.84], ...c]).name, undefined);
+});
