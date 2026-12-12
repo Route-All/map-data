@@ -42,6 +42,7 @@ await check('events', async () => {
     if (!f.lastValidatedAt) console.log(`SKIP events/${id}: has never answered (${f.error ?? f.status})`);
     else if (age(f.lastValidatedAt) > 24) alerts.push(`events/${id}: last checked ${age(f.lastValidatedAt).toFixed(1)} h ago (${f.error ?? f.status})`);
     const before = previous?.feeds?.[id]?.total;
+    if (f.morePages) alerts.push(`events/${id}: only the first page is read (${f.morePages})`);
     if (before >= 20 && (f.total ?? 0) < before / 2) alerts.push(`events/${id}: ${f.total ?? 0} rows, down from ${before}`);
   }
   // A feed may stay out of `feeds` only as a non-US skip (events.mjs usOnly). Checked against the registry copy this

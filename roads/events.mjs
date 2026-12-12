@@ -466,8 +466,7 @@ async function getBody(url, fetchImpl, seen = null, extraHeaders = {}) {
     throw new Error('HTTP 400');
   }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  // ponytail: SDX pages with X-Continuation-Token; only the first page is read. Warn so a truncated feed is seen.
-  if (res.headers.get('x-continuation-token')) console.log(`::warning::road work ${new URL(url).host}: more pages exist (X-Continuation-Token); only the first was read`);
+  const paging = pagingOf(res.headers);
   let bytes = new Uint8Array(await res.arrayBuffer());
   const stamp = { etag: res.headers.get('etag'), modified: res.headers.get('last-modified'), hash: sha256(bytes) };
   if (seen?.hash && seen.hash === stamp.hash) return { unchanged: true, stamp };
@@ -475,7 +474,28 @@ async function getBody(url, fetchImpl, seen = null, extraHeaders = {}) {
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
     bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   }
-  return { json: JSON.parse(new TextDecoder().decode(bytes)), stamp };
+  return { json: JSON.parse(new TextDecoder().decode(bytes)), stamp, paging };
+}
+
+/** What a response's headers say about further pages: an SDX continuation token, a Link rel=next, CDOT's next-offset. */
+function pagingOf(headers) {
+  return { token: !!headers.get('x-continuation-token'), link: /rel="?next"?/i.test(headers.get('link') ?? ''),
+    pageSize: headers.get('next-offset') ? Number(headers.get('page-size')) || null : null };
+}
+
+/**
+ * Why a feed's body is only its first page, or null. Audit 2026-12-12: no connected feed pages today (VDOT is one 10 MB
+ * file; CDOT sends next-offset on every answer but its 298 events fit its 300 page, and the offset returns the same page).
+ * ponytail: a feed that starts paging is flagged (coverage partial, freshness alerts), not followed: each provider's next-
+ * page request is its own and untested until one needs it.
+ */
+export function morePages(body) {
+  const json = body.json, items = Array.isArray(json) ? json.length : json?.features?.length ?? json?.data?.length ?? 0;
+  if (body.paging?.token) return 'X-Continuation-Token';
+  if (body.paging?.link || json?.links?.some?.((l) => l?.rel === 'next')) return 'a next link';
+  if (body.paging?.pageSize && items >= body.paging.pageSize) return `a full page of ${body.paging.pageSize}`;
+  if (json?.exceededTransferLimit || json?.properties?.exceededTransferLimit) return 'exceededTransferLimit';
+  return null;
 }
 
 // Feeds that take their key in a header instead of the URL (from each agency's developer docs).
@@ -631,7 +651,7 @@ async function refreshFeed(source, prev, { store, known, now, fetchImpl, secrets
       // A 304 or the same bytes: confirmed again (lastValidatedAt moves), published time does not.
       const { rows, fix } = await snapshot(prev.normalizedObjectKey);
       const { error, ...kept } = prev;
-      return { rows, state: { ...kept, ...fix, ...attempt, status: 'fresh', coverage: 'complete', lastValidatedAt: iso(now),
+      return { rows, state: { ...kept, ...fix, ...attempt, status: 'fresh', coverage: kept.morePages ? 'partial' : 'complete', lastValidatedAt: iso(now),
         validators: { etag: body.stamp?.etag ?? prev.validators?.etag ?? null, modified: body.stamp?.modified ?? prev.validators?.modified ?? null } } };
     }
     // A FeatureCollection wrapped in a one-element list (MDOT RIDE) is read as the collection: its rows and its feed_info alike.
@@ -642,7 +662,9 @@ async function refreshFeed(source, prev, { store, known, now, fetchImpl, secrets
     const rows = source.usFilter ? await source.usFilter(parsed) : parsed;
     const info = json.feed_info ?? json.road_event_feed_info;
     const published = time(info?.update_date) ?? time(body.stamp.modified);
-    return { rows, state: { ...attempt, status: 'fresh', coverage: 'complete', lastValidatedAt: iso(now),
+    const more = morePages(body);
+    if (more) console.log(`::warning::road work ${source.id} (${source.name}): more pages exist (${more}); only the first was read`);
+    return { rows, state: { ...attempt, status: 'fresh', coverage: more ? 'partial' : 'complete', ...(more && { morePages: more }), lastValidatedAt: iso(now),
       sourcePublishedAt: published === null ? null : iso(published), sourceBodyHash: body.stamp.hash,
       normalizedObjectKey: await putObject(store, JSON.stringify(rows), known), ...(source.usFilter && { usChecked: true }),
       validators: { etag: body.stamp.etag, modified: body.stamp.modified }, total: rows.length, bbox: bboxOf(rows) } };

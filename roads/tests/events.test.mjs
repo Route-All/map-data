@@ -6,7 +6,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildGrid, encodeJson } from '../../format/stateBoundary.mjs';
-import { usOnly, usRows, usLocator, wzdxSources, refreshEvents, OUTSIDE_US } from '../events.mjs';
+import { usOnly, usRows, usLocator, wzdxSources, refreshEvents, OUTSIDE_US, morePages } from '../events.mjs';
 import { memoryStore } from '../store.mjs';
 
 const TILES = 'https://tiles.routeall.app';
@@ -199,4 +199,14 @@ test('freshness alerts on an active registry feed that is neither fetched nor sk
   assert.match(out, /ALERT events\/lost: active in the registry, neither fetched nor skipped/);
   assert.match(out, /ALERT events\/odd: skipped \(something else\)/);
   assert.doesNotMatch(out, /events\/(quebec|retired|keyed|kept)/);
+});
+
+test('morePages: a first page is flagged, a whole feed is not (feed audit, 2026-12-12)', () => {
+  const fc = (n) => ({ type: 'FeatureCollection', features: Array.from({ length: n }, () => ({})) });
+  // CDOT sends next-offset on every answer: under its page size the feed is whole.
+  assert.equal(morePages({ json: fc(298), paging: { pageSize: 300 } }), null);
+  assert.equal(morePages({ json: fc(300), paging: { pageSize: 300 } }), 'a full page of 300');
+  assert.equal(morePages({ json: fc(18), paging: { token: true } }), 'X-Continuation-Token');
+  assert.equal(morePages({ json: { ...fc(5), links: [{ rel: 'next', href: 'x' }] }, paging: {} }), 'a next link');
+  assert.equal(morePages({ json: fc(4982), paging: {} }), null);
 });
