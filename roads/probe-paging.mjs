@@ -7,7 +7,7 @@ const secrets = Object.values(keys).filter((k) => typeof k === 'string' && k.len
 const mask = (s) => secrets.reduce((m, k) => m.split(k).join('***'), String(s));
 const registry = await (await fetch('https://data.transportation.gov/resource/69qe-yiui.json?$limit=500', { headers: { 'user-agent': 'RouteAll road events' } })).json();
 const keyed = wzdxSources(registry, keys).filter((s) => registry.find((r) => r.feedname === s.id)?.needapikey);
-const sources = [...keyed, ...arcadisSources(keys)];
+const sources = keyed.filter((s) => /^cdot/.test(s.id));
 console.log(`keyed sources with a key: ${sources.map((s) => s.id).join(' ')}`);
 for (const s of sources) {
   try {
@@ -21,4 +21,18 @@ for (const s of sources) {
     const meta = top.filter((k) => !/^(features|data|type)$/.test(k)).map((k) => `${k}=${JSON.stringify(j[k]).slice(0, 160)}`);
     console.log(mask(`\n== ${s.id}: HTTP ${res.status}, ${text.length} bytes, ${list?.length ?? '?'} items\n   headers: ${headers.join(' ')}\n   json: ${meta.join(' | ')}`));
   } catch (e) { console.log(mask(`\n== ${s.id}: ERROR ${e.message}`)); }
+}
+
+// Colorado: follow next-offset as ?offset= and report what each page adds.
+for (const s of sources) {
+  let url = s.url, ids = new Set(), page = 0, offset = null;
+  do {
+    const u = offset ? `${s.url}&offset=${encodeURIComponent(offset)}` : s.url;
+    const res = await fetch(u, { headers: { 'user-agent': 'RouteAll road events', accept: 'application/json' } });
+    const j = await res.json().catch(() => null);
+    const f = j?.features ?? [];
+    const before = ids.size; f.forEach((x) => ids.add(x.id ?? x.properties?.core_details?.description));
+    offset = res.headers.get('next-offset');
+    console.log(mask(`${s.id} page ${++page}: HTTP ${res.status} ${f.length} items, ${ids.size - before} new, next-offset ${offset ? 'yes' : 'none'}`));
+  } while (offset && page < 10);
 }
