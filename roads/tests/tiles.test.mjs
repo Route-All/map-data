@@ -241,3 +241,11 @@ test('ways-extra: MS Stoneville Road at the US-61 crossover (app trip 641cd074),
   assert.equal(m.alt_name, 'Hite Road');
   assert.equal(withWayExtras(20164996, { highway: 'residential', name: 'Mickle Road' }, [[-74.51, 42.64]]).alt_name, undefined);
 });
+
+test('ways-extra: FL W Diamond T Lane on the stub from CR 488, Crystal River (app trip 93736c04)', async () => {
+  const { withWayExtras } = await import('../waysExtra.mjs');
+  const c = [[-82.61919, 28.97391], [-82.6185, 28.9735], [-82.61777, 28.97276]];
+  const w = withWayExtras(10831456, { highway: 'residential', name: 'North Bull Townsend Point' }, c);
+  assert.equal(w.name, 'North Bull Townsend Point');
+  assert.equal(w.alt_name, 'West Diamond T Lane');
+});
