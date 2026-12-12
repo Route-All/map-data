@@ -229,3 +229,15 @@ test('ways-extra: WI 26 northbound at US 151 (Waupun) gets its ref, as the south
   assert.equal(withWayExtras(349354596, { highway: 'primary', name: 'State Highway 26', ref: 'WI 26' }, c).ref, 'WI 26');
   assert.equal(withWayExtras(349354596, { highway: 'primary', name: 'Other Road' }, c).ref, undefined);
 });
+
+test('ways-extra: MS Stoneville Road at the US-61 crossover (app trip 641cd074), and NY Hite Road at I-88 exit 21 (app trip 21c2c975)', async () => {
+  const { withWayExtras } = await import('../waysExtra.mjs');
+  assert.equal(withWayExtras(13987530, { highway: 'residential' }, [[-90.88589, 33.42374], [-90.88108, 33.42557]]).name, 'Stoneville Road');
+  const g = withWayExtras(13988831, { highway: 'secondary', name: 'Griffin Road' }, [[-90.88083, 33.42322], [-90.88043, 33.42343]]);
+  assert.equal(g.name, 'Griffin Road');
+  assert.equal(g.alt_name, 'Stoneville Road');
+  const m = withWayExtras(38522122, { highway: 'secondary', name: 'Mickle Road' }, [[-74.51079, 42.65506], [-74.50941, 42.65736]]);
+  assert.equal(m.name, 'Mickle Road');
+  assert.equal(m.alt_name, 'Hite Road');
+  assert.equal(withWayExtras(20164996, { highway: 'residential', name: 'Mickle Road' }, [[-74.51, 42.64]]).alt_name, undefined);
+});
