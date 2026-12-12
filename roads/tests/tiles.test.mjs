@@ -221,3 +221,11 @@ test('ways-extra: NV way 1155675792 is Treaty Hill Road, as NDOT permits print i
   assert.equal(withWayExtras(1155675792, { highway: 'unclassified', name: 'Stonehouse Highway' }, c).name, 'Stonehouse Highway');
   assert.equal(withWayExtras(1155675792, { highway: 'unclassified' }, [[-117.30, 40.84], ...c]).name, undefined);
 });
+
+test('ways-extra: WI 26 northbound at US 151 (Waupun) gets its ref, as the southbound side has (app trip 2506a6d8)', async () => {
+  const { withWayExtras } = await import('../waysExtra.mjs');
+  const c = [[-88.68394, 43.65547], [-88.68401, 43.65938]];
+  assert.equal(withWayExtras(349354596, { highway: 'primary', name: 'State Highway 26', oneway: 'yes' }, c).ref, 'WI 26');
+  assert.equal(withWayExtras(349354596, { highway: 'primary', name: 'State Highway 26', ref: 'WI 26' }, c).ref, 'WI 26');
+  assert.equal(withWayExtras(349354596, { highway: 'primary', name: 'Other Road' }, c).ref, undefined);
+});
