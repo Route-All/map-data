@@ -45,13 +45,14 @@ class Osm(unittest.TestCase):
         self.assertEqual(len(got), 2)
         self.assertEqual([g[2] for g in got], ['gates', 'lights'])
         self.assertAlmostEqual(got[0][1], -75.44326, places=5)
+        self.assertEqual([g[3] for g in got], [4, 0])  # r: the two track nodes lie ~4 m from their mean; a lone node, 0
 
     def test_unknown_warning_is_none(self):
         self.assertEqual(R.osm_crossings([node(-75.62, 39.26, **{'crossing:barrier': 'no'})])[0][2], None)
 
     def test_pool_keeps_a_border_crossing_once(self):
-        de = [[38.36888, -75.59367, 'lights']]
-        md = [[38.36889, -75.59368, 'lights'], [38.5, -76.0, None]]
+        de = [[38.36888, -75.59367, 'lights', 0]]
+        md = [[38.36889, -75.59368, 'lights', 0], [38.5, -76.0, None, 0]]
         self.assertEqual(R.pool({'MD': md, 'DE': de}), [('DE', de[0]), ('MD', md[1])])
 
 class Join(unittest.TestCase):
@@ -59,24 +60,44 @@ class Join(unittest.TestCase):
 
     def test_snap_fra_only_osm_only(self):
         stats = collections.Counter()
-        osm = [('DE', [39.730487, -75.618556, 'gates']),        # Centerville's node, 2 m off: snapped
-               ('DE', [39.7310, -75.6185, None]),               # 60 m from it: absorbed (another node of the same crossing), not added
-               ('DE', [39.7500, -75.6000, None])]               # 2.6 km from any FRA crossing: added on its own
+        osm = [('DE', [39.730487, -75.618556, 'gates', 9]),     # Centerville's node, 2 m off: snapped, its spread kept
+               ('DE', [39.8124, -75.4334, None, 0]),             # 59 m from Honeywell, which found no node within 50 m: that crossing, left out
+               ('DE', [39.7500, -75.6000, None, 0])]             # 2.6 km from any FRA crossing: added on its own
         out = R.join(self.fra(CENTERVILLE, HONEYWELL), osm, stats, cells={R.cell_key(39.75, -75.6): 'DE'}, states_of=lambda p: self.fail('no border'))
-        self.assertEqual([(r[2], r[12]) for r in out['DE']], [('140714A', 'both'), ('970428K', 'fra'), (None, 'osm')])
+        self.assertEqual([(r[2], r[12], r[13]) for r in out['DE']], [('140714A', 'both', 9), ('970428K', 'fra', None), (None, 'osm', 0)])
         self.assertEqual(out['DE'][0][:2], [39.730487, -75.618556])  # the OSM point, on the road
         self.assertEqual(out['DE'][2][5], None)
         self.assertEqual(dict(stats), {'both': 1, 'fra only': 1, 'osm only': 1})
 
+    def test_next_crossing_along_a_snapped_one_is_kept(self):
+        # Fable, 2026-12-14: an OSM crossing 80 m from an FRA crossing that snapped to its own node is the next street, not that crossing.
+        osm = [('DE', [39.730487, -75.618556, 'gates', 0]), ('DE', [39.7312, -75.6186, None, 0])]
+        out = R.join(self.fra(CENTERVILLE), osm, collections.Counter(), cells={R.cell_key(39.73, -75.62): 'DE'}, states_of=lambda p: self.fail('no border'))
+        self.assertEqual([r[12] for r in out['DE']], ['both', 'osm'])
+
+    def test_duplicate_ids_keep_the_latest_revision(self):
+        old, new = dict(CENTERVILLE, revisiondate='2019-01-02T00:00:00.000'), dict(CENTERVILLE, revisiondate='2024-05-06T00:00:00.000', street='NEW')
+        self.assertEqual([r['street'] for r in R.latest([new, old, HONEYWELL])], ['NEW', HONEYWELL['street']])
+
+    def test_outside_the_us_is_dropped(self):
+        osm = [('WA', [49.01, -122.75, None, 0])]  # a Canadian node Washington's extract carries
+        stats = collections.Counter()
+        self.assertEqual(R.join([], osm, stats, cells={}, states_of=lambda p: ['OUT'] * len(p)), {})
+        self.assertEqual(stats['osm outside the US'], 1)
+
+    def test_state_lines_unreadable_stop_the_build(self):
+        def fail(*a, **k): raise OSError('no node')
+        with self.assertRaises(SystemExit): R.node_states([[38.4, -75.6]], run=fail)
+
     def test_each_osm_crossing_snaps_once_nearest_first(self):
         a = dict(CENTERVILLE, crossingid='A', latitude='39.73000', longitude='-75.61850')
         b = dict(CENTERVILLE, crossingid='B', latitude='39.73030', longitude='-75.61850')  # 33 m north of A
-        osm = [('DE', [39.73025, -75.61850, None])]                                          # 6 m from B, 28 m from A
+        osm = [('DE', [39.73025, -75.61850, None, 0])]                                       # 6 m from B, 28 m from A
         out = R.join(self.fra(a, b), osm, collections.Counter(), states_of=lambda p: [None] * len(p))
         self.assertEqual({r[2]: r[12] for r in out['DE']}, {'A': 'fra', 'B': 'both'})
 
     def test_border_osm_only_filed_by_state_lines(self):
-        osm = [('DE', [38.36888, -75.59367, 'lights'])]  # Salisbury, MD, from Delaware's extract, in a cell the state line crosses
+        osm = [('DE', [38.36888, -75.59367, 'lights', 0])]  # Salisbury, MD, from Delaware's extract, in a cell the state line crosses
         cells = {R.cell_key(38.36888, -75.59367): 0}
         out = R.join([], osm, collections.Counter(), cells=cells, states_of=lambda p: ['MD'] * len(p))
         self.assertEqual(list(out), ['MD'])

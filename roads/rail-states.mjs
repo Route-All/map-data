@@ -1,6 +1,7 @@
 // The state each point lies in, by the live state-line grid (format/stateBoundary.mjs, as events.mjs reads it), for rail.py's OSM-only
 // crossings in a 0.25 degree cell a state line crosses (the cell alone cannot say which side they are on).
-//   node rail-states.mjs < points.json   [[lon, lat], ...] -> ["MD", null, ...] on stdout; null: not plainly inside one state
+//   node rail-states.mjs < points.json   [[lon, lat], ...] -> ["MD", "OUT", null, ...] on stdout: OUT outside the US (a Canadian node
+//   a border extract carries), null on a state line. Exits non-zero when the grid cannot answer, so rail.py stops.
 // The boundary file from this run's work folder is not read: rail.yml has no roads build, so the live grid is the one.
 import { decodeJson, stateAt } from '../format/stateBoundary.mjs';
 
@@ -25,5 +26,9 @@ const getBlock = (k) => {
 };
 const out = [];
 // boundaryMeters 0: a crossing a few metres from a state line still lies on one side of it.
-for (const p of points) { const at = await stateAt(index, getBlock, p, { boundaryMeters: 0, coastMeters: 0 }); out.push(at.kind === 'inside' ? at.state : null); }
+for (const p of points) {
+  const at = await stateAt(index, getBlock, p, { boundaryMeters: 0, coastMeters: 0 });
+  if (at.kind === 'unavailable') throw new Error(`state lines unavailable at ${p}: ${at.reason ?? ''}`);
+  out.push(at.kind === 'inside' ? at.state : at.kind === 'outside_us' ? 'OUT' : null);
+}
 process.stdout.write(JSON.stringify(out));

@@ -20,6 +20,10 @@ on:
         description: 'Write the build to R2 and move current.json'
         type: boolean
         default: false
+      force:
+        description: 'Publish even when the build has under 90% of the live crossings (a real drop, checked by hand)'
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -92,7 +96,8 @@ jobs:
         run: |
           n=
           for try in 1 2 3; do n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=rail-shard-${{ matrix.shard }}" --jq .total_count) && break; sleep 15; done
-          [ -n "$n" ] && echo "n=$n" >> "$GITHUB_OUTPUT"
+          # gh prints its error body on failure: only a number counts as an answer.
+          [[ "$n" =~ ^[0-9]+$ ]] && echo "n=$n" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.had.outputs.n == '0'
         with:
@@ -145,6 +150,7 @@ jobs:
       - name: Build
         env:
           RAIL_SHARDS_DIR: .shards # every state's OSM crossings from the check jobs; a state missing stops the build
+          RAIL_FORCE: ${{ inputs.force && '1' || '' }}
         run: rm -rf .build && mkdir .build && python3 -u rail.py .build
       - name: Totals
         run: python3 -c "import json; b = json.load(open('.build/rail.json')); print(b['count'], json.dumps(b['stats'], indent=1))"

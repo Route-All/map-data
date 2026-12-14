@@ -21,7 +21,7 @@ Join: each FRA crossing takes the nearest OSM crossing within SNAP_M (its point 
 ABSORB_M from every FRA crossing are kept on their own (src "osm": no details) unless tagged access=private/no: they are real crossings on a road,
 most of them private ones FRA lists as private (left out of FRA's rows here, whose points can sit beside a public road on a driveway).
 
-  crossings: [lat, lng, id, street, railroad, warn, low, trains, mph, tracks, phone, storage_ft, src], one per crossing:
+  crossings: [lat, lng, id, street, railroad, warn, low, trains, mph, tracks, phone, storage_ft, src, r], one per crossing:
     id          FRA's crossing number ("531967N"), null for an OSM-only crossing.
     street      FRA's street or highway name as the inventory spells it ("MAIN ST", "SR 1"); null when it gives none.
     railroad    the operating railroad ("Norfolk Southern Corporation").
@@ -35,6 +35,8 @@ most of them private ones FRA lists as private (left out of FRA's rows here, who
     storage_ft  FRA's storage distance: the room between the rail and the next intersection's stop line, in feet; null when none recorded. A load
                 longer than it stops on the tracks when that light is red.
     src         "both", "fra" or "osm" (above).
+    r           metres from the point to the farthest OSM node merged into it (0 for one node, null for "fra"): a divided road's crossing
+                has a node on each carriageway and its point lies in the median, so the app matches a route line within r of it, plus a few.
 """
 import sys, os, json, gzip, hashlib, math, re, time, datetime, subprocess, tempfile, urllib.request, urllib.parse, urllib.error, collections
 
@@ -44,15 +46,16 @@ GEOFABRIK = 'https://download.geofabrik.de/north-america/us/{name}-latest.osm.pb
 UA = {'User-Agent': 'RouteAll map-data build'}
 SOURCE = ('FRA Highway-Rail Crossing Inventory (Form 71), https://data.transportation.gov/d/m2f8-22s6, U.S. government work, public domain; '
           'OpenStreetMap railway=level_crossing nodes, (c) OpenStreetMap contributors, ODbL 1.0')
-FIELDS = ['lat', 'lng', 'id', 'street', 'railroad', 'warn', 'low', 'trains', 'mph', 'tracks', 'phone', 'storage_ft', 'src']
-COLUMNS = ['crossingid', 'statecode', 'street', 'highwayname', 'railroadname', 'latitude', 'longitude', 'countroadwaygatearms',
+FIELDS = ['lat', 'lng', 'id', 'street', 'railroad', 'warn', 'low', 'trains', 'mph', 'tracks', 'phone', 'storage_ft', 'src', 'r']
+COLUMNS = ['crossingid', 'revisiondate', 'statecode', 'street', 'highwayname', 'railroadname', 'latitude', 'longitude', 'countroadwaygatearms',
            'countmastmountedflashinglight', 'countflashinglightpair', 'signsorsignals', 'lowgroundclearancesigns', 'totaldaylightthrutrains',
            'totalnighttimethrutrains', 'totalswitchingtrains', 'maximumtimetablespeed', 'numberofmaintracks', 'emergencytelephonenumber',
            'storagedistance']
 WHERE = "crossingclosed='No' AND crossingposition='At Grade' AND crossingtype='Public' AND crossingpurpose='Highway'"
 PAGE = 50000
 SNAP_M, ABSORB_M, CLUSTER_M = 50, 100, 30
-FLOOR = 0.9  # a build with fewer than 90 % of the live build's crossings is refused: a truncated download, a changed dataset
+FLOOR = 0.9  # a build with fewer than 90 % of the live build's crossings is refused (RAIL_FORCE=1 to publish it anyway)
+FRA_MIN, FRA_STATES_MIN, FRA_DROPPED_MAX = 100_000, 48, 1000  # 2026-12-14: 124,281 rows, 50 states (DC has none), 90 with no point
 # FIPS state codes of the 50 states and DC (the states the roads cover) and Geofabrik's names for them.
 STATES = {'01': 'AL', '02': 'AK', '04': 'AZ', '05': 'AR', '06': 'CA', '08': 'CO', '09': 'CT', '10': 'DE', '11': 'DC', '12': 'FL', '13': 'GA',
   '15': 'HI', '16': 'ID', '17': 'IL', '18': 'IN', '19': 'IA', '20': 'KS', '21': 'KY', '22': 'LA', '23': 'ME', '24': 'MD', '25': 'MA', '26': 'MI',
@@ -95,7 +98,7 @@ def osm_warn(t):
     return None
 
 def osm_crossings(lines):
-    """GeoJSON-seq lines (osmium export of n/railway=level_crossing) -> one [lat, lng, warn] per crossing: nodes within CLUSTER_M of each other
+    """GeoJSON-seq lines (osmium export of n/railway=level_crossing) -> one [lat, lng, warn, r] per crossing: nodes within CLUSTER_M of each other
     (single linkage: a crossing's per-track and per-carriageway nodes), their mean, the strongest warning any of them has. access=private / no
     nodes are left out. ponytail: two separate crossings closer than CLUSTER_M merge; rare (a road over a siding beside the main line)."""
     pts = []
@@ -117,8 +120,10 @@ def osm_crossings(lines):
     groups = collections.defaultdict(list)
     for i in range(len(pts)): groups[root(i)].append(pts[i])
     rank = {None: 0, 'lights': 1, 'gates': 2}
-    out = [[round(sum(p[0] for p in ps) / len(ps), 6), round(sum(p[1] for p in ps) / len(ps), 6), max((p[2] for p in ps), key=rank.get)]
-           for ps in groups.values()]
+    out = []
+    for ps in groups.values():
+        lat, lng = sum(p[0] for p in ps) / len(ps), sum(p[1] for p in ps) / len(ps)
+        out.append([round(lat, 6), round(lng, 6), max((p[2] for p in ps), key=rank.get), round(max(m(lat, lng, p[0], p[1]) for p in ps))])
     return sorted(out)
 
 def fetch_osm(st, tmp, run=subprocess.run):
@@ -162,7 +167,7 @@ def get(url, tries=8):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=300) as r: body = r.read()
             data = json.loads(body)
-            if isinstance(data, dict) and data.get('errorCode'): raise RuntimeError(data.get('message') or data['errorCode'])
+            if not isinstance(data, list): raise RuntimeError(str(data.get('message') or data.get('errorCode') or data)[:200] if isinstance(data, dict) else 'not a list')
             return data
         except urllib.error.HTTPError as e:
             if e.code == 404: raise
@@ -173,17 +178,26 @@ def get(url, tries=8):
     raise SystemExit(f'rail: {url} failed {tries} times ({err}); not building')
 
 def fra_rows():
-    """Every row WHERE selects, paged by crossing id, and the count the service gives for it: a short read stops the build."""
+    """Every row WHERE selects, paged in a total order (crossing id, then the row's own :id: FRA lists a few ids twice, and ties could
+    straddle a page), checked against the count the service gives; then one row per crossing id, the latest revision."""
     q = lambda **p: FRA + '?' + urllib.parse.urlencode({'$where': WHERE, **p})
     want = int(get(q(**{'$select': 'count(*)'}))[0]['count'])
     rows = []
     while True:
-        page = get(q(**{'$select': ','.join(COLUMNS), '$order': 'crossingid', '$limit': PAGE, '$offset': len(rows)}))
+        page = get(q(**{'$select': ','.join(COLUMNS), '$order': 'crossingid,:id', '$limit': PAGE, '$offset': len(rows)}))
         rows += page
         if len(page) < PAGE: break
     if len(rows) != want: sys.exit(f'rail: FRA gave {len(rows)} rows, its count says {want}; not building')
-    print(f'rail: FRA {len(rows)} open public highway crossings at grade')
-    return rows
+    return latest(rows)
+
+def latest(rows):
+    """One row per crossing id, the latest revision (FRA lists 274940V twice, as a State and a Railroad record, 2026-12-14)."""
+    by = {}
+    for r in rows:
+        k = r.get('crossingid')
+        if k not in by or str(r.get('revisiondate') or '') > str(by[k].get('revisiondate') or ''): by[k] = r
+    print(f"rail: FRA {len(rows)} rows, {len(by)} crossings (open public highway crossings at grade)")
+    return list(by.values())
 
 def num(v):
     try: x = float(v)
@@ -224,16 +238,17 @@ def cell_key(lat, lng):
     return f'{math.floor(lat * 4)}_{math.floor(lng * 4)}'  # format/stateBoundary.mjs cellKey, 0.25 degree cells (as bridges.py)
 
 def node_states(points, run=subprocess.run):
-    """[[lat, lng]] -> the state each lies plainly inside, by the live state-line grid (rail-states.mjs); Nones when it cannot be read."""
+    """[[lat, lng]] -> the state each lies plainly inside by the live state-line grid (rail-states.mjs), 'OUT' outside the US, None on a
+    line. Stops the build when the lines cannot be read: a crossing filed under the wrong state is missed by a route in the right one."""
     if not points: return []
     try:
         r = run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rail-states.mjs')], input=json.dumps([[p[1], p[0]] for p in points]),
                 capture_output=True, text=True, check=True, timeout=1800)
         out = json.loads(r.stdout)
-        if len(out) == len(points): return out
     except Exception as e:
-        print(f'rail: state lines not read ({e}); border OSM-only crossings filed under their extract\'s state')
-    return [None] * len(points)
+        sys.exit(f'rail: state lines not read ({e}); not building')
+    if len(out) != len(points): sys.exit(f'rail: state lines gave {len(out)} answers for {len(points)} points; not building')
+    return out
 
 def join(fra, osm, stats, cells=None, states_of=node_states):
     """FRA rows [(ST, [..12 fields])] and pooled OSM crossings [(ST, [lat, lng, warn])], nationally (a border crossing's OSM node may come from
@@ -249,16 +264,20 @@ def join(fra, osm, stats, cells=None, states_of=node_states):
     out = collections.defaultdict(list)
     for k, (st, f) in enumerate(fra):
         if k in snap:
-            o = op[snap[k]]; out[st].append([o[0], o[1], *f[2:], 'both']); stats['both'] += 1
+            o = op[snap[k]]; out[st].append([o[0], o[1], *f[2:], 'both', o[3]]); stats['both'] += 1
         else:
-            out[st].append([*f, 'fra']); stats['fra only'] += 1
-    gf = grid(fp)
-    alone = [(st, o) for st, o in osm if not near(gf, fp, o[0], o[1], ABSORB_M)]
+            out[st].append([*f, 'fra', None]); stats['fra only'] += 1
+    # An OSM crossing near an FRA crossing that found no node of its own is that crossing (FRA's point a little off): left out. One
+    # near an FRA crossing that snapped elsewhere is a crossing of its own (the next street along the same line): kept.
+    loose = [f for k, f in enumerate(fp) if k not in snap]
+    gf = grid(loose)
+    alone = [(st, o) for i, (st, o) in enumerate(osm) if i not in taken and not near(gf, loose, o[0], o[1], ABSORB_M)]
     homes = [(cells or {}).get(cell_key(o[0], o[1])) for _, o in alone]
     border = [i for i, h in enumerate(homes) if not (isinstance(h, str) and h in NAME)]
     for i, h in zip(border, states_of([alone[i][1] for i in border]) if border else []): homes[i] = h
     for (st, o), home in zip(alone, homes):
-        out[home if isinstance(home, str) and home in NAME else st].append([o[0], o[1], None, None, None, o[2], None, None, None, None, None, None, 'osm'])
+        if home == 'OUT': stats['osm outside the US'] += 1; continue  # Canada / Mexico nodes the border extracts carry
+        out[home if isinstance(home, str) and home in NAME else st].append([o[0], o[1], None, None, None, o[2], None, None, None, None, None, None, 'osm', o[3]])
         stats['osm only'] += 1
     return {st: sorted(rows, key=lambda r: (r[2] is None, r[2] or '', r[0], r[1])) for st, rows in out.items()}
 
@@ -325,13 +344,18 @@ def main(argv):
         elif x[0] in order: fra.append(x)
     from bridges import state_cells  # the same grid, read the same way (this run's boundaries build, else the live one)
     cells = state_cells(work)
-    if cells is None: print('rail: no state grid; OSM-only crossings filed under their extract\'s state')
+    if cells is None: sys.exit('rail: the state grid could not be read (boundaries build or live); not building')
     joined = join(fra, pool({st: osm[st] for st in order}), stats, cells)
     states = {st: joined.get(st, []) for st in order}
+    if not only and not os.environ.get('FRA_FILE'):
+        with_fra = sum(1 for st in order if any(r[12] != 'osm' for r in states[st]))
+        if len(fra) < FRA_MIN or with_fra < FRA_STATES_MIN or stats['fra dropped (no state or point)'] > FRA_DROPPED_MAX:
+            sys.exit(f"rail: FRA gave {len(fra)} crossings in {with_fra} states, {stats['fra dropped (no state or point)']} with no state or point "
+                     f'(need {FRA_MIN}+, {FRA_STATES_MIN}+ states, at most {FRA_DROPPED_MAX}); the dataset may have changed; not building')
     stats.update({k: sum(1 for rows in states.values() for r in rows if r[i] == v) for k, i, v in
                   (('gates', 5, 'gates'), ('lights', 5, 'lights'), ('signs only', 5, 'signs'), ('low clearance signs', 6, True))})
     n = sum(len(v) for v in states.values())
-    if live and live.get('count') and n < FLOOR * live['count']: sys.exit(f"rail: {n} crossings, under {FLOOR:.0%} of the live {live['count']}; not publishing")
+    if live and live.get('count') and n < FLOOR * live['count'] and os.environ.get('RAIL_FORCE') != '1': sys.exit(f"rail: {n} crossings, under {FLOOR:.0%} of the live {live['count']}; not publishing")
     index = write(work, states, dict(stats), partial=bool(only))
     print('rail:', json.dumps(dict(stats)))
     print(f"rail: {n} crossings in {len(index)} states, {sum(s['bytes'] for s in index.values()) / 1e6:.1f} MB gzip")
