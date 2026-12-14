@@ -1,0 +1,97 @@
+"""rail.py: FRA rows decoded, OSM crossings clustered, the two joined (python3 -m unittest discover -s tests -p 'test_*.py')."""
+import os, sys, json, gzip, tempfile, unittest, collections
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+import rail as R
+
+# Two real rows of FRA's inventory (data.transportation.gov m2f8-22s6, 2026-12-14), as the API returns them: a gated CSX crossing, and a
+# humped Conrail crossing on US 13 (Low Ground Clearance signs, signs only, no trains recorded). The API leaves out empty fields (storage).
+CENTERVILLE = {"crossingid": "140714A", "statecode": "10", "street": "CENTERVILLE ROAD", "highwayname": "RD 272", "railroadname": "CSX Transportation",
+  "latitude": "39.7304724", "longitude": "-75.6185451", "countroadwaygatearms": "2", "countmastmountedflashinglight": "2", "countflashinglightpair": "9",
+  "signsorsignals": "Yes", "lowgroundclearancesigns": "No", "totaldaylightthrutrains": "4", "totalnighttimethrutrains": "3", "totalswitchingtrains": "1",
+  "maximumtimetablespeed": "50", "numberofmaintracks": "1", "emergencytelephonenumber": "8002320144"}
+HONEYWELL = {"crossingid": "970428K", "statecode": "10", "street": "PHILADELPHIA PIKE - HONEYWELL", "highwayname": "RT 13",
+  "railroadname": "Consolidated Rail Corporation", "latitude": "39.811870", "longitude": "-75.433383", "countroadwaygatearms": "0",
+  "countmastmountedflashinglight": "0", "countflashinglightpair": "0", "signsorsignals": "Yes", "lowgroundclearancesigns": "Yes",
+  "totaldaylightthrutrains": "0", "totalnighttimethrutrains": "0", "totalswitchingtrains": "0", "maximumtimetablespeed": "10",
+  "numberofmaintracks": "1", "emergencytelephonenumber": "8007990994"}
+
+def node(lng, lat, **tags):
+    return json.dumps({'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [lng, lat]}, 'properties': {'railway': 'level_crossing', **tags}})
+
+class Fra(unittest.TestCase):
+    def test_real_rows(self):
+        self.assertEqual(R.fra_row(CENTERVILLE), ('DE', [39.730472, -75.618545, '140714A', 'CENTERVILLE ROAD', 'CSX Transportation', 'gates', False,
+                                                         8, 50, 1, '8002320144', None]))
+        self.assertEqual(R.fra_row(HONEYWELL)[1][5:10], ['signs', True, 0, 10, 1])  # 0 trains is FRA's answer, kept; humped: low True
+
+    def test_lights_without_gates_storage_and_blanks(self):
+        r = dict(CENTERVILLE, countroadwaygatearms='0', storagedistance='85', lowgroundclearancesigns=None, maximumtimetablespeed='0',
+                 totaldaylightthrutrains=None, totalnighttimethrutrains=None, totalswitchingtrains=None, street='  ')
+        row = R.fra_row(r)[1]
+        self.assertEqual(row[5], 'lights')
+        self.assertEqual((row[3], row[6], row[7], row[8], row[11]), ('RD 272', None, None, None, 85))  # no street: the highway name
+
+    def test_no_point_or_state(self):
+        self.assertIsNone(R.fra_row(dict(CENTERVILLE, latitude=None)))
+        self.assertIsNone(R.fra_row(dict(CENTERVILLE, latitude='0', longitude='0')))
+        self.assertIsNone(R.fra_row(dict(CENTERVILLE, statecode='72')))  # Puerto Rico: not a state the roads cover
+
+class Osm(unittest.TestCase):
+    def test_a_crossing_per_cluster(self):
+        # Two tracks 8 m apart (one crossing, gated on one node), a private driveway crossing, and a separate crossing 200 m on.
+        lines = [node(-75.44330, 38.91512, **{'crossing:barrier': 'full'}), node(-75.44322, 38.91509), node(-75.4500, 38.9200, access='private'),
+                 node(-75.44100, 38.91512, **{'crossing:light': 'yes'}), '']
+        got = R.osm_crossings(lines)
+        self.assertEqual(len(got), 2)
+        self.assertEqual([g[2] for g in got], ['gates', 'lights'])
+        self.assertAlmostEqual(got[0][1], -75.44326, places=5)
+
+    def test_unknown_warning_is_none(self):
+        self.assertEqual(R.osm_crossings([node(-75.62, 39.26, **{'crossing:barrier': 'no'})])[0][2], None)
+
+    def test_pool_keeps_a_border_crossing_once(self):
+        de = [[38.36888, -75.59367, 'lights']]
+        md = [[38.36889, -75.59368, 'lights'], [38.5, -76.0, None]]
+        self.assertEqual(R.pool({'MD': md, 'DE': de}), [('DE', de[0]), ('MD', md[1])])
+
+class Join(unittest.TestCase):
+    def fra(self, *rows): return [R.fra_row(r) for r in rows]
+
+    def test_snap_fra_only_osm_only(self):
+        stats = collections.Counter()
+        osm = [('DE', [39.730487, -75.618556, 'gates']),        # Centerville's node, 2 m off: snapped
+               ('DE', [39.7310, -75.6185, None]),               # 60 m from it: absorbed (another node of the same crossing), not added
+               ('DE', [39.7500, -75.6000, None])]               # 2.6 km from any FRA crossing: added on its own
+        out = R.join(self.fra(CENTERVILLE, HONEYWELL), osm, stats, cells={R.cell_key(39.75, -75.6): 'DE'}, states_of=lambda p: self.fail('no border'))
+        self.assertEqual([(r[2], r[12]) for r in out['DE']], [('140714A', 'both'), ('970428K', 'fra'), (None, 'osm')])
+        self.assertEqual(out['DE'][0][:2], [39.730487, -75.618556])  # the OSM point, on the road
+        self.assertEqual(out['DE'][2][5], None)
+        self.assertEqual(dict(stats), {'both': 1, 'fra only': 1, 'osm only': 1})
+
+    def test_each_osm_crossing_snaps_once_nearest_first(self):
+        a = dict(CENTERVILLE, crossingid='A', latitude='39.73000', longitude='-75.61850')
+        b = dict(CENTERVILLE, crossingid='B', latitude='39.73030', longitude='-75.61850')  # 33 m north of A
+        osm = [('DE', [39.73025, -75.61850, None])]                                          # 6 m from B, 28 m from A
+        out = R.join(self.fra(a, b), osm, collections.Counter(), states_of=lambda p: [None] * len(p))
+        self.assertEqual({r[2]: r[12] for r in out['DE']}, {'A': 'fra', 'B': 'both'})
+
+    def test_border_osm_only_filed_by_state_lines(self):
+        osm = [('DE', [38.36888, -75.59367, 'lights'])]  # Salisbury, MD, from Delaware's extract, in a cell the state line crosses
+        cells = {R.cell_key(38.36888, -75.59367): 0}
+        out = R.join([], osm, collections.Counter(), cells=cells, states_of=lambda p: ['MD'] * len(p))
+        self.assertEqual(list(out), ['MD'])
+        out = R.join([], osm, collections.Counter(), cells=cells, states_of=lambda p: [None] * len(p))  # lines not read: the extract's state
+        self.assertEqual(list(out), ['DE'])
+
+class Write(unittest.TestCase):
+    def test_every_state_or_none(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(SystemExit): R.write(d, {'DE': []}, {})
+            idx = R.write(d, {'DE': [[1, 2]]}, {}, partial=True)
+            body = json.load(gzip.open(os.path.join(d, 'rail', 'DE.json.gz')))
+            self.assertEqual((body['fields'], body['crossings']), (R.FIELDS, [[1, 2]]))
+            meta = json.load(open(os.path.join(d, 'rail.json')))
+            self.assertTrue(meta['partial']); self.assertEqual(meta['states'], idx)
+
+if __name__ == '__main__':
+    unittest.main()

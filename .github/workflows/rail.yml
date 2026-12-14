@@ -1,0 +1,171 @@
+# Monthly railroad crossings (roads/rail.py): FRA's Highway-Rail Crossing Inventory joined with OpenStreetMap's level crossings.
+#
+# Built like the bridges (bridges.yml): the per-state OSM work (Geofabrik download, osmium) in 10 jobs side by side, then one job reads FRA's
+# inventory once (data.transportation.gov, ~124k open public highway crossings at grade), joins the two nationally, and publishes with
+# roads/publish.mjs (KIND=rail): objects first, then build.json, then rail/current.json, keeping the previous build as `previous`.
+#
+# Secrets (only on the publish step):
+#   R2_S3_ENDPOINT                            the account's R2 S3 endpoint
+#   R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY   R2 token: Object Read & Write, public tiles bucket only
+#   CLOUDFLARE_PURGE_TOKEN                    edge purge of the pointer
+
+name: Rail crossings
+
+on:
+  schedule:
+    - cron: '17 10 5 * *' # the 5th of each month, 10:17 UTC (two days after the bridges, so the two never download the extracts at once)
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Write the build to R2 and move current.json'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: rail
+  cancel-in-progress: false
+
+jobs:
+  # The per-state OSM work in 10 jobs, about 5 states each, dealt by state code (as bridges.yml). Free: this repo is public.
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false # one state's failed download should not cancel the others' work; the publishing job still needs them all
+      max-parallel: 5 # Geofabrik refused connections from runners when 10 jobs downloaded at once (bridges, 2026-12-09)
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - name: Install osmium
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - name: OSM crossings
+        env:
+          RAIL_SHARD: ${{ matrix.shard }}/10
+        run: rm -rf .build && mkdir .build && python3 -u rail.py .build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rail-shard-${{ matrix.shard }}
+          path: roads/.build/shard-*.json.gz
+          if-no-files-found: error
+          include-hidden-files: true # .build is a hidden folder, which upload-artifact skips by default
+          retention-days: 3
+
+  # Geofabrik sometimes refuses one runner on every try: a check job that failed runs once more on another runner, skipping any whose
+  # results were uploaded.
+  check-again:
+    needs: check
+    if: ${{ !cancelled() && needs.check.result == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - name: Checked already?
+        id: had
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: .
+        # Three tries; still no answer fails the step (an empty n would skip the work silently).
+        run: |
+          n=
+          for try in 1 2 3; do n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=rail-shard-${{ matrix.shard }}" --jq .total_count) && break; sleep 15; done
+          [ -n "$n" ] && echo "n=$n" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.had.outputs.n == '0'
+        with:
+          persist-credentials: false
+      - name: Free disk
+        if: steps.had.outputs.n == '0'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - name: Install osmium
+        if: steps.had.outputs.n == '0'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - name: OSM crossings
+        if: steps.had.outputs.n == '0'
+        env:
+          RAIL_SHARD: ${{ matrix.shard }}/10
+        run: rm -rf .build && mkdir .build && python3 -u rail.py .build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.had.outputs.n == '0'
+        with:
+          name: rail-shard-${{ matrix.shard }}
+          path: roads/.build/shard-*.json.gz
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 3
+
+  rail:
+    needs: [check, check-again]
+    if: ${{ !cancelled() && (needs.check.result == 'success' || needs.check-again.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: roads
+        shell: bash --noprofile --norc -euo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install
+        run: npm ci --omit=dev && (cd ../format && npm ci --omit=dev)
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: rail-shard-*
+          merge-multiple: true
+          path: roads/.shards
+      - name: Build
+        env:
+          RAIL_SHARDS_DIR: .shards # every state's OSM crossings from the check jobs; a state missing stops the build
+        run: rm -rf .build && mkdir .build && python3 -u rail.py .build
+      - name: Totals
+        run: python3 -c "import json; b = json.load(open('.build/rail.json')); print(b['count'], json.dumps(b['stats'], indent=1))"
+      - name: Publish
+        if: github.event_name == 'schedule' || inputs.publish
+        env:
+          R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+        run: KIND=rail node publish.mjs
+      # Proves this build went live and one state's file reads back as the pointer lists it (the query string skips the edge cache).
+      - name: Live
+        if: github.event_name == 'schedule' || inputs.publish
+        run: |
+          node --input-type=module -e "
+            const want = JSON.parse((await import('node:fs')).readFileSync('.build/rail.json', 'utf8')).buildId;
+            const ptr = await (await fetch('https://tiles.routeall.app/rail/current.json?run=$GITHUB_RUN_ID')).json();
+            if (ptr.version !== want) throw new Error('rail/current.json still points at ' + ptr.version);
+            const r = await fetch('https://tiles.routeall.app/' + ptr.path + '/TX.json.gz');
+            const b = new Uint8Array(await r.arrayBuffer()), sum = Buffer.from(await crypto.subtle.digest('SHA-256', b)).toString('hex');
+            if (!r.ok || b.length !== ptr.states.TX.bytes || sum !== ptr.states.TX.sha256) throw new Error('rail TX.json.gz does not match its pointer');
+            console.log('rail: ' + want + ' live, ' + Object.keys(ptr.states).length + ' states, TX reads back and matches');
+          "

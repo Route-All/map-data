@@ -21,6 +21,7 @@ driver data, and no credentials.
 | State boundaries | `boundaries/v1/current.json` → `boundaries/v1/<buildId>/manifest.json` → `boundaries/v1/objects/<sha256>.json.gz` | U.S. Census Bureau TIGER/Line states | With the roads |
 | Bridges (clearances, width, load rating, posting, status) | `bridges/current.json` → `bridges/v1/<buildId>/<ST>.json.gz` (fields: `roads/bridges.py`) | FHWA National Bridge Inventory, highway bridges (yearly file) | Checked with the roads; rebuilt when FHWA publishes a new file |
 | Mileposts (mile markers / reference posts) | `mileposts/current.json` → `mileposts/v1/<buildId>/<ST>.json.gz` (fields and sources: `roads/mileposts.py`) | State DOT open milepost layers (9 states: IA, ID, IN, KY, MA, MI, MN, OH, SD; MO, NC, ND and NV are wired but not published until their terms are verified), OpenStreetMap milestones | Checked with the roads; a layer with an edit date (KY) is downloaded again only when it changes, the others every run |
+| Railroad crossings (warning devices, low ground clearance signs, trains a day, storage distance, emergency number) | `rail/current.json` → `rail/v1/<buildId>/<ST>.json.gz` (fields: `roads/rail.py`) | FRA Highway-Rail Crossing Inventory (open public highway crossings at grade), OpenStreetMap level crossings | Monthly (`rail.yml`, 10 parallel jobs like the bridges) |
 
 Publication order is always content first, then the version's manifest, then the `current.json`
 pointer last, so a reader never sees a pointer to data that is not there yet. Content objects
