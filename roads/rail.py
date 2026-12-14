@@ -42,7 +42,6 @@ import sys, os, json, gzip, hashlib, math, re, time, datetime, subprocess, tempf
 
 FRA = 'https://data.transportation.gov/resource/m2f8-22s6.json'
 LIVE = 'https://tiles.routeall.app/rail/current.json'
-GEOFABRIK = 'https://download.geofabrik.de/north-america/us/{name}-latest.osm.pbf'
 UA = {'User-Agent': 'RouteAll map-data build'}
 SOURCE = ('FRA Highway-Rail Crossing Inventory (Form 71), https://data.transportation.gov/d/m2f8-22s6, U.S. government work, public domain; '
           'OpenStreetMap railway=level_crossing nodes, (c) OpenStreetMap contributors, ODbL 1.0')
@@ -130,8 +129,9 @@ def fetch_osm(st, tmp, run=subprocess.run):
     """Geofabrik's extract for st -> osm_crossings; the files are deleted after. None when it cannot be had."""
     pbf, f, js = (os.path.join(tmp, f'{st}{x}') for x in ('.pbf', '-f.pbf', '.geojsonl'))
     try:
-        run(['curl', '-sfL', '--retry', '6', '--retry-delay', '30', '--retry-all-errors', '--max-time', '900', '-A', UA['User-Agent'], '-o', pbf,
-             GEOFABRIK.format(name=NAME[st])], check=True)
+        # extract.sh, as the roads build: Geofabrik for up to 15 min (it refuses some runners outright, 2026-12-14 shard 2: AR IA MI NM TN),
+        # then OpenStreetMap France's mirror when its data is at most 3 days old.
+        run([os.path.join(os.path.dirname(os.path.abspath(__file__)), 'extract.sh'), NAME[st], pbf], check=True)
         run(['osmium', 'tags-filter', '-O', '-o', f, pbf, 'n/railway=level_crossing'], check=True, capture_output=True)
         run(['osmium', 'export', '-O', '-f', 'geojsonseq', '-x', 'print_record_separator=false', '--geometry-types=point', '-o', js, f],
             check=True, capture_output=True)
