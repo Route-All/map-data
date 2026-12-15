@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One state's whole OpenStreetMap extract, for build.sh and names-only.sh.   ./extract.sh <geofabrik-name> <out.pbf>
+# One state's whole OpenStreetMap extract, for build.sh, names-only.sh, rail.py and bridges_validate.py.   ./extract.sh <geofabrik-name> <out.pbf>
 # A stalled transfer (under 100 KB/s for a minute) is abandoned and retried rather than left to hang the job until GitHub kills it.
 # Geofabrik refuses some runners outright: curl 7 in under a second, for every state on that runner (2026-12-02 shard 6; 2026-12-14 rail
 # run 49402222399 shards 6 and 7). Retrying that runner never helped, and the shard's other states were refused too, ~18 min each. So the
