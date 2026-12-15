@@ -12,10 +12,9 @@
    - a sign 2+ ft below an NBI under-clearance is NOT applied, only reported: one tagged way can pass under several structures (US 101
      under Grand Ave, 20.3 ft, and two ramps, 14.9 / 15.3 ft, one 15'1" way) and tags go stale (Rosecrans under the rebuilt I-5).
 Every check is skipped, never fatal, when its input cannot be fetched: the NBI rows publish on their own."""
-import os, re, io, json, math, gzip, zipfile, collections, subprocess
+import os, re, io, sys, json, math, gzip, zipfile, collections, subprocess
 
 COUNTIES = 'https://www2.census.gov/geo/tiger/GENZ2024/kml/cb_2024_us_county_500k.zip'
-GEOFABRIK = 'https://download.geofabrik.de/north-america/us/{name}-latest.osm.pbf'
 NAME = dict(AK='alaska', AL='alabama', AR='arkansas', AZ='arizona', CA='california', CO='colorado', CT='connecticut', DC='district-of-columbia',
   DE='delaware', FL='florida', GA='georgia', HI='hawaii', IA='iowa', ID='idaho', IL='illinois', IN='indiana', KS='kansas', KY='kentucky',
   LA='louisiana', MA='massachusetts', MD='maryland', ME='maine', MI='michigan', MN='minnesota', MO='missouri', MS='mississippi', MT='montana',
@@ -165,11 +164,16 @@ def fetch_signs(st, tmp, run=subprocess.run):
     """Geofabrik's extract for st -> osm_signs; the pbf is deleted after. None when it cannot be had."""
     pbf, f, js = (os.path.join(tmp, f'{st}{x}') for x in ('.pbf', '-f.pbf', '.geojsonl'))
     try:
-        run(['curl', '-sfL', '--retry', '6', '--retry-delay', '30', '--retry-all-errors', '--max-time', '900', '-A', 'RouteAll map-data build', '-o', pbf, GEOFABRIK.format(name=NAME[st])], check=True)
+        # extract.sh, as the roads and rail builds: Geofabrik (15 min of retries on a connection that opens), else OpenStreetMap France's
+        # mirror when it has the state. Exit 75: Geofabrik refuses this runner outright; a shard stops at once so check-again takes a fresh
+        # runner (each state used to take ~3 min of retries first). Outside a shard the check is skipped, as any other failed fetch.
+        run([os.path.join(os.path.dirname(os.path.abspath(__file__)), 'extract.sh'), NAME[st], pbf], check=True)
         run(['osmium', 'tags-filter', '-O', '-o', f, pbf, 'w/maxheight'], check=True, capture_output=True)
         run(['osmium', 'export', '-O', '-f', 'geojsonseq', '-o', js, f], check=True, capture_output=True)
         with open(js) as h: return osm_signs(h)
     except Exception as e:
+        if getattr(e, 'returncode', None) == 75 and os.environ.get('BRIDGES_SHARD'):
+            sys.exit(f'bridges: Geofabrik refuses this runner ({st}); stopping the shard for a fresh runner')
         print(f'bridges: {st} OSM extract skipped ({e})'); return None
     finally:
         for p in (pbf, f, js):
