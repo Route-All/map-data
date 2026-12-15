@@ -136,6 +136,26 @@ python3 roads/dot-evidence.py PA HI --out /tmp/dot-state-evidence
 
 `--sample` limits the export per layer. Omit it to export the entire configured scope. `--bbox` limits a single jurisdiction by west, south, east, and north in WGS84. In the gzip JSONL results, a `layer` entry identifies the source for the following `feature` entries. Each feature carries its source object ID and geometry in `[longitude, latitude]` order. Verify the selected pavement and check the source's terms before using exported data in a map build.
 
+## What an update lost
+
+Each build compares its roads with the live build's and says what went (`roads/road-diff.mjs`, inside `tile.mjs finish`). It covers every
+class a car can drive, by road and place and never by way id, so a split, merged or redrawn way is not a loss:
+
+| Kind | Meaning | Reported from |
+| --- | --- | --- |
+| `road_lost` | a numbered road gone, with as much pavement gone within ~2.5 km | 300 m |
+| `number_lost` / `renumbered` | the pavement stands, its number is gone / is another one | 300 m |
+| `ramp_lost` | a `*_link` way gone | 150 m |
+| `ramp_unjoined` | a ramp end that now touches no other way | 1 end |
+| `main_road_unnamed` | motorway, trunk or primary that now has no number and no name | 300 m |
+| `street_lost` | roads of any class, motorway to residential, gone (or now a track or service way), to ~2.5 km | 500 m |
+| `service_lost` | service ways, by the 0.25 degree tile's total | 3 km and 3% |
+
+The counts per state and the worst places with coordinates are on the run's summary page and at `roads/v2/road-diff.json`. The live build is
+never downloaded for this: each build publishes `roads/v2/summary.jsonl.gz` (~17 MB) beside itself and the next one reads that. The first
+build with this writes the summary and compares nothing. It never stops a publish. A state that loses 1% and 20 km of its numbered road, net,
+raises a warning on the run.
+
 ## Freshness alert
 
 `freshness.yml` runs `freshness.mjs` every 3 hours against the live public files, separately from

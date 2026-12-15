@@ -148,6 +148,12 @@ async function publishAddressed(store, holding, kind) {
   { type: 'application/json', cache: POINTER_CACHE });
   console.log(`live: ${kind.prefix} ${manifest.buildId}`);
   await purgeEdge(`${kind.prefix}/current.json`);
+  // What the next build compares itself with, and what this one lost (road-diff.mjs): one object each, written over, so they never pile up.
+  // After the pointer, so the summary is always the live build's. Best effort: the tiles are live either way.
+  if (kind === ROADS_V2) for (const [file, type] of [['summary.jsonl.gz', 'application/gzip'], ['road-diff.json', 'application/json']]) {
+    const local = path.join(WORK, file);
+    if (fs.existsSync(local)) await store.put(`${kind.prefix}/${file}`, fs.readFileSync(local), { type, cache: POINTER_CACHE }).catch((e) => console.log(`::warning::${file} not published: ${e.message}`));
+  }
   // The publication ledger: when each build became current, so retention counts from its actual replacement.
   const ledgerKey = `${kind.prefix}/published.json`;
   const ledger = (await store.getJson(ledgerKey))?.builds ?? (live && live.buildId !== manifest.buildId ? [{ buildId: live.buildId, at: null }] : []);
