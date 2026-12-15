@@ -129,14 +129,16 @@ def fetch_osm(st, tmp, run=subprocess.run):
     """Geofabrik's extract for st -> osm_crossings; the files are deleted after. None when it cannot be had."""
     pbf, f, js = (os.path.join(tmp, f'{st}{x}') for x in ('.pbf', '-f.pbf', '.geojsonl'))
     try:
-        # extract.sh, as the roads build: Geofabrik for up to 15 min (it refuses some runners outright, 2026-12-14 shard 2: AR IA MI NM TN),
-        # then OpenStreetMap France's mirror when its data is at most 3 days old.
+        # extract.sh, as the roads build: Geofabrik for up to 15 min, then OpenStreetMap France's mirror when it has the state and its data is
+        # at most 3 days old. Exit 75: Geofabrik refuses this runner outright (2026-12-14 shards 6 and 7, every state): stop the shard so
+        # check-again takes a fresh runner, rather than try its other states one by one.
         run([os.path.join(os.path.dirname(os.path.abspath(__file__)), 'extract.sh'), NAME[st], pbf], check=True)
         run(['osmium', 'tags-filter', '-O', '-o', f, pbf, 'n/railway=level_crossing'], check=True, capture_output=True)
         run(['osmium', 'export', '-O', '-f', 'geojsonseq', '-x', 'print_record_separator=false', '--geometry-types=point', '-o', js, f],
             check=True, capture_output=True)
         with open(js) as h: return osm_crossings(h)
     except Exception as e:
+        if getattr(e, 'returncode', None) == 75: sys.exit(f'rail: Geofabrik refuses this runner ({st}); stopping the shard for a fresh runner')
         print(f'rail: {st} OSM extract failed ({e})'); return None
     finally:
         for p in (pbf, f, js):
