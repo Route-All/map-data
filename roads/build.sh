@@ -16,7 +16,7 @@ STATES=${STATES:-"alabama alaska arizona arkansas california colorado connecticu
   ohio oklahoma oregon pennsylvania rhode-island south-carolina south-dakota tennessee texas utah vermont virginia
   washington west-virginia wisconsin wyoming"}
 WORK=${WORK:-.build}
-[ -n "${FINISH_ONLY:-}" ] || rm -rf "$WORK/routed.jsonl" "$WORK/raw" "$WORK/raw2" "$WORK/tiles" "$WORK/tiles2" "$WORK/manifest2.json" "$WORK/sources.txt" "$WORK/build.json" "$WORK/pois-raw" "$WORK/pois" "$WORK/pois.json" "$WORK/extras.jsonl" "$WORK/signs.jsonl" "$WORK/weigh-station-gaps.geojson" "$WORK/signals-raw.csv" "$WORK/signals" "$WORK/signals.json" "$WORK/names" "$WORK/names.json" "$WORK/exits" "$WORK/frontage" "$WORK/frontage.json" "$WORK/milestones" "$WORK/mileposts" "$WORK/mileposts.json" "$WORK/ingest"
+[ -n "${FINISH_ONLY:-}" ] || rm -rf "$WORK/routed.jsonl" "$WORK/raw" "$WORK/raw2" "$WORK/tiles" "$WORK/tiles2" "$WORK/manifest2.json" "$WORK/sources.txt" "$WORK/build.json" "$WORK/pois-raw" "$WORK/pois" "$WORK/pois.json" "$WORK/extras.jsonl" "$WORK/signs.jsonl" "$WORK/weigh-station-gaps.geojson" "$WORK/signals-raw.csv" "$WORK/signals" "$WORK/signals.json" "$WORK/names" "$WORK/names.json" "$WORK/exits" "$WORK/frontage" "$WORK/frontage.json" "$WORK/milestones" "$WORK/mileposts" "$WORK/mileposts.json" "$WORK/ingest" "$WORK/tile-states.tsv"
 mkdir -p "$WORK/pbf"
 # The tags the app reads plus v2's raw evidence (format/roadTile.mjs TAGS), and OSM's other names and numbers (tile.mjs OTHER_NAMES /
 # OTHER_REFS, indexed in v2). area_tags=false keeps closed ways
@@ -98,6 +98,10 @@ for state in $([ -n "${FINISH_ONLY:-}" ] || echo $STATES); do
 done
 
 [ -z "${NO_FINISH:-}" ] || exit 0
+# The live build's road summary (road-diff.mjs, ~17 MB): what this build is compared with. Never fatal: without it there is no comparison.
+rm -f "$WORK/summary-live.jsonl.gz" "$WORK/summary.jsonl.gz" "$WORK/road-diff.json"
+curl -fsS --retry 3 --max-time 180 "${ROAD_SUMMARY_URL:-https://tiles.routeall.app/roads/v2/summary.jsonl.gz?t=$(date +%s)}" -o "$WORK/summary-live.jsonl.gz" \
+  || { rm -f "$WORK/summary-live.jsonl.gz"; echo "road diff: the live summary could not be read" >&2; }
 node tile.mjs finish "$WORK"
 # Truck-stop chains, CAT Scales, truck washes and the DOT parking survey (extras.mjs), merged in by finish.
 node extras.mjs "$WORK"

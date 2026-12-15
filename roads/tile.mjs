@@ -11,6 +11,7 @@ import crypto from 'node:crypto';
 import { MAX_TILE_BYTES, PER_DEGREE } from './query.mjs';
 import { encodeTile3, headLength, blockOf, SCHEMA, TAGS } from '../format/roadTile.mjs';
 import { withWayExtras } from './waysExtra.mjs';
+import { startDiff } from './road-diff.mjs';
 import { loadIngest, extraRows, freshFeature, osmCoverage, clip } from './ingest.mjs';
 
 // Ways Overpass would also return but a truck can never drive. The app's name match would
@@ -87,6 +88,7 @@ async function add(work, state) {
     buffered.clear(); buffered2.clear();
     bytes = 0;
   };
+  const here = new Map(); // ways of this state in each tile: road-diff.mjs names a tile's state by it
   const push = (map, key, line) => { if (!map.has(key)) map.set(key, []); map.get(key).push(line); bytes += line.length; };
   // This state's road route relations by way (build.sh, routes.mjs), kept as the way's `routes` tag.
   const routesFile = path.join(work, 'routes.tsv'), routes = new Map(), routed = [];
@@ -113,6 +115,7 @@ async function add(work, state) {
     for (const key of out.keys) {
       if (out.v1) push(buffered, key, out.v1);
       push(buffered2, key, out.v2);
+      here.set(key, (here.get(key) ?? 0) + 1);
     }
     if (bytes > 256e6) flush();
   }
@@ -136,6 +139,7 @@ async function add(work, state) {
   }
   flush();
   if (routed.length) fs.appendFileSync(path.join(work, 'routed.jsonl'), routed.join(''));
+  fs.appendFileSync(path.join(work, 'tile-states.tsv'), [...here].map(([key, n]) => `${key}\t${state ?? '?'}\t${n}\n`).join(''));
   // A state with no roads means the download or the export went wrong, not an empty state.
   if (!named) throw new Error('no roads in this extract');
   console.log(`  ${named} named ways, ${ways} for v2${ingest ? `; ingest: ${extra} extra name/number rows, ${fresh} new ways (${held} held back, ${mapped} OSM has mapped since, ${unverified} unverified left out)` : ''}`);
@@ -181,7 +185,7 @@ export function packTile(lines) {
 // error, never "no roads here".
 const PACK_MAX_BYTES = 48 * 1024 * 1024;
 const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
-export function packTilesV2(work) {
+export function packTilesV2(work, diff = null) {
   const raw2 = path.join(work, 'raw2'), out = path.join(work, 'tiles2');
   fs.mkdirSync(path.join(out, 'packs'), { recursive: true });
   fs.mkdirSync(path.join(out, 'blocks'), { recursive: true });
@@ -210,6 +214,7 @@ export function packTilesV2(work) {
         return { id, ref, name, coords: flat.split(',').map(Number), tags: JSON.parse(tags) };
       });
       const tile = encodeTile3(ways, key);
+      diff?.tile(key, ways);
       if (tile.length > V2_MAX_TILE_BYTES) throw new Error(`v2 tile ${key} is ${tile.length} bytes, over ${V2_MAX_TILE_BYTES}`);
       if (pendingBytes + tile.length > PACK_MAX_BYTES) flush();
       const head = headLength(tile);
@@ -247,7 +252,9 @@ function finish(work) {
   // A v2 failure must not cost the v1 build above: without manifest2.json the roads2 publish fails on its own, after
   // v1 is live (roads.yml publishes v1 first).
   let v2;
-  try { v2 = packTilesV2(work); } catch (error) { console.error(`::error::v2 tiles not built: ${error.message}`); return; }
+  // What this build lost against the live one (road-diff.mjs): it reports and never fails the build.
+  const diff = startDiff(work);
+  try { v2 = packTilesV2(work, diff); } catch (error) { console.error(`::error::v2 tiles not built: ${error.message}`); return; }
   const manifest = {
     schema: SCHEMA, buildId: build.buildId, builtAt, grid: { perDegree: PER_DEGREE, blockDegrees: 2 },
     // Coverage is the states built; a tile key absent from its block manifest (or a block absent here) is empty only
@@ -257,6 +264,7 @@ function finish(work) {
   };
   fs.writeFileSync(path.join(work, 'manifest2.json'), JSON.stringify(manifest) + '\n');
   console.log(`v2: ${v2.tileCount} tiles in ${Object.keys(v2.blocks).length} blocks, ${(v2.bytes / 1e6).toFixed(1)} MB`);
+  diff?.finish(build.buildId);
 }
 
 const [cmd, work] = process.argv.slice(2);
