@@ -41,7 +41,7 @@ const EXTRA_WZDX = [
 // States whose 511 site runs on Arcadis' platform. Their keyless /api/wzdx answers an empty feed (the state has not turned
 // WZDx export on, 2026-12-03), so these are read from the platform's developer API, one free key per site
 // (`/api/v2/get/event`, 10 calls a minute). A site with no key in ROADWORK_KEYS (id → key) is skipped. 511PA issues no keys:
-// PennDOT's feed is its RCRS API, granted by request form (2026-12-03), and needs its own reader.
+// PennDOT's feed is its RCRS API (penndotSources, below).
 export const ARCADIS_511 = [
   { id: 'ga511', name: 'Georgia DOT (511GA)', state: 'georgia', host: 'https://511ga.org' },
   { id: 'ctroads', name: 'Connecticut DOT (CTroads)', state: 'connecticut', host: 'https://ctroads.org' },
@@ -444,6 +444,64 @@ export const arcadisSources = (keys = {}) => ARCADIS_511.filter((s) => keys[s.id
   parse: (j) => asArray(j, s.id).map((e) => normalizeArcadis(e, s)),
 }));
 
+const PA_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'longOffset' });
+const paTime = (v) => (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(v ?? '') ? localTime(v.trim().replace(' ', 'T'), PA_TIME) : null);
+// Work and lasting hazards. Short-lived incidents (crashes, disabled vehicles) are left out, as in the other feeds, unless
+// they restrict permit loads.
+const PA_TYPES = new Set(['roadwork', 'moving roadwork', 'utility work', 'damaged roadway', 'bridge outage', 'bridge precaution', 'flooding', 'special event']);
+const PA_IMPACT = { closed: 'all-lanes-closed', 'lane restriction': 'some-lanes-closed', 'ramp closure': 'ramp-closed' };
+const paPoint = (v) => {
+  const [lat, lon] = String(v ?? '').split(',').map(Number);
+  return lat && lon && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lon, lat] : null;
+};
+const paName = (v) => String(v ?? '').replace(/\s*\[.*$/, '').trim().toLowerCase()
+  .replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\bMc([a-z])/g, (m, c) => `Mc${c.toUpperCase()}`);
+const feetInches = (v) => `${Math.floor(v / 12)} ft${v % 12 ? ` ${v % 12} in` : ''}`;
+
+/**
+ * One PennDOT RCRS event (liveEvents or plannedEvents) → an event row, or null when it is over or neither work, a lasting
+ * hazard nor a limit on permit loads. Flags are "T"/"F", sizes inches and pounds (0 = none), times Pennsylvania wall time.
+ * What stops an oversize load comes first in the notice, so clipping never removes it. The feed gives the two ends only.
+ */
+export function normalizePenndot(e, source) {
+  if (!e || e.EventID == null || paTime(e.ActualDateTimeOpened) !== null) return null;
+  const type = String(e.EventType ?? '').toLowerCase(), status = String(e.LaneStatus ?? '').toLowerCase();
+  if (status === 'open' || type === 'incident cleared') return null;
+  const max = (label, v, text) => (Number(v) > 0 ? `${label} ${text(Number(v))}` : null);
+  const limits = [
+    max('width', e.MaxWidthRestriction, feetInches), max('height', e.MaxHeightRestriction, feetInches),
+    max('length', e.MaxLengthRestriction, feetInches), max('weight', e.MaxWeightRestriction, (v) => `${v.toLocaleString('en-US')} lb`),
+  ].filter(Boolean);
+  const permit = e.NoPermitTravel === 'T' ? 'No permit loads.' : /PERMITTED LOADS/i.test(e.VehicleRestrictText ?? '') ? 'Permit loads restricted.' : null;
+  if (!PA_TYPES.has(type) && !permit && !limits.length) return null;
+  const rep = e.EventRepetitionDetails ?? {};
+  const repeats = /^\d{4}-\d{2}-\d{2}$/.test(rep.StartDate ?? '');
+  const ends = [paPoint(e.FromLocLatLong), paPoint(e.ToLocLatLong)].filter(Boolean);
+  const points = ends.length ? ends : [paPoint(e.IncidentLocLatLong)].filter(Boolean);
+  const same = points.length === 2 && points[0].join() === points[1].join();
+  const route = /^(I|US|PA)\s*-\s*0*(\d+\w*)/.exec(e.Facility ?? '');
+  return publicRoadworkEvent({ geometry: { type: 'LineString', coordinates: same ? points.slice(1) : points } }, source, {
+    key: e.EventID, road: route ? `${route[1]}-${route[2]}` : e.Facility?.trim(), dir: cardinalDirection(e.Direction),
+    desc: [permit, limits.length ? `Maximum ${limits.join(', ')}.` : null,
+      repeats ? `${rep.Occurs}, ${rep.DailyStartTime} to ${rep.DailyEndTime}.` : null, e.Description].filter(Boolean).join(' '),
+    impact: PA_IMPACT[status] ?? null,
+    from: repeats ? paTime(`${rep.StartDate} ${rep.DailyStartTime}`) : paTime(e.DateTimeEventOccurs),
+    to: repeats ? paTime(`${rep.EndDate} ${rep.DailyEndTime}`) : null,
+    upd: paTime(e.LastUpdate),
+    place: [paName(e.IncidentMuniName), e.CountyName ? `${paName(e.CountyName)} County` : null].filter(Boolean).join(', '),
+  });
+}
+
+/**
+ * PennDOT's two RCRS methods, when ROADWORK_KEYS holds `penndot` as "user:password" (HTTP Basic). Each answers its whole
+ * list in one body ({ Values: [...] }); PennDOT documents no paging and no request limit (2026-12-16).
+ */
+export const penndotSources = (keys = {}) => (keys.penndot ? ['live', 'planned'] : []).map((kind) => {
+  const source = { id: `penndot-${kind}`, name: 'PennDOT', state: 'pennsylvania' };
+  return { ...source, url: `https://eventsdata.dot.pa.gov/${kind}Events`, headers: { authorization: `Basic ${btoa(keys.penndot)}` },
+    parse: (j) => asArray(j?.Values, source.id).map((e) => normalizePenndot(e, source)) };
+});
+
 const publicRow = ({ placed, ...row }) => row;
 
 export const tileKey = (lat, lon) => `${Math.floor(lat * PER_DEGREE)}_${Math.floor(lon * PER_DEGREE)}`;
@@ -490,7 +548,7 @@ function pagingOf(headers) {
  * page request is its own and untested until one needs it.
  */
 export function morePages(body) {
-  const json = oneWrapped(body.json), items = Array.isArray(json) ? json.length : json?.features?.length ?? json?.data?.length ?? 0;
+  const json = oneWrapped(body.json), items = Array.isArray(json) ? json.length : json?.features?.length ?? json?.data?.length ?? json?.Values?.length ?? 0;
   if (body.paging?.token) return 'X-Continuation-Token';
   if (body.paging?.link || json?.links?.some?.((l) => l?.rel === 'next')) return 'a next link';
   if (body.paging?.pageSize && items >= body.paging.pageSize) return `a full page of ${body.paging.pageSize}`;
@@ -791,6 +849,7 @@ export async function refreshEvents(store, { fetchImpl = fetch, now = Date.now()
     ...kept.map((s) => ({ ...s, parse: (j) => geojsonRows(j, s, normalizeWzdx), ...(!usStateField(s.state) && { usFilter: usFilter(s) }) })),
     ...CALTRANS.map((url, i) => ({ id: `caltrans-d${i + 1}`, name: 'Caltrans', state: 'california', url, parse: (j) => (j.data ?? []).map((r) => normalizeCaltrans(r)) })),
     ...arcadisSources(keys),
+    ...penndotSources(keys),
     { ...ALGO, parse: (j) => asArray(j, ALGO.id).map((e) => normalizeAlgo(e)) },
     ...PUBLIC_ROADWORK.map((source) => ({ ...source, parse: (j) => geojsonRows(j, source, source.normalize) })),
   ];

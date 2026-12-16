@@ -2,6 +2,7 @@
 # Adds road-work feed keys to the ROADWORK_KEYS repository secret (Route-All/map-data), without echoing them.
 #   zsh roads/roadwork-key.sh ctroads udot511 ak511 ncdot txdot_v4_2 nps vdot     then paste each key at its prompt
 # Ids: ga511 ctroads udot511 la511 ak511 (Arcadis 511 sites), txdot_v4_2 vdot ncdot nysdot mdot_4 wydot ptc iltollway nps.
+# penndot (PennDOT's RCRS service account) is pasted as user:password.
 # Enter on an empty prompt skips that id. The keys are kept in ~/.config/routeall/roadwork-keys.json (mode 600), so each run
 # sends the whole set; GitHub cannot be read back. If that file is missing, the secret would lose its earlier keys, so the
 # helper asks before uploading a set it has just started.
