@@ -41,7 +41,7 @@ const EXTRA_WZDX = [
 // States whose 511 site runs on Arcadis' platform. Their keyless /api/wzdx answers an empty feed (the state has not turned
 // WZDx export on, 2026-12-03), so these are read from the platform's developer API, one free key per site
 // (`/api/v2/get/event`, 10 calls a minute). A site with no key in ROADWORK_KEYS (id → key) is skipped. 511PA issues no keys:
-// PennDOT's feed is its RCRS API, granted by request form (2026-12-03), and needs its own reader.
+// PennDOT's feed is its RCRS API (penndotSources, below).
 export const ARCADIS_511 = [
   { id: 'ga511', name: 'Georgia DOT (511GA)', state: 'georgia', host: 'https://511ga.org' },
   { id: 'ctroads', name: 'Connecticut DOT (CTroads)', state: 'connecticut', host: 'https://ctroads.org' },
@@ -444,6 +444,69 @@ export const arcadisSources = (keys = {}) => ARCADIS_511.filter((s) => keys[s.id
   parse: (j) => asArray(j, s.id).map((e) => normalizeArcadis(e, s)),
 }));
 
+const PA_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'longOffset' });
+const paTime = (v) => (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(v ?? '') ? localTime(v.trim().replace(' ', 'T'), PA_TIME) : null);
+// Traffic incidents, gone within hours: left out, as in the other feeds, unless they limit permit loads. Everything else is
+// kept: PennDOT's debris (slides) and downed trees close roads for days, some for years.
+const PA_INCIDENTS = new Set(['crash', 'multi vehicle crash', 'disabled vehicle', 'slow vehicle', 'vehicle fire', 'police department activity',
+  'rubbernecking', 'vehicle recovery/follow up', 'incident cleared']);
+const PA_IMPACT = { closed: 'all-lanes-closed', 'lane restriction': 'some-lanes-closed', 'ramp closure': 'ramp-closed' };
+const paPoint = (v) => {
+  const [lat, lon] = String(v ?? '').split(',').map(Number);
+  return lat && lon && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lon, lat] : null;
+};
+const paName = (v) => String(v ?? '').replace(/\s*\[.*$/, '').trim().toLowerCase()
+  .replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\bMc([a-z])/g, (m, c) => `Mc${c.toUpperCase()}`);
+const feetInches = (v) => `${Math.floor(v / 12)} ft${v % 12 ? ` ${v % 12} in` : ''}`;
+
+/**
+ * One PennDOT RCRS event (liveEvents or plannedEvents) → an event row, or null when it is over or a passing traffic
+ * incident that does not limit permit loads. Flags are "T"/"F", sizes inches and pounds (0 = none), times Pennsylvania wall time.
+ * What stops an oversize load comes first in the notice, so clipping never removes it. The feed gives the two ends only.
+ * The service differs from its documentation (2026-12-16): keys are camelCase, estDateTimeToOpen is on every event, and a
+ * repeating event's startDate / endDate swap day and month ("2026-16-12"), so its dates are read from the event itself.
+ */
+export function normalizePenndot(e, source, now = Date.now()) {
+  if (!e || e.eventID == null || paTime(e.actualDateTimeOpened) !== null) return null;
+  const type = String(e.eventType ?? '').toLowerCase(), status = String(e.laneStatus ?? '').toLowerCase();
+  if (status === 'open' || type === 'incident cleared') return null;
+  const max = (label, v, text) => (Number(v) > 0 ? `${label} ${text(Number(v))}` : null);
+  const limits = [
+    max('width', e.maxWidthRestriction, feetInches), max('height', e.maxHeightRestriction, feetInches),
+    max('length', e.maxLengthRestriction, feetInches), max('weight', e.maxWeightRestriction, (v) => `${v.toLocaleString('en-US')} lb`),
+  ].filter(Boolean);
+  const permit = e.noPermitTravel === 'T' ? 'No permit loads.' : /PERMITTED LOADS/i.test(e.vehicleRestrictText ?? '') ? 'Permit loads restricted.' : null;
+  if (PA_INCIDENTS.has(type) && !permit && !limits.length) return null;
+  const rep = e.eventRepetitionDetails ?? {};
+  const repeats = /^\d{2}:\d{2}/.test(rep.dailyStartTime ?? '');
+  const opens = paTime(e.estDateTimeToOpen);
+  const ends = [paPoint(e.fromLocLatLong), paPoint(e.toLocLatLong)].filter(Boolean);
+  const points = ends.length ? ends : [paPoint(e.incidentLocLatLong)].filter(Boolean);
+  const same = points.length === 2 && points[0].join() === points[1].join();
+  const route = /^(I|US|PA)\s*-\s*0*(\d+\w*)/.exec(e.facility ?? '');
+  return publicRoadworkEvent({ geometry: { type: 'LineString', coordinates: same ? points.slice(1) : points } }, source, {
+    key: e.eventID, road: route ? `${route[1]}-${route[2]}` : e.facility?.replace(/^\(\d+\)\s*/, '').trim(), dir: cardinalDirection(e.direction),
+    desc: [permit, limits.length ? `Maximum ${limits.join(', ')}.` : null,
+      repeats ? `${rep.occurs}, ${rep.dailyStartTime} to ${rep.dailyEndTime}.` : null, e.description].filter(Boolean).join(' '),
+    impact: PA_IMPACT[status] ?? null,
+    from: paTime(e.dateTimeEventOccurs),
+    // A live event past its estimate is still there: no end, so it keeps showing until PennDOT removes it.
+    to: source.id === 'penndot-live' && opens <= now ? null : opens,
+    upd: paTime(e.lastUpdate),
+    place: [paName(e.incidentMuniName), e.countyName ? `${paName(e.countyName)} County` : null].filter(Boolean).join(', '),
+  });
+}
+
+/**
+ * PennDOT's two RCRS methods, when ROADWORK_KEYS holds `penndot` as "user:password" (HTTP Basic). Each answers its whole
+ * list in one body ({ values: [...] }); PennDOT documents no paging and no request limit (2026-12-16).
+ */
+export const penndotSources = (keys = {}) => (keys.penndot ? ['live', 'planned'] : []).map((kind) => {
+  const source = { id: `penndot-${kind}`, name: 'PennDOT', state: 'pennsylvania' };
+  return { ...source, url: `https://eventsdata.dot.pa.gov/${kind}Events`, headers: { authorization: `Basic ${btoa(keys.penndot)}` },
+    parse: (j) => asArray(j?.values, source.id).map((e) => normalizePenndot(e, source)) };
+});
+
 const publicRow = ({ placed, ...row }) => row;
 
 export const tileKey = (lat, lon) => `${Math.floor(lat * PER_DEGREE)}_${Math.floor(lon * PER_DEGREE)}`;
@@ -490,7 +553,7 @@ function pagingOf(headers) {
  * page request is its own and untested until one needs it.
  */
 export function morePages(body) {
-  const json = oneWrapped(body.json), items = Array.isArray(json) ? json.length : json?.features?.length ?? json?.data?.length ?? 0;
+  const json = oneWrapped(body.json), items = Array.isArray(json) ? json.length : json?.features?.length ?? json?.data?.length ?? json?.values?.length ?? 0;
   if (body.paging?.token) return 'X-Continuation-Token';
   if (body.paging?.link || json?.links?.some?.((l) => l?.rel === 'next')) return 'a next link';
   if (body.paging?.pageSize && items >= body.paging.pageSize) return `a full page of ${body.paging.pageSize}`;
@@ -791,6 +854,7 @@ export async function refreshEvents(store, { fetchImpl = fetch, now = Date.now()
     ...kept.map((s) => ({ ...s, parse: (j) => geojsonRows(j, s, normalizeWzdx), ...(!usStateField(s.state) && { usFilter: usFilter(s) }) })),
     ...CALTRANS.map((url, i) => ({ id: `caltrans-d${i + 1}`, name: 'Caltrans', state: 'california', url, parse: (j) => (j.data ?? []).map((r) => normalizeCaltrans(r)) })),
     ...arcadisSources(keys),
+    ...penndotSources(keys),
     { ...ALGO, parse: (j) => asArray(j, ALGO.id).map((e) => normalizeAlgo(e)) },
     ...PUBLIC_ROADWORK.map((source) => ({ ...source, parse: (j) => geojsonRows(j, source, source.normalize) })),
   ];
