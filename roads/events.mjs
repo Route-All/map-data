@@ -446,9 +446,10 @@ export const arcadisSources = (keys = {}) => ARCADIS_511.filter((s) => keys[s.id
 
 const PA_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'longOffset' });
 const paTime = (v) => (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(v ?? '') ? localTime(v.trim().replace(' ', 'T'), PA_TIME) : null);
-// Work and lasting hazards. Short-lived incidents (crashes, disabled vehicles) are left out, as in the other feeds, unless
-// they restrict permit loads.
-const PA_TYPES = new Set(['roadwork', 'moving roadwork', 'utility work', 'damaged roadway', 'bridge outage', 'bridge precaution', 'flooding', 'special event']);
+// Traffic incidents, gone within hours: left out, as in the other feeds, unless they limit permit loads. Everything else is
+// kept: PennDOT's debris (slides) and downed trees close roads for days, some for years.
+const PA_INCIDENTS = new Set(['crash', 'multi vehicle crash', 'disabled vehicle', 'slow vehicle', 'vehicle fire', 'police department activity',
+  'rubbernecking', 'vehicle recovery/follow up', 'incident cleared']);
 const PA_IMPACT = { closed: 'all-lanes-closed', 'lane restriction': 'some-lanes-closed', 'ramp closure': 'ramp-closed' };
 const paPoint = (v) => {
   const [lat, lon] = String(v ?? '').split(',').map(Number);
@@ -459,47 +460,51 @@ const paName = (v) => String(v ?? '').replace(/\s*\[.*$/, '').trim().toLowerCase
 const feetInches = (v) => `${Math.floor(v / 12)} ft${v % 12 ? ` ${v % 12} in` : ''}`;
 
 /**
- * One PennDOT RCRS event (liveEvents or plannedEvents) → an event row, or null when it is over or neither work, a lasting
- * hazard nor a limit on permit loads. Flags are "T"/"F", sizes inches and pounds (0 = none), times Pennsylvania wall time.
+ * One PennDOT RCRS event (liveEvents or plannedEvents) → an event row, or null when it is over or a passing traffic
+ * incident that does not limit permit loads. Flags are "T"/"F", sizes inches and pounds (0 = none), times Pennsylvania wall time.
  * What stops an oversize load comes first in the notice, so clipping never removes it. The feed gives the two ends only.
+ * The service differs from its documentation (2026-12-16): keys are camelCase, estDateTimeToOpen is on every event, and a
+ * repeating event's startDate / endDate swap day and month ("2026-16-12"), so its dates are read from the event itself.
  */
-export function normalizePenndot(e, source) {
-  if (!e || e.EventID == null || paTime(e.ActualDateTimeOpened) !== null) return null;
-  const type = String(e.EventType ?? '').toLowerCase(), status = String(e.LaneStatus ?? '').toLowerCase();
+export function normalizePenndot(e, source, now = Date.now()) {
+  if (!e || e.eventID == null || paTime(e.actualDateTimeOpened) !== null) return null;
+  const type = String(e.eventType ?? '').toLowerCase(), status = String(e.laneStatus ?? '').toLowerCase();
   if (status === 'open' || type === 'incident cleared') return null;
   const max = (label, v, text) => (Number(v) > 0 ? `${label} ${text(Number(v))}` : null);
   const limits = [
-    max('width', e.MaxWidthRestriction, feetInches), max('height', e.MaxHeightRestriction, feetInches),
-    max('length', e.MaxLengthRestriction, feetInches), max('weight', e.MaxWeightRestriction, (v) => `${v.toLocaleString('en-US')} lb`),
+    max('width', e.maxWidthRestriction, feetInches), max('height', e.maxHeightRestriction, feetInches),
+    max('length', e.maxLengthRestriction, feetInches), max('weight', e.maxWeightRestriction, (v) => `${v.toLocaleString('en-US')} lb`),
   ].filter(Boolean);
-  const permit = e.NoPermitTravel === 'T' ? 'No permit loads.' : /PERMITTED LOADS/i.test(e.VehicleRestrictText ?? '') ? 'Permit loads restricted.' : null;
-  if (!PA_TYPES.has(type) && !permit && !limits.length) return null;
-  const rep = e.EventRepetitionDetails ?? {};
-  const repeats = /^\d{4}-\d{2}-\d{2}$/.test(rep.StartDate ?? '');
-  const ends = [paPoint(e.FromLocLatLong), paPoint(e.ToLocLatLong)].filter(Boolean);
-  const points = ends.length ? ends : [paPoint(e.IncidentLocLatLong)].filter(Boolean);
+  const permit = e.noPermitTravel === 'T' ? 'No permit loads.' : /PERMITTED LOADS/i.test(e.vehicleRestrictText ?? '') ? 'Permit loads restricted.' : null;
+  if (PA_INCIDENTS.has(type) && !permit && !limits.length) return null;
+  const rep = e.eventRepetitionDetails ?? {};
+  const repeats = /^\d{2}:\d{2}/.test(rep.dailyStartTime ?? '');
+  const opens = paTime(e.estDateTimeToOpen);
+  const ends = [paPoint(e.fromLocLatLong), paPoint(e.toLocLatLong)].filter(Boolean);
+  const points = ends.length ? ends : [paPoint(e.incidentLocLatLong)].filter(Boolean);
   const same = points.length === 2 && points[0].join() === points[1].join();
-  const route = /^(I|US|PA)\s*-\s*0*(\d+\w*)/.exec(e.Facility ?? '');
+  const route = /^(I|US|PA)\s*-\s*0*(\d+\w*)/.exec(e.facility ?? '');
   return publicRoadworkEvent({ geometry: { type: 'LineString', coordinates: same ? points.slice(1) : points } }, source, {
-    key: e.EventID, road: route ? `${route[1]}-${route[2]}` : e.Facility?.trim(), dir: cardinalDirection(e.Direction),
+    key: e.eventID, road: route ? `${route[1]}-${route[2]}` : e.facility?.replace(/^\(\d+\)\s*/, '').trim(), dir: cardinalDirection(e.direction),
     desc: [permit, limits.length ? `Maximum ${limits.join(', ')}.` : null,
-      repeats ? `${rep.Occurs}, ${rep.DailyStartTime} to ${rep.DailyEndTime}.` : null, e.Description].filter(Boolean).join(' '),
+      repeats ? `${rep.occurs}, ${rep.dailyStartTime} to ${rep.dailyEndTime}.` : null, e.description].filter(Boolean).join(' '),
     impact: PA_IMPACT[status] ?? null,
-    from: repeats ? paTime(`${rep.StartDate} ${rep.DailyStartTime}`) : paTime(e.DateTimeEventOccurs),
-    to: repeats ? paTime(`${rep.EndDate} ${rep.DailyEndTime}`) : null,
-    upd: paTime(e.LastUpdate),
-    place: [paName(e.IncidentMuniName), e.CountyName ? `${paName(e.CountyName)} County` : null].filter(Boolean).join(', '),
+    from: paTime(e.dateTimeEventOccurs),
+    // A live event past its estimate is still there: no end, so it keeps showing until PennDOT removes it.
+    to: source.id === 'penndot-live' && opens <= now ? null : opens,
+    upd: paTime(e.lastUpdate),
+    place: [paName(e.incidentMuniName), e.countyName ? `${paName(e.countyName)} County` : null].filter(Boolean).join(', '),
   });
 }
 
 /**
  * PennDOT's two RCRS methods, when ROADWORK_KEYS holds `penndot` as "user:password" (HTTP Basic). Each answers its whole
- * list in one body ({ Values: [...] }); PennDOT documents no paging and no request limit (2026-12-16).
+ * list in one body ({ values: [...] }); PennDOT documents no paging and no request limit (2026-12-16).
  */
 export const penndotSources = (keys = {}) => (keys.penndot ? ['live', 'planned'] : []).map((kind) => {
   const source = { id: `penndot-${kind}`, name: 'PennDOT', state: 'pennsylvania' };
   return { ...source, url: `https://eventsdata.dot.pa.gov/${kind}Events`, headers: { authorization: `Basic ${btoa(keys.penndot)}` },
-    parse: (j) => asArray(j?.Values, source.id).map((e) => normalizePenndot(e, source)) };
+    parse: (j) => asArray(j?.values, source.id).map((e) => normalizePenndot(e, source)) };
 });
 
 const publicRow = ({ placed, ...row }) => row;
@@ -548,7 +553,7 @@ function pagingOf(headers) {
  * page request is its own and untested until one needs it.
  */
 export function morePages(body) {
-  const json = oneWrapped(body.json), items = Array.isArray(json) ? json.length : json?.features?.length ?? json?.data?.length ?? json?.Values?.length ?? 0;
+  const json = oneWrapped(body.json), items = Array.isArray(json) ? json.length : json?.features?.length ?? json?.data?.length ?? json?.values?.length ?? 0;
   if (body.paging?.token) return 'X-Continuation-Token';
   if (body.paging?.link || json?.links?.some?.((l) => l?.rel === 'next')) return 'a next link';
   if (body.paging?.pageSize && items >= body.paging.pageSize) return `a full page of ${body.paging.pageSize}`;

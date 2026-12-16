@@ -2,18 +2,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizePenndot, penndotSources, inWindow } from '../events.mjs';
 
-// PennDOT's own documented plannedEvents example, less the fields not read.
+// PennDOT's documented plannedEvents example, with the key names its service really sends (camelCase, not the documentation's
+// PascalCase; seen 2026-12-16), less the fields not read.
 const PA = { id: 'penndot-planned', name: 'PennDOT' };
 const event = (over = {}) => ({
-  EventID: 276684, EventType: 'special event', Facility: 'PA - 093', Direction: 'both directions',
-  FromLocLatLong: '41.0523311193851,-76.215080887329', ToLocLatLong: '41.0521299646895,-76.224771669308', IncidentLocLatLong: '',
-  DateTimeEventOccurs: '2016-08-20 15:00', LastUpdate: '2016-07-28 08:02:33', CountyName: 'LUZERNE', LaneStatus: 'closed',
-  VehicleRestrictText: '', Description: 'Special event on PA 93.', IncidentMuniName: 'NESCOPECK [BORO]', NoPermitTravel: 'F',
-  MaxLengthRestriction: 0, MaxWidthRestriction: 0, MaxHeightRestriction: 0, MaxWeightRestriction: 0,
-  EventRepetitionDetails: { RepetitionID: '276684', Occurs: 'Weekdays', StartDate: '2016-08-25', EndDate: '2016-09-04', DailyStartTime: '08:00', DailyEndTime: '16:00' },
+  eventID: 276684, eventType: 'special event', facility: 'PA - 093', direction: 'both directions',
+  fromLocLatLong: '41.0523311193851,-76.215080887329', toLocLatLong: '41.0521299646895,-76.224771669308', incidentLocLatLong: '',
+  dateTimeEventOccurs: '2016-08-25 08:00', estDateTimeToOpen: '2016-09-04 16:00', lastUpdate: '2016-07-28 08:02:33', countyName: 'LUZERNE', laneStatus: 'closed',
+  vehicleRestrictText: '', description: 'Special event on PA 93.', incidentMuniName: 'NESCOPECK [BORO]', noPermitTravel: 'F',
+  maxLengthRestriction: 0, maxWidthRestriction: 0, maxHeightRestriction: 0, maxWeightRestriction: 0,
+  eventRepetitionDetails: { repetitionID: '276684', occurs: 'Weekdays', startDate: '2016-25-08', endDate: '2016-04-09', dailyStartTime: '08:00', dailyEndTime: '16:00' },
   ...over,
 });
-const ONCE = { RepetitionID: 'One Time Event', Occurs: 'N/A', StartDate: 'N/A', EndDate: 'N/A', DailyStartTime: 'N/A', DailyEndTime: 'N/A' };
+const ONCE = { repetitionID: 'One Time Event', occurs: 'N/A', startDate: 'N/A', endDate: 'N/A', dailyStartTime: 'N/A', dailyEndTime: 'N/A' };
 
 test('a repeating PennDOT closure keeps its dates, hours, road and place', () => {
   const r = normalizePenndot(event(), PA);
@@ -29,26 +30,31 @@ test('a repeating PennDOT closure keeps its dates, hours, road and place', () =>
   assert.deepEqual(r.line, [[-76.21508, 41.05233], [-76.22477, 41.05213]]);
 });
 
-test('a one-time event starts at its own time, in winter too, and has no end', () => {
-  const r = normalizePenndot(event({ EventRepetitionDetails: ONCE, DateTimeEventOccurs: '2026-12-16 15:00' }), PA);
-  assert.equal(r.from, Date.parse('2026-12-16T15:00:00-05:00'));
-  assert.equal(r.to, null);
-  assert.equal(inWindow(r, r.from), true);
+test('an event ends at its estimate, but a live one past its estimate keeps showing', () => {
+  const e = event({ eventRepetitionDetails: ONCE, dateTimeEventOccurs: '2026-12-16 15:00', estDateTimeToOpen: '2026-12-16 18:00' });
+  const LIVE = { id: 'penndot-live', name: 'PennDOT' }, end = Date.parse('2026-12-16T18:00:00-05:00');
+  assert.equal(normalizePenndot(e, LIVE, end - 1).from, Date.parse('2026-12-16T15:00:00-05:00'));
+  assert.equal(normalizePenndot(e, LIVE, end - 1).to, end);
+  const late = normalizePenndot(e, LIVE, end + 1);
+  assert.equal(late.to, null);
+  assert.equal(inWindow(late, end + 1), true);
+  assert.equal(normalizePenndot(e, PA, end + 1).to, end);
 });
 
 test('what stops an oversize load comes first and survives clipping', () => {
-  const r = normalizePenndot(event({ EventRepetitionDetails: ONCE, NoPermitTravel: 'T', MaxWidthRestriction: 138, MaxHeightRestriction: 162,
-    MaxWeightRestriction: 80000, Description: 'word '.repeat(200) }), PA);
+  const r = normalizePenndot(event({ eventRepetitionDetails: ONCE, noPermitTravel: 'T', maxWidthRestriction: 138, maxHeightRestriction: 162,
+    maxWeightRestriction: 80000, description: 'word '.repeat(200) }), PA);
   assert.match(r.desc, /^No permit loads\. Maximum width 11 ft 6 in, height 13 ft 6 in, weight 80,000 lb\. word/);
 });
 
 test('crashes are left out unless they limit permit loads; reopened roads and events with no place are dropped', () => {
-  assert.equal(normalizePenndot(event({ EventType: 'crash' }), PA), null);
-  assert.match(normalizePenndot(event({ EventType: 'winter weather', VehicleRestrictText: 'MOTORCYCLES, PERMITTED LOADS' }), PA).desc, /^Permit loads restricted\./);
-  assert.equal(normalizePenndot(event({ ActualDateTimeOpened: '2016-08-26 09:00:00' }), PA), null);
-  assert.equal(normalizePenndot(event({ LaneStatus: 'open' }), PA), null);
-  assert.equal(normalizePenndot(event({ FromLocLatLong: '', ToLocLatLong: '' }), PA), null);
-  assert.equal(normalizePenndot(event({ FromLocLatLong: '', ToLocLatLong: '', IncidentLocLatLong: '41.05,-76.2' }), PA).line, null);
+  assert.equal(normalizePenndot(event({ eventType: 'crash' }), PA), null);
+  assert.equal(normalizePenndot(event({ eventType: 'downed tree', facility: '(2018) GREEN HILL RD' }), PA).road, 'GREEN HILL RD');
+  assert.match(normalizePenndot(event({ eventType: 'winter weather', vehicleRestrictText: 'MOTORCYCLES, PERMITTED LOADS' }), PA).desc, /^Permit loads restricted\./);
+  assert.equal(normalizePenndot(event({ actualDateTimeOpened: '2016-08-26 09:00:00' }), PA), null);
+  assert.equal(normalizePenndot(event({ laneStatus: 'open' }), PA), null);
+  assert.equal(normalizePenndot(event({ fromLocLatLong: '', toLocLatLong: '' }), PA), null);
+  assert.equal(normalizePenndot(event({ fromLocLatLong: '', toLocLatLong: '', incidentLocLatLong: '41.05,-76.2' }), PA).line, null);
 });
 
 test('both methods are read with Basic auth only when the login is there, and an error body is not an empty feed', () => {
@@ -57,6 +63,6 @@ test('both methods are read with Basic auth only when the login is there, and an
   assert.equal(live.url, 'https://eventsdata.dot.pa.gov/liveEvents');
   assert.equal(planned.url, 'https://eventsdata.dot.pa.gov/plannedEvents');
   assert.equal(live.headers.authorization, 'Basic dXNlcjpwYXNz');
-  assert.equal(planned.parse({ Values: [event()] }).length, 1);
+  assert.equal(planned.parse({ values: [event()] }).length, 1);
   assert.throws(() => live.parse({ error: 'x' }), /not a list/);
 });
