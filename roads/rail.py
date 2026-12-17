@@ -35,7 +35,7 @@ the rest stays null). Nothing is added for a private FRA crossing with no OSM cr
     mph         maximum timetable speed over the crossing; null for 0 or none.
     tracks      main tracks; null for 0 or none.
     phone       the Emergency Notification System number posted at the crossing (call it when a load is stuck on the tracks), ten digits; null
-                when FRA has none or filler ("__________", "5555555555", a cut-off number: 173 rows on 2026-12-16). Where FRA has none, the
+                when FRA has none or filler ("__________", "5555555555", a cut-off number: 323 rows on 2026-12-16). Where FRA has none, the
                 railroad's one published 24-hour line when rail-phones.json has it, with its source; never a guess, so most stay null.
     storage_ft  FRA's storage distance: the room between the rail and the next intersection's stop line, in feet; null when none recorded. A load
                 longer than it stops on the tracks when that light is red.
