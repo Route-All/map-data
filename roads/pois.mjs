@@ -348,6 +348,41 @@ export function signedStations(rows, signRows) {
   return added;
 }
 
+/**
+ * Hours, names and phones for weigh stations, from each state's own pages (weigh-hours.json: one entry per station with its
+ * source). OpenStreetMap had hours on none of the 626 on 2026-12-16, and the DOT parking survey has no such column. An entry finds its
+ * station by id, else (a station redrawn in OSM gets a new id) the nearest one within 150 m that no entry names.
+ * `hours` is OSM syntax or the words drivers read ("Hours vary"). `drop` takes off a pin that was never a state station.
+ * `add` is a station OpenStreetMap lacks, placed from the state's own layer; once someone maps it, the entry fills that pin instead.
+ */
+export const WEIGH_HOURS_M = 150, WEIGH_ADD_M = 300;
+export function applyWeighHours(rows, entries) {
+  const stations = rows.filter((r) => (r.cat ?? r.kind) === 'weigh_station');
+  const byId = new Map(stations.map((r) => [r.id, r]));
+  const taken = new Set(entries.map((e) => byId.get(e.id)).filter(Boolean));
+  const gone = new Set();
+  let filled = 0, added = 0, unmatched = 0;
+  for (const e of entries) {
+    let row = byId.get(e.id);
+    if (!row) {
+      row = stations.filter((r) => !taken.has(r) && metres(r, e) <= (e.add ? WEIGH_ADD_M : WEIGH_HOURS_M)).sort((a, b) => metres(a, e) - metres(b, e))[0];
+      if (!row && e.add) {
+        row = { id: e.id, kind: 'weigh_station', cat: 'weigh_station', name: '', lat: e.lat, lon: e.lon, fuel: 0, diesel: 0, showers: 0, food: 0,
+          scales: 1, hours: null, phone: null, parking: null, addr: null, road: e.road ?? null, src: 'state', st: e.st };
+        rows.push(row); added++;
+      }
+      if (!row) { unmatched++; continue; }
+      taken.add(row);
+    }
+    if (e.drop) { gone.add(row); continue; }
+    if (e.hours) { row.hours = hoursOf(e.hours); filled++; }
+    if (e.name) row.name = e.name;
+    if (e.phone) row.phone = e.phone;
+  }
+  console.log(`weigh stations: ${stations.length}, ${filled} given hours, ${added} added, ${gone.size} taken off, ${unmatched} entries matched no station`);
+  return rows.filter((r) => !gone.has(r));
+}
+
 function finish(work) {
   const raw = path.join(work, 'pois-raw'), out = path.join(work, 'pois');
   fs.rmSync(out, { recursive: true, force: true });
@@ -372,6 +407,7 @@ function finish(work) {
       properties: { state: g.st, road: g.road, osm_way: g.id.replace('sign:', '').replace(/^w/, '') },
     })) }));
   }
+  rows = applyWeighHours(rows, JSON.parse(fs.readFileSync(new URL('./weigh-hours.json', import.meta.url), 'utf8')).stations);
   const byKey = new Map();
   for (const row of rows) {
     const key = placeKey(row.lat, row.lon);
