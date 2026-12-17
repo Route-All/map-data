@@ -352,7 +352,8 @@ export function signedStations(rows, signRows) {
  * Hours, names and phones for weigh stations, from each state's own pages (weigh-hours.json: one entry per station with its
  * source). OpenStreetMap had hours on none of the 626 on 2026-12-16, and the DOT parking survey has no such column. An entry finds its
  * station by id, else (a station redrawn in OSM gets a new id) the nearest one within 150 m that no entry names.
- * `hours` is OSM syntax or the words drivers read ("Hours vary"). `drop` takes off a pin that was never a state station.
+ * `hours` is OSM syntax or the words drivers read ("Hours vary"). `drop` takes off a pin that was never a state station; `closed` one that
+ * shut for good.
  * What we filled in is never lost to a refresh (owner, 2026-12-16): our hours, name and phone win over the source's, and an entry whose
  * station the sources no longer have (deleted, moved, or never mapped: `add`) puts its own pin back.
  */
@@ -367,7 +368,7 @@ export function applyWeighHours(rows, entries) {
     let row = byId.get(e.id);
     if (!row) {
       row = stations.filter((r) => !taken.has(r) && metres(r, e) <= (e.add ? WEIGH_ADD_M : WEIGH_HOURS_M)).sort((a, b) => metres(a, e) - metres(b, e))[0];
-      if (!row && !e.drop) {
+      if (!row && !e.drop && !e.closed) {
         row = { id: e.id, kind: 'weigh_station', cat: 'weigh_station', name: 'Weigh Station', lat: e.lat, lon: e.lon, fuel: 0, diesel: 0, showers: 0, food: 0,
           scales: 1, hours: null, phone: null, parking: null, addr: null, road: e.road ?? null, src: 'state', st: e.st };
         rows.push(row); added++;
@@ -376,11 +377,13 @@ export function applyWeighHours(rows, entries) {
       if (!row) { unmatched++; continue; }
       taken.add(row);
     }
-    if (e.drop) { gone.add(row); continue; }
+    if (e.drop || e.closed) { gone.add(row); continue; }
     if (e.hours) { row.hours = hoursOf(e.hours); filled++; }
     if (e.name) row.name = e.name;
     if (e.phone) row.phone = e.phone;
   }
+  // A closed station stays off the map when a later download brings it back under a new id, or twice.
+  for (const e of entries) if (e.closed) for (const r of stations) if (!taken.has(r) && metres(r, e) <= WEIGH_HOURS_M) gone.add(r);
   console.log(`weigh stations: ${stations.length}, ${filled} given hours, ${added} added, ${gone.size} taken off, ${unmatched} entries matched no station`);
   return rows.filter((r) => !gone.has(r));
 }

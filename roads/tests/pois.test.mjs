@@ -92,11 +92,21 @@ test('weigh stations take the hours their state publishes; a pin that is not a s
   assert.deepEqual([by['rta:new'].hours, by['rta:new'].cat, by['rta:new'].st], ['24hr', 'weigh_station', 'CA']); // not in OSM: added
 });
 
+test('a station closed for good stays off the map when a later download brings it back', () => {
+  const ws = (id, lat) => ({ id, kind: 'weigh_station', cat: 'weigh_station', name: '', lat, lon: -100, hours: null, phone: null });
+  const entries = [{ id: 'old', lat: 40, lon: -100, closed: true, why: 'shut' }, { id: 'open', lat: 40.001, lon: -100, hours: '24/7' }];
+  const ids = (rows) => applyWeighHours(rows, entries).map((r) => r.id);
+  assert.deepEqual(ids([ws('old', 40), ws('open', 40.001)]), ['open']);
+  assert.deepEqual(ids([ws('redrawn', 40.0002), ws('twice', 40.0004), ws('open', 40.001)]), ['open']); // new id, mapped twice
+  assert.deepEqual(ids([ws('open', 40.001)]), ['open']); // gone from the sources: never put back
+  assert.deepEqual(ids([ws('other', 41)]), ['other', 'open']); // a station elsewhere is untouched
+});
+
 test('every weigh station entry has a source and is inside the US', async () => {
   const { stations } = JSON.parse((await import('node:fs')).readFileSync(new URL('../weigh-hours.json', import.meta.url), 'utf8'));
   assert.equal(new Set(stations.map((e) => e.id)).size, stations.length);
   for (const e of stations) {
-    assert.ok(e.drop ? e.why : (e.hours || e.name) && e.url.startsWith('https://') && e.quote, e.id);
+    assert.ok(e.drop || e.closed ? e.why : (e.hours || e.name) && e.url.startsWith('https://') && e.quote, e.id);
     assert.ok(e.lat > 24 && e.lat < 72 && e.lon > -180 && e.lon < -66 && /^[A-Z]{2}$/.test(e.st), e.id);
   }
 });
