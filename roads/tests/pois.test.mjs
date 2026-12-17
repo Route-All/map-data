@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
-import { toPlace, packPlaces, placeKey } from '../pois.mjs';
+import { toPlace, packPlaces, placeKey, applyWeighHours } from '../pois.mjs';
 
 const at = (tags, geometry = { type: 'Point', coordinates: [-117.16, 32.71] }) => ({ type: 'Feature', geometry, properties: { '@id': 'n1', ...tags } });
 
@@ -70,4 +70,43 @@ test('an unnamed service area away from any freeway is left out', async () => {
   assert.equal(isStrayServices(services(32.80), grid), true); // ~1.5 km
   assert.equal(isStrayServices(services(32.80, { name: 'TA' }), grid), false);
   assert.equal(isStrayServices(services(32.80, { diesel: 1 }), grid), false); // truck diesel says it is a stop
+});
+
+test('weigh stations take the hours their state publishes; a pin that is not a state station goes', () => {
+  const ws = (id, lat, more) => ({ id, kind: 'weigh_station', cat: 'weigh_station', name: '', lat, lon: -100, hours: null, phone: null, ...more });
+  const rows = applyWeighHours([ws('1', 40), ws('2', 40.0009), ws('3', 41), ws('4', 42), ws('5', 43),
+    { id: '6', kind: 'weigh_station', cat: 'scale', name: 'CAT Scale', lat: 44, lon: -100, hours: null }], [
+    { id: '1', lat: 40, lon: -100, hours: '24/7', name: 'I-80 East', phone: '555' },
+    { id: 'redrawn', lat: 41.0005, lon: -100, hours: 'Mo-Fr 06:00-22:00' },
+    { id: '4', lat: 42, lon: -100, drop: true },
+    { id: 'far', st: 'NE', lat: 43.01, lon: -100, hours: '24/7' },
+    { id: 'rta:new', st: 'CA', lat: 45, lon: -100, add: true, hours: '24/7', name: 'Grapevine', road: 'I-5 South' }]);
+  const by = Object.fromEntries(rows.map((r) => [r.id, r]));
+  assert.deepEqual([by[1].hours, by[1].name, by[1].phone], ['24hr', 'I-80 East', '555']); // the app's word for all day
+  assert.equal(by[2].hours, null); // the station across the road is not given its neighbour's
+  assert.equal(by[3].hours, 'Mo-Fr 06:00-22:00');
+  assert.equal('4' in by, false);
+  assert.equal(by[5].hours, null);
+  assert.deepEqual([by.far.hours, by.far.name], ['24hr', 'Weigh Station']); // gone from the sources: our data stays, with its own pin
+  assert.equal(by[6].hours, null);
+  assert.deepEqual([by['rta:new'].hours, by['rta:new'].cat, by['rta:new'].st], ['24hr', 'weigh_station', 'CA']); // not in OSM: added
+});
+
+test('a station closed for good stays off the map when a later download brings it back', () => {
+  const ws = (id, lat) => ({ id, kind: 'weigh_station', cat: 'weigh_station', name: '', lat, lon: -100, hours: null, phone: null });
+  const entries = [{ id: 'old', lat: 40, lon: -100, closed: true, why: 'shut' }, { id: 'open', lat: 40.001, lon: -100, hours: '24/7' }];
+  const ids = (rows) => applyWeighHours(rows, entries).map((r) => r.id);
+  assert.deepEqual(ids([ws('old', 40), ws('open', 40.001)]), ['open']);
+  assert.deepEqual(ids([ws('redrawn', 40.0002), ws('twice', 40.0004), ws('open', 40.001)]), ['open']); // new id, mapped twice
+  assert.deepEqual(ids([ws('open', 40.001)]), ['open']); // gone from the sources: never put back
+  assert.deepEqual(ids([ws('other', 41)]), ['other', 'open']); // a station elsewhere is untouched
+});
+
+test('every weigh station entry has a source and is inside the US', async () => {
+  const { stations } = JSON.parse((await import('node:fs')).readFileSync(new URL('../weigh-hours.json', import.meta.url), 'utf8'));
+  assert.equal(new Set(stations.map((e) => e.id)).size, stations.length);
+  for (const e of stations) {
+    assert.ok(e.drop || e.closed ? e.why : (e.hours || e.name) && e.url.startsWith('https://') && e.quote, e.id);
+    assert.ok(e.lat > 24 && e.lat < 72 && e.lon > -180 && e.lon < -66 && /^[A-Z]{2}$/.test(e.st), e.id);
+  }
 });
