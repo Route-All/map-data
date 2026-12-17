@@ -1,5 +1,5 @@
 """rail.py: FRA rows decoded, OSM crossings clustered, the two joined (python3 -m unittest discover -s tests -p 'test_*.py')."""
-import os, sys, json, gzip, tempfile, unittest, collections
+import os, re, sys, json, gzip, tempfile, unittest, collections
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 import rail as R
 
@@ -35,6 +35,31 @@ class Fra(unittest.TestCase):
         self.assertIsNone(R.fra_row(dict(CENTERVILLE, latitude=None)))
         self.assertIsNone(R.fra_row(dict(CENTERVILLE, latitude='0', longitude='0')))
         self.assertIsNone(R.fra_row(dict(CENTERVILLE, statecode='72')))  # Puerto Rico: not a state the roads cover
+
+    def test_phone_is_dialable_or_nothing(self):
+        # every bad one is real (live build, 2026-12-16): filler and cut-off numbers the Call button would have dialled
+        for bad in ('__________', '5555555555', '0000000000', '9999999999', '8888888888', '8005555555', '9110000000', '1866527349', '886-527-34', '', None):
+            self.assertIsNone(R.phone_of(bad), bad)
+        for good in ('8002320144', '(800) 232-0144', '1-800-232-0144'): self.assertEqual(R.phone_of(good), '8002320144')
+        self.assertEqual(R.phone_of('8005552580'), '8005552580')  # Adrian & Blissfield's line, in Michigan's 2025 emergency brochure
+        self.assertIsNone(R.fra_row(dict(CENTERVILLE, railroadname='No Line Railroad', emergencytelephonenumber='__________'))[1][10])
+
+    def test_railroad_line_fills_only_a_missing_phone(self):
+        ELS = 'Escanaba & Lake Superior Railroad Company'
+        self.assertEqual(R.fra_row(dict(CENTERVILLE, railroadname=ELS, emergencytelephonenumber=None))[1][10], '8776564892')
+        self.assertEqual(R.fra_row(dict(CENTERVILLE, railroadname=ELS, emergencytelephonenumber='9065423214'))[1][10], '9065423214')  # FRA's own wins
+        self.assertEqual(R.fra_row(dict(CENTERVILLE, railroadname=ELS.upper(), emergencytelephonenumber='5555555555'))[1][10], '8776564892')
+        self.assertIsNone(R.fra_row(dict(CENTERVILLE, railroadname='Tulare Valley Railroad Company', emergencytelephonenumber=None))[1][10])
+
+    def test_every_railroad_line_has_a_source(self):
+        with open(os.path.join(os.path.dirname(__file__), '..', 'rail-phones.json')) as f: rows = json.load(f)['railroads']
+        self.assertEqual(len({e['railroad'] for e in rows}), len(rows))
+        for e in rows:
+            self.assertEqual((R.phone_of(e['phone']), R.railroad_key(e['railroad'])), (e['phone'], e['railroad']))
+            self.assertTrue(e['url'].startswith('https://') and e['quote'] and e['checked'], e['railroad'])
+            if 'data.transportation.gov' not in e['url']:
+                digits = re.sub(r'\D', '', re.sub(r'RAIL \(7245\)', '7245', e['quote']))
+                self.assertIn(e['phone'], digits, e['railroad'])  # the quoted words give this very number
 
 class Osm(unittest.TestCase):
     def test_a_crossing_per_cluster(self):
@@ -74,6 +99,29 @@ class Join(unittest.TestCase):
         osm = [('DE', [39.730487, -75.618556, 'gates', 0]), ('DE', [39.7312, -75.6186, None, 0])]
         out = R.join(self.fra(CENTERVILLE), osm, collections.Counter(), cells={R.cell_key(39.73, -75.62): 'DE'}, states_of=lambda p: self.fail('no border'))
         self.assertEqual([r[12] for r in out['DE']], ['both', 'osm'])
+
+    def test_private_crossing_names_the_osm_one_at_it(self):
+        at = lambda lat, i, phone='8002320144': dict(CENTERVILLE, crossingid=i, latitude=str(lat), emergencytelephonenumber=phone)
+        osm = [('DE', [lat, -75.6185451, None, 0]) for lat in (39.60, 39.61, 39.62, 39.63, 39.64)]
+        private = self.fra(at(39.60005, 'P1'),                           # 6 m: named
+                           at(39.61025, 'P2'),                           # 28 m: too far to be sure
+                           at(39.62005, 'P3'), at(39.61995, 'P4'),       # two at one crossing: not certain which
+                           dict(at(39.63005, 'P5', '__________'), railroadname='No Line Railroad'),  # named, its phone is filler
+                           at(39.70, 'P6'))                              # no OSM crossing: never added
+        stats = collections.Counter()
+        out = R.join([], osm, stats, cells={}, states_of=lambda p: ['DE'] * len(p), private=private)['DE']
+        got = {r[0]: (r[2], r[4], r[10], r[12]) for r in out}
+        self.assertEqual(got, {39.60: ('P1', 'CSX Transportation', '8002320144', 'osm'), 39.61: (None, None, None, 'osm'), 39.62: (None, None, None, 'osm'),
+                               39.63: ('P5', 'No Line Railroad', None, 'osm'), 39.64: (None, None, None, 'osm')})
+        self.assertEqual(stats['osm only, named by a private FRA crossing'], 2)
+        self.assertTrue(all(len(r) == len(R.FIELDS) and r[3] is None and r[5:10] == [None] * 5 for r in out))
+
+    def test_a_public_crossing_at_the_point_stops_the_private_one(self):
+        # Two OSM points, one public FRA crossing between them that snapped to the nearer: the other point is within 20 m of it, so not certain.
+        osm = [('DE', [39.73047, -75.618545, None, 0]), ('DE', [39.73064, -75.618545, None, 0])]
+        private = self.fra(dict(CENTERVILLE, crossingid='P', latitude='39.73065'))
+        out = R.join(self.fra(CENTERVILLE), osm, collections.Counter(), cells={}, states_of=lambda p: ['DE'] * len(p), private=private)
+        self.assertEqual([r[2] for r in out['DE']], ['140714A', None])
 
     def test_duplicate_ids_keep_the_latest_revision(self):
         old, new = dict(CENTERVILLE, revisiondate='2019-01-02T00:00:00.000'), dict(CENTERVILLE, revisiondate='2024-05-06T00:00:00.000', street='NEW')
