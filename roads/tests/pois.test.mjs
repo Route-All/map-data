@@ -79,8 +79,7 @@ test('weigh stations take the hours their state publishes; a pin that is not a s
     { id: '1', lat: 40, lon: -100, hours: '24/7', name: 'I-80 East', phone: '555' },
     { id: 'redrawn', lat: 41.0005, lon: -100, hours: 'Mo-Fr 06:00-22:00' },
     { id: '4', lat: 42, lon: -100, drop: true },
-    { id: 'far', lat: 43.01, lon: -100, hours: '24/7' },
-    { id: 'cat', lat: 44, lon: -100, hours: '24/7' },
+    { id: 'far', st: 'NE', lat: 43.01, lon: -100, hours: '24/7' },
     { id: 'rta:new', st: 'CA', lat: 45, lon: -100, add: true, hours: '24/7', name: 'Grapevine', road: 'I-5 South' }]);
   const by = Object.fromEntries(rows.map((r) => [r.id, r]));
   assert.deepEqual([by[1].hours, by[1].name, by[1].phone], ['24hr', 'I-80 East', '555']); // the app's word for all day
@@ -88,7 +87,8 @@ test('weigh stations take the hours their state publishes; a pin that is not a s
   assert.equal(by[3].hours, 'Mo-Fr 06:00-22:00');
   assert.equal('4' in by, false);
   assert.equal(by[5].hours, null);
-  assert.equal(by[6].hours, null); // a CAT Scale is not the state's
+  assert.deepEqual([by.far.hours, by.far.name], ['24hr', 'Weigh Station']); // gone from the sources: our data stays, with its own pin
+  assert.equal(by[6].hours, null);
   assert.deepEqual([by['rta:new'].hours, by['rta:new'].cat, by['rta:new'].st], ['24hr', 'weigh_station', 'CA']); // not in OSM: added
 });
 

@@ -353,7 +353,8 @@ export function signedStations(rows, signRows) {
  * source). OpenStreetMap had hours on none of the 626 on 2026-12-16, and the DOT parking survey has no such column. An entry finds its
  * station by id, else (a station redrawn in OSM gets a new id) the nearest one within 150 m that no entry names.
  * `hours` is OSM syntax or the words drivers read ("Hours vary"). `drop` takes off a pin that was never a state station.
- * `add` is a station OpenStreetMap lacks, placed from the state's own layer; once someone maps it, the entry fills that pin instead.
+ * What we filled in is never lost to a refresh (owner, 2026-12-16): our hours, name and phone win over the source's, and an entry whose
+ * station the sources no longer have (deleted, moved, or never mapped: `add`) puts its own pin back.
  */
 export const WEIGH_HOURS_M = 150, WEIGH_ADD_M = 300;
 export function applyWeighHours(rows, entries) {
@@ -366,10 +367,11 @@ export function applyWeighHours(rows, entries) {
     let row = byId.get(e.id);
     if (!row) {
       row = stations.filter((r) => !taken.has(r) && metres(r, e) <= (e.add ? WEIGH_ADD_M : WEIGH_HOURS_M)).sort((a, b) => metres(a, e) - metres(b, e))[0];
-      if (!row && e.add) {
-        row = { id: e.id, kind: 'weigh_station', cat: 'weigh_station', name: '', lat: e.lat, lon: e.lon, fuel: 0, diesel: 0, showers: 0, food: 0,
+      if (!row && !e.drop) {
+        row = { id: e.id, kind: 'weigh_station', cat: 'weigh_station', name: 'Weigh Station', lat: e.lat, lon: e.lon, fuel: 0, diesel: 0, showers: 0, food: 0,
           scales: 1, hours: null, phone: null, parking: null, addr: null, road: e.road ?? null, src: 'state', st: e.st };
         rows.push(row); added++;
+        if (!e.add) console.warn(`  weigh station ${e.id} (${e.st}) is gone from the sources: kept from weigh-hours.json`);
       }
       if (!row) { unmatched++; continue; }
       taken.add(row);
