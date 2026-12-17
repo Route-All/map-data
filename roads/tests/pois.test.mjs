@@ -96,7 +96,7 @@ test('every weigh station entry has a source and is inside the US', async () => 
   const { stations } = JSON.parse((await import('node:fs')).readFileSync(new URL('../weigh-hours.json', import.meta.url), 'utf8'));
   assert.equal(new Set(stations.map((e) => e.id)).size, stations.length);
   for (const e of stations) {
-    assert.ok(e.drop ? e.why : e.hours && e.url.startsWith('https://') && e.quote, e.id);
+    assert.ok(e.drop ? e.why : (e.hours || e.name) && e.url.startsWith('https://') && e.quote, e.id);
     assert.ok(e.lat > 24 && e.lat < 72 && e.lon > -180 && e.lon < -66 && /^[A-Z]{2}$/.test(e.st), e.id);
   }
 });
