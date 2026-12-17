@@ -249,3 +249,12 @@ test('ways-extra: FL W Diamond T Lane on the stub from CR 488, Crystal River (ap
   assert.equal(w.name, 'North Bull Townsend Point');
   assert.equal(w.alt_name, 'West Diamond T Lane');
 });
+
+test('ways-extra: MI way 17891841 North Lake Drive also carries Bloom Road Number 37, as MDOT permits print it (app trips c849f190, 137cb7a1); the OSM name is kept', async () => {
+  const { withWayExtras } = await import('../waysExtra.mjs');
+  const c = [[-87.79896, 45.65033], [-87.7377, 45.65073]];
+  const t = withWayExtras(17891841, { highway: 'residential', name: 'North Lake Drive' }, c);
+  assert.equal(t.name, 'North Lake Drive');
+  assert.equal(t.alt_name, 'Bloom Road Number 37');
+  assert.equal(withWayExtras(17891841, { highway: 'residential', name: 'North Lake Drive', alt_name: 'Other' }, c).alt_name, 'Other');
+});
