@@ -99,14 +99,32 @@ class Build(unittest.TestCase):
     def test_a_state_that_agrees_is_published_with_its_licence_and_stamp(self):
         self.milestones(0.05)
         stamp = {'url': M.HPMS, 'edited': 1700000000, 'count': None, 'parser': M.PARSER}
-        files, stamps, notes = M.build(self.work, ['WI', 'TX'], None, stamp)
+        files, stamps, notes = M.build(self.work, ['WI', 'CA'], None, stamp)
         d = json.loads(gzip.decompress(files['WI']))
         self.assertEqual(sum(r[6] == 'hpms' for r in d['mileposts']), 41)
         self.assertIn(M.HPMS_LICENCE, d['sources'])
         self.assertEqual(stamps['WI'], [stamp])
-        self.assertEqual(self.fetched, ['WI'])  # Texas is never read
-        self.assertRegex(notes[0], r'^TX: HPMS not read')
-        self.assertRegex(notes[1], r'^WI: HPMS 25 checks, median 0\.05 mi, 100% within 0\.3 mi; published$')
+        self.assertEqual(self.fetched, ['WI'])  # California is never read
+        self.assertTrue(any(n.startswith('CA: HPMS not read') for n in notes), notes)
+        self.assertRegex(notes[-1], r'^WI: HPMS 25 checks, median 0\.05 mi, 100% within 0\.3 mi; published$')
+
+    def test_a_dot_layer_wins_on_its_own_routes_and_hpms_fills_the_rest(self):
+        self.secs.append(section(0, 30, lat0=44.0, lng=-90.5, signing='3', number='51', name='US-51'))
+        on_39 = [r for r in M.hpms_rows('WI', self.secs) if r[2] == 'I 39'][:25]
+        feats = [{'attributes': {'r': 'I 39', 'm': r[3]}, 'geometry': {'x': r[1], 'y': r[0] + 0.05 / DEG}} for r in on_39]
+        old = M.SOURCES.get('WI'), M.fetch
+        M.SOURCES['WI'] = {'layers': ['https://example.invalid/0'], 'where': '1=1', 'licence': 'open data', 'row': lambda a: (a['r'], a['m'], None, None)}
+        M.stamp = lambda u, w: ({'url': u, 'edited': 1, 'count': len(feats), 'parser': M.PARSER}, {})
+        M.fetch = lambda u, w, i: feats
+        try:
+            files, stamps, notes = M.build(self.work, ['WI'], None, {'url': M.HPMS, 'edited': 1, 'count': None, 'parser': M.PARSER})
+        finally:
+            if old[0] is None: M.SOURCES.pop('WI')
+            else: M.SOURCES['WI'] = old[0]
+            M.fetch = old[1]
+        got = json.loads(gzip.decompress(files['WI']))['mileposts']
+        self.assertEqual({(r[2], r[6]) for r in got}, {("I 39", "dot"), ("US 51", "hpms")}, notes)
+        self.assertRegex(notes[-1], r'^WI: HPMS 25 checks, .*; published$')
 
     def test_a_state_that_disagrees_is_held(self):
         self.milestones(3)
@@ -152,9 +170,31 @@ class Build(unittest.TestCase):
             M.live_rows = old
         self.assertEqual(self.fetched, [])
         self.assertEqual(files2['WI'], files['WI'])
-        self.assertFalse(M.hpms_wanted('SD'))  # SD's DOT layer is published: HPMS is not read there
-        self.assertTrue(M.hpms_wanted('NC'))   # NC's layer is unverified, so HPMS may fill it
-        self.assertFalse(M.hpms_wanted('TX'))
+        self.assertTrue(M.hpms_wanted('SD'))   # read, but only for routes SD's own layer has no markers on
+        self.assertTrue(M.hpms_wanted('TX'))   # Interstates only (HPMS_SIGNS)
+        self.assertFalse(M.hpms_wanted('CA'))
+        self.assertIsNone(M.hpms_route({'route_signing': 3, 'route_number': 59}, 'TX'))
+        self.assertEqual(M.hpms_route({'route_signing': 2, 'route_number': 45}, 'TX'), 'I 45')
+
+    def test_a_state_that_leaves_hpms_for_a_dot_layer_is_not_held_by_its_old_count(self):
+        self.milestones(0.05)
+        stamp = {'url': M.HPMS, 'edited': 5, 'count': None, 'parser': M.PARSER}
+        files, stamps, _ = M.build(self.work, ['WI'], None, stamp)
+        rows = json.loads(gzip.decompress(files['WI']))['mileposts']
+        live = {'path': 'x', 'states': {'WI': {'count': len(rows)}}, 'sources': stamps}
+        old = M.live_rows, M.live_gz, M.hpms_wanted
+        M.live_rows, M.live_gz = (lambda live, st: rows), (lambda live, st: files['WI'])
+        try:
+            # A day HPMS can't be reached: the shrunken set is refused and the live file kept.
+            _, _, notes = M.build(self.work, ['WI'], live, None)
+            self.assertEqual(notes, [f'WI: 25 markers against {len(rows)} live; live file kept'])
+            # A DOT layer now covers the state (HPMS no longer wanted): weighed against the live DOT and OSM rows only, so it is published.
+            M.hpms_wanted = lambda st: False
+            files2, _, notes2 = M.build(self.work, ['WI'], live, stamp)
+        finally:
+            M.live_rows, M.live_gz, M.hpms_wanted = old
+        self.assertEqual(notes2, [])
+        self.assertEqual({r[6] for r in json.loads(gzip.decompress(files2['WI']))['mileposts']}, {'osm'})
 
 if __name__ == '__main__':
     unittest.main()
