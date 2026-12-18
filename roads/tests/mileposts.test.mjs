@@ -93,7 +93,7 @@ print(json.dumps(out))`);
 
 test('mileposts: every published source names a public-domain or open licence; unverified ones are not built', () => {
   const lic = py(`print(json.dumps({st: s['licence'] for st, s in M.SOURCES.items()}))`);
-  assert.deepEqual(Object.keys(lic).sort(), ['IA', 'ID', 'IN', 'KY', 'MA', 'MI', 'MN', 'MO', 'NC', 'ND', 'NV', 'OH', 'SD']);
+  assert.deepEqual(Object.keys(lic).sort(), ['HI', 'IA', 'ID', 'IN', 'KY', 'MA', 'MI', 'MN', 'MO', 'NC', 'ND', 'NM', 'NV', 'OH', 'SD', 'UT', 'WA']);
   assert.deepEqual(Object.keys(lic).filter((st) => lic[st] === 'unverified').sort(), ['MO', 'NC', 'ND', 'NV']);
   for (const [st, l] of Object.entries(lic)) if (l !== 'unverified') assert.match(l, /public domain|CC0|CC BY 4\.0|open data|public information|no restrictions|Distribution Liability/, st);
   // An unverified layer is never fetched, and its state gets no DOT file.
@@ -176,4 +176,29 @@ test('ARNOLD: an AR route id names the state highway and its county by ArDOT\'s 
 test('ARNOLD: an MD route id is named from MDOT\'s centerline; one it does not name gives none', () => {
   const r = py(`print(json.dumps([M.arnold_route('MD', x, {'13000CO00112--1-----': ('WHISKEY BOTTOM RD', 'HOWARD')}) for x in ['13000CO00112--1-----', '13000CO00999--1-----']]))`);
   assert.deepEqual(r, [['WHISKEY BOTTOM RD', 'HOWARD'], null]);
+});
+
+test('mileposts: HI, NM, UT and WA rows from the layers\' own sample features (2026-12-18)', () => {
+  const got = py(`S_ = M.SOURCES
+print(json.dumps([
+  S_['HI']['row']({'objectid': 1, 'island': 'Oahu', 'route': '83', 'mp': 1.96613, 'direction': '+MP', 'location': 'Right', 'legend': '2'}),
+  S_['HI']['row']({'route': 'H-1', 'legend': '14', 'direction': '+MP'})[0],
+  S_['HI']['row']({'route': '36A', 'legend': '3', 'direction': '-MP'})[0],
+  S_['HI']['row']({'route': 'HI14P', 'legend': '1'})[0], S_['HI']['row']({'route': '120856', 'legend': '1'})[0],
+  S_['NM']['row']({'OBJECTID': 1, 'RouteID': 'BL11P', 'Measure': 0.2112925, 'Milepost': '0'}),
+  S_['NM']['row']({'RouteID': 'US550P', 'Milepost': '12'})[0], S_['NM']['row']({'RouteID': 'I25P', 'Milepost': '200'})[0],
+  S_['NM']['row']({'RouteID': 'NM14P', 'Milepost': '3'})[0], S_['NM']['row']({'RouteID': 'FR1029P', 'Milepost': '1'})[0],
+  S_['UT']['row']({'OBJECTID': 1, 'ROUTE_ID': '0198PM', 'LEGEND_NUM': 15, 'MEASURE': 15.04948043, 'MUTCD': 'D10-2'}),
+  S_['UT']['row']({'ROUTE_ID': '0015PM', 'LEGEND_NUM': 300})[0:4:3], S_['UT']['row']({'ROUTE_ID': '089APM', 'LEGEND_NUM': 2})[0],
+  S_['UT']['row']({'ROUTE_ID': '0089NM', 'LEGEND_NUM': 2})[0:4:3],
+  S_['WA']['row']({'OBJECTID': 1, 'RouteID': '002', 'ARM': 50.08, 'SRMP': 50.0, 'Direction': 'i', 'StateRouteNumber': '002', 'RelRouteType': '', 'AheadBackInd': 'A'}),
+  S_['WA']['row']({'StateRouteNumber': '005', 'RelRouteType': '', 'SRMP': 100.0, 'Direction': 'i'})[0],
+  S_['WA']['row']({'StateRouteNumber': '020', 'RelRouteType': None, 'SRMP': 10.0, 'Direction': 'i'})[0],
+  S_['WA']['row']({'StateRouteNumber': '097', 'RelRouteType': 'AR', 'SRMP': 1.0, 'Direction': 'i'})[0],
+  [st for st in ('HI', 'NM', 'UT', 'WA') if M.hpms_wanted(st)],
+]))`);
+  assert.deepEqual(got, [['HI 83', 2, null, '+MP'], 'I H1', 'HI 36A', null, null,
+    [null, 0, null, null], 'US 550', 'I 25', 'NM 14', null,
+    ['UT 198', 15, null, 'P'], ['I 15', 'P'], 'US 89A', ['US 89', 'N'],
+    ['US 2', 50, null, 'I'], 'I 5', 'WA 20', null, []]);
 });

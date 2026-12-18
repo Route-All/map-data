@@ -156,5 +156,25 @@ class Build(unittest.TestCase):
         self.assertTrue(M.hpms_wanted('NC'))   # NC's layer is unverified, so HPMS may fill it
         self.assertFalse(M.hpms_wanted('TX'))
 
+    def test_a_state_that_leaves_hpms_for_a_dot_layer_is_not_held_by_its_old_count(self):
+        self.milestones(0.05)
+        stamp = {'url': M.HPMS, 'edited': 5, 'count': None, 'parser': M.PARSER}
+        files, stamps, _ = M.build(self.work, ['WI'], None, stamp)
+        rows = json.loads(gzip.decompress(files['WI']))['mileposts']
+        live = {'path': 'x', 'states': {'WI': {'count': len(rows)}}, 'sources': stamps}
+        old = M.live_rows, M.live_gz, M.hpms_wanted
+        M.live_rows, M.live_gz = (lambda live, st: rows), (lambda live, st: files['WI'])
+        try:
+            # A day HPMS can't be reached: the shrunken set is refused and the live file kept.
+            _, _, notes = M.build(self.work, ['WI'], live, None)
+            self.assertEqual(notes, [f'WI: 25 markers against {len(rows)} live; live file kept'])
+            # A DOT layer now covers the state (HPMS no longer wanted): weighed against the live DOT and OSM rows only, so it is published.
+            M.hpms_wanted = lambda st: False
+            files2, _, notes2 = M.build(self.work, ['WI'], live, stamp)
+        finally:
+            M.live_rows, M.live_gz, M.hpms_wanted = old
+        self.assertEqual(notes2, [])
+        self.assertEqual({r[6] for r in json.loads(gzip.decompress(files2['WI']))['mileposts']}, {'osm'})
+
 if __name__ == '__main__':
     unittest.main()

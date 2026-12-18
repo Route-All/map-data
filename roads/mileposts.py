@@ -77,6 +77,45 @@ def nv_route(v):
     m = re.match(r'^(IR|US|SR|FR)0*(\d+)([A-Z]??)([NSEW]?)$', str(v or '').strip().upper())
     return (ref(m.group(1), m.group(2) + m.group(3), 'NV'), m.group(4) or None) if m else (None, None)
 
+def field(a, name):
+    """An attribute by name, whatever its case: map services hand some layers' fields over in lower case ("route", "legend")."""
+    if name in a: return a[name]
+    return next((v for k, v in a.items() if k.lower() == name.lower()), None)
+
+def nm_route(v):
+    """NMDOT's RouteID: system, number, a route letter, then P / M for the direction ("I25P", "US550P", "NM14P"). Business loops (BL), frontage
+    roads (FR, FL) and other systems carry NMDOT's own numbers, never the signed route's, so they are left out."""
+    m = re.match(r'^(I|US|NM)0*(\d+)([A-Z]?)[PM]$', str(v or '').strip().upper())
+    return ref(m.group(1), m.group(2) + m.group(3), 'NM') if m else None
+
+# UDOT and WSDOT number every route once, Interstates and US routes included, so the number says the system.
+UT_I, UT_US = {15, 70, 80, 84, 215}, {6, 40, 50, 89, 91, 163, 189, 191, 491}
+WA_I, WA_US = {5, 82, 90, 182, 205, 405, 705}, {2, 12, 97, 101, 195, 395, 730}
+
+def ut_route(v):
+    """UDOT's ROUTE_ID: the four-digit route, a route letter, P / N for the direction, then M ("0015PM" I-15, "089APM" US-89A)."""
+    m = re.match(r'^0*(\d+)([A-Z]?)([PN])M$', str(v or '').strip().upper())
+    if not m: return None, None
+    n = int(m.group(1))
+    return ref('I' if n in UT_I else 'US' if n in UT_US else 'UT', m.group(1) + m.group(2), 'UT'), m.group(3)
+
+def wa_route(a):
+    """WSDOT's StateRouteNumber ("002" US-2, "005" I-5); a related route (spur, alternate, couplet: RelRouteType set) is left out."""
+    if str(field(a, 'RelRouteType') or '').strip(): return None
+    n = num(field(a, 'StateRouteNumber'))
+    if n is None or n != int(n): return None
+    n = int(n)
+    return ref('I' if n in WA_I else 'US' if n in WA_US else 'WA', str(n), 'WA')
+
+def hi_route(v):
+    """HDOT's route: Hawaii's own Interstates as "H-1" ("I H1", as the map writes them), state routes by number with any letter ("83", "36A").
+    Longer numbers (county and private roads in the inventory) and odd codes ("HI14P") are left out."""
+    s = str(v or '').strip().upper()
+    m = re.match(r'^H-?0*(\d+)$', s)
+    if m: return f'I H{m.group(1)}'
+    m = re.match(r'^0*(\d{1,3})([A-Z]?)$', s)
+    return f'HI {m.group(1)}{m.group(2)}' if m else None
+
 def num(v):
     try: f = float(str(v).strip())
     except (TypeError, ValueError): return None
@@ -166,6 +205,27 @@ SOURCES = {
   'OH': {'layers': ['https://tims.dot.state.oh.us/ags/rest/services/Roadway_Information/State_Milepost/MapServer/0'], 'where': '1=1',
          'licence': 'ODOT TIMS State Mileposts; public information',
          'row': lambda a: (ref(a['ROUTE_CODE'], a['RTE_NUMBER'], 'OH'), num(a['MILEPOST']), text(a['COUNTY']), None)},
+  # Hawaii's 2023 sign inventory: legend is the number on the sign (mp is HDOT's route mile, which can differ).
+  'HI': {'layers': ['https://geodata.hawaii.gov/arcgis/rest/services/Transportation/MapServer/14'], 'where': '1=1',
+         'licence': 'Hawaii DOT Mile Markers (2023 inventory survey), from the Hawaii Statewide GIS Program; public domain '
+                    '(https://planning.hawaii.gov/?p=2137), provided as is (https://hidot.hawaii.gov/highways/gis-data-disclaimer/)',
+         'row': lambda a: (hi_route(field(a, 'route')), num(field(a, 'legend')), None, text(field(a, 'direction')))},
+  # NMDOT's green mile marker signs, from LiDAR collected in 2013; Milepost is the number on the sign.
+  'NM': {'layers': ['https://services.arcgis.com/hOpd7wfnKm16p9D9/ArcGIS/rest/services/Mileposts/FeatureServer/0'], 'where': '1=1',
+         'licence': 'NMDOT Mileposts; open data, "USE LIMITATIONS: None", with NMDOT\'s no-warranty notice '
+                    '(https://www.arcgis.com/home/item.html?id=ab88715f40614f7b868302ba837cd089)',
+         'row': lambda a: (nm_route(field(a, 'RouteID')), num(field(a, 'Milepost')), None, None)},
+  # UDOT's milepost signs as found in 2021 imagery (MUTCD D10); LEGEND_NUM is the number on the sign.
+  'UT': {'layers': ['https://services.arcgis.com/pA2nEVnB6tquxgOW/arcgis/rest/services/Physical_Location_of_Reference_Post_Open_Data_RP/FeatureServer/3'],
+         'where': '1=1',
+         'licence': 'UDOT Reference Post signs (UGRC open data, https://www.arcgis.com/home/item.html?id=b831e7c7e94045969ae22d2c307c56c5); '
+                    'the publisher disclaims accuracy and asks that it be field verified',
+         'row': lambda a: (lambda r, d: (r, num(field(a, 'LEGEND_NUM')), None, d))(*ut_route(field(a, 'ROUTE_ID')))},
+  # WSDOT's state route mileposts (SRMP, the numbers on its signs) at every whole mile of each mainline, from its linear reference system.
+  'WA': {'layers': ['https://data.wsdot.wa.gov/arcgis/rest/services/Shared/MilepostValues/FeatureServer/2'], 'where': '1=1',
+         'licence': 'WSDOT Milepost Values (1 mile); open data, no access or use constraints beyond WSDOT\'s liability notice '
+                    '(https://data.wsdot.wa.gov/geospatial/DOT_TDO/Mileposts/MilepostOneMile.htm)',
+         'row': lambda a: (wa_route(a), num(field(a, 'SRMP')), None, text(field(a, 'Direction')))},
 }
 
 # County mileposts from FHWA's ARNOLD road networks (public domain; geo.dot.gov Hosted/ARNOLD_<ST>_2019): each route's own measure (M) on its
@@ -542,6 +602,9 @@ def build(work, states, live, hpms=None):
         if prev:
             n_prev = prev.get('count')
             if n_prev is None: n_prev = len(json.loads(gzip.decompress(live_gz(live, st)))['mileposts'])
+            if hpms_live(live, st) and not hpms_wanted(st):
+                # The state has left HPMS (a DOT layer covers it now; a day HPMS can't be reached is not this): weigh the new set against the live file's own DOT and OSM markers only.
+                n_prev = sum(1 for r in live_rows(live, st) or [] if r[6] != 'hpms')
             n = len(one_per_marker(dot + osm))
             if n < SHRINK * n_prev:
                 files[st] = live_gz(live, st)
