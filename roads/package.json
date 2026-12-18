@@ -14,7 +14,7 @@
     "wrangler": "^4.173.1"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1186.0",
+    "@aws-sdk/client-s3": "3.1190.0",
     "shapefile": "0.6.6"
   }
 }
