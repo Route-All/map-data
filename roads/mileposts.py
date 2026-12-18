@@ -588,7 +588,11 @@ def main(argv):
     states = only or sorted(set(ABBR.values()))
     if '--compare' in argv: return compare(work, states)
     live = None if only else live_build()
-    files, stamps, notes = build(work, states, live, hpms_stamp() if '--hpms' in argv else None)
+    hpms = None
+    if '--hpms' in argv:
+        try: hpms = hpms_stamp()
+        except Exception as e: print(f'mileposts: HPMS {e}; no HPMS this run')  # the DOT and OSM markers still build
+    files, stamps, notes = build(work, states, live, hpms)
     for n in notes: print('mileposts:', n)
     if not files: sys.exit('mileposts: no state has any markers; not writing')
     if unchanged(files, live): print('mileposts: every state is the live build, byte for byte; nothing to build'); return
