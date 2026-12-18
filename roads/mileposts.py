@@ -5,6 +5,8 @@ as a milepost ("END ON US-85 AT MP BUTTE 53.29", "END ON MN-65 AT MP 97.28"): th
 person (2 SD trips, an MN trip, 2026-11-27).
   python3 mileposts.py <work>                      every state in SOURCES, plus OSM milestones build.sh left in <work>/milestones
   python3 mileposts.py <work> --states SD,MN       only these states (a local copy for the bench)
+  python3 mileposts.py <work> --hpms               also FHWA HPMS markers, for states with no DOT layer, where they pass their check (hpms_state)
+  python3 mileposts.py <work> --compare [--states AZ,WI]  print how HPMS agrees with the markers we hold in each state; writes nothing
 It writes <work>/mileposts/<ST>.json.gz (gzip, mtime 0, so an unchanged state is byte-identical) and <work>/mileposts.json, the index publish.mjs
 (KIND=mileposts) uploads like the exits: mileposts/v1/<buildId>/<ST>.json.gz and the pointer mileposts/current.json. mileposts.json also carries
 each DOT layer's `sources` stamp (its edit date, where the layer gives one, its row count and PARSER); the next run reuses the live rows of a layer
@@ -26,11 +28,11 @@ has (the live file is kept, and the run says so); and when the live build cannot
             of the marker: a row with no county is left out and the file says "county_restarts": true. Everywhere else the posts run statewide
             (Ohio's SR 4 runs 0-10 in HAM, 11-37 in BUT ...) and the county is only a place name.
     dir     the carriageway or direction the DOT gives ("N", "I", "Eastbound"), else null.
-    src     "dot" or "osm".
+    src     "dot", "osm" or "hpms" (a whole mile placed along an FHWA HPMS section by its milepoint range; county is its FIPS code).
 Sources and licences: each SOURCES entry's `licence` and the terms page it was read from, written into every state file. Only public-domain and
 open (attribution / disclaimer) layers; a layer whose terms could not be found is `licence: unverified` and is not published (MO, NC, ND, NV).
 """
-import sys, os, json, gzip, hashlib, math, re, datetime, urllib.request, urllib.parse, urllib.error
+import sys, os, json, gzip, hashlib, math, re, time, datetime, urllib.request, urllib.parse, urllib.error
 
 LIVE = 'https://tiles.routeall.app/mileposts/current.json'
 UA = {'User-Agent': 'RouteAll map-data build'}
@@ -235,6 +237,133 @@ def arnold_rows(st):
         offset += len(feats)
         if not feats or not (d.get('exceededTransferLimit') or len(feats) == size): return out
 
+# Mile markers for every state from FHWA's HPMS 2024 road sections (data.transportation.gov 42um-tgh5; public domain), for the states no DOT
+# marker layer covers. Each section gives its route's milepoint range (begin_point to end_point) and its line; a marker is placed at each whole
+# mile by its share of the line's length. Only signed Interstates, US and state routes with no qualifier (route_signing 2 / 3 / 4,
+# route_qualifier 1 or blank): a business loop, spur or bypass keeps its own ref elsewhere and is never read as the mainline.
+# An HPMS milepoint is the state's own linear measure, which is not always the posted marker: some states restart it per county (KY, NV;
+# Arkansas's log miles), Texas posts reference markers, California county postmiles. So a state's HPMS markers are published only when they
+# agree with the markers we already hold there (OSM milestones, a DOT or ARNOLD layer) at HPMS_AGREE of at least HPMS_MIN_CHECKS places;
+# otherwise the state is held and the run says why. A state with a published DOT layer keeps that layer alone. Off unless main() is given
+# --hpms; --compare prints the check for every state and writes nothing.
+HPMS = 'https://data.transportation.gov/resource/42um-tgh5.json'
+HPMS_VIEW = 'https://data.transportation.gov/api/views/42um-tgh5.json'
+HPMS_LICENCE = 'FHWA HPMS 2024 spatial, all sections (https://data.transportation.gov/d/42um-tgh5), U.S. government work, public domain'
+HPMS_SKIP = {'TX': 'Texas posts reference markers, not its measure', 'CA': 'California posts county postmiles',
+             'KY': 'Kentucky restarts its milepoints in each county', 'NV': 'Nevada restarts its milepoints in each county'}
+HPMS_MIN_CHECKS, HPMS_NEAR_MI, HPMS_AGREE = 20, 0.3, 0.9  # at least 20 places, 90% of them within 0.3 mi
+HPMS_PAGE = 50000
+FIPS = {'AL': 1, 'AK': 2, 'AZ': 4, 'AR': 5, 'CA': 6, 'CO': 8, 'CT': 9, 'DE': 10, 'DC': 11, 'FL': 12, 'GA': 13, 'HI': 15, 'ID': 16, 'IL': 17,
+        'IN': 18, 'IA': 19, 'KS': 20, 'KY': 21, 'LA': 22, 'ME': 23, 'MD': 24, 'MA': 25, 'MI': 26, 'MN': 27, 'MS': 28, 'MO': 29, 'MT': 30,
+        'NE': 31, 'NV': 32, 'NH': 33, 'NJ': 34, 'NM': 35, 'NY': 36, 'NC': 37, 'ND': 38, 'OH': 39, 'OK': 40, 'OR': 41, 'PA': 42, 'RI': 44,
+        'SC': 45, 'SD': 46, 'TN': 47, 'TX': 48, 'UT': 49, 'VT': 50, 'VA': 51, 'WA': 53, 'WV': 54, 'WI': 55, 'WY': 56}
+
+def miles(a, b):
+    """Great-circle miles between two (lat, lng)."""
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 2 * 3958.8 * math.asin(min(1, math.sqrt(h)))
+
+def hpms_route(a, st):
+    """An HPMS section's route as our ref ("I 40", "US 64", "AR 367"), or None: unsigned, county and other systems, and any qualified route."""
+    sign, q = num(a.get('route_signing')), num(a.get('route_qualifier'))
+    if sign not in (2, 3, 4) or q not in (None, 1): return None
+    n = num(a.get('route_number'))
+    if n is None or n <= 0 or n != int(n): return None
+    r = ref({2: 'I', 3: 'US', 4: st}[int(sign)], str(int(n)), st)
+    # A letter the number cannot carry ("I-35E" is route 35): taken from the section's own name when it names this route and nothing more.
+    by_name = named(a.get('routename'), st)
+    return by_name if by_name and re.fullmatch(re.escape(r) + '[A-Z]', by_name) else r
+
+def hpms_line(a):
+    """The section's line as one list of (lat, lng): a LineString, or a MultiLineString's parts in order."""
+    g = next((v for v in a.values() if isinstance(v, dict) and v.get('type') in ('LineString', 'MultiLineString')), None)
+    if not g: return []
+    parts = [g['coordinates']] if g['type'] == 'LineString' else g['coordinates']
+    return [[(q[1], q[0]) for q in part if len(q) >= 2] for part in parts]
+
+def hpms_section_rows(a, st):
+    """Marker rows at each whole mile of one section, placed by the share of its line's length; none where the line's length and its
+    milepoint range disagree by more than a quarter (and 0.2 mi): that measure is no mile."""
+    r = hpms_route(a, st)
+    m0, m1 = num(a.get('begin_point')), num(a.get('end_point'))
+    if not r or m0 is None or m1 is None or m1 <= m0: return []
+    parts = [p for p in hpms_line(a) if len(p) >= 2]
+    segs = [(p, q, miles(p, q)) for part in parts for p, q in zip(part, part[1:])]
+    total = sum(d for _, _, d in segs)
+    if not total or abs(total - (m1 - m0)) > max(0.2, 0.25 * (m1 - m0)): return []
+    county = '%03d' % int(num(a.get('county_id'))) if num(a.get('county_id')) is not None else None
+    out, done, i = [], 0.0, 0
+    for m in range(math.ceil(m0), math.floor(m1) + 1):
+        want = (m - m0) / (m1 - m0) * total
+        while i < len(segs) - 1 and done + segs[i][2] < want: done += segs[i][2]; i += 1
+        p, q, d = segs[i]
+        t = 0 if not d else min(1, max(0, (want - done) / d))
+        out.append([round(p[0] + t * (q[0] - p[0]), 6), round(p[1] + t * (q[1] - p[1]), 6), r, float(m), county, None, 'hpms'])
+    return out
+
+def hpms_get(url, tries=6):
+    """data.transportation.gov's answer, tried again on its occasional 503 (as rail.py does)."""
+    for n in range(tries):
+        try:
+            d = json.loads(get(url, timeout=300))
+            if isinstance(d, dict) and (d.get('error') or d.get('errorCode')): raise RuntimeError(str(d.get('message') or d)[:200])
+            return d
+        except urllib.error.HTTPError as e:
+            if e.code == 404: raise
+            err = e
+        except Exception as e:
+            err = e
+        if n + 1 < tries: time.sleep(min(15 * (n + 1), 90))
+    raise RuntimeError(f'HPMS {err}')
+
+def hpms_stamp():
+    """The dataset's own last update and PARSER: an unchanged stamp reuses the live HPMS rows (the data is yearly)."""
+    v = hpms_get(HPMS_VIEW)
+    return {'url': HPMS, 'edited': v.get('rowsUpdatedAt'), 'count': None, 'parser': PARSER}
+
+def hpms_fetch(st):
+    """Every signed Interstate, US and state route section of one state, paged in :id order, checked against the count the service gives."""
+    where = f'stateid={FIPS[st]} AND route_signing in(2,3,4)'
+    q = lambda **p: HPMS + '?' + urllib.parse.urlencode({'$where': where, **p})
+    want = int(hpms_get(q(**{'$select': 'count(*)'}))[0]['count'])
+    out = []
+    while True:
+        page = hpms_get(q(**{'$order': ':id', '$limit': HPMS_PAGE, '$offset': len(out)}))
+        out += page
+        if len(page) < HPMS_PAGE: break
+    if len(out) != want: raise RuntimeError(f'HPMS gave {len(out)} sections for {st}, its count says {want}')
+    return out
+
+def hpms_rows(st, sections):
+    return [row for a in sections for row in hpms_section_rows(a, st)]
+
+def hpms_check(hpms, evidence):
+    """How HPMS markers agree with markers we already hold: for each held marker at a whole mile (within 0.05) on a route HPMS has (or naming no
+    route), the distance to the nearest HPMS marker of that value on that route (any route for a milestone naming none). (checks, median mi,
+    share within HPMS_NEAR_MI). A held marker with no HPMS marker of its value within 5 mi counts as a miss."""
+    by = {}
+    for r in hpms: by.setdefault((r[2], int(r[3])), []).append(r); by.setdefault((None, int(r[3])), []).append(r)
+    routes = {r[2] for r in hpms}
+    ds = []
+    for e in evidence:
+        v = e[3]
+        if v is None or abs(v - round(v)) > 0.05 or (e[2] is not None and e[2] not in routes): continue
+        near = [miles((e[0], e[1]), (h[0], h[1])) for h in by.get((e[2], int(round(v))), [])]
+        d = min(near) if near else math.inf
+        ds.append(d if d <= 5 else math.inf)
+    if not ds: return 0, None, 0.0
+    ds.sort()
+    return len(ds), ds[len(ds) // 2], sum(d <= HPMS_NEAR_MI for d in ds) / len(ds)
+
+def hpms_passes(check):
+    n, _, share = check
+    return n >= HPMS_MIN_CHECKS and share >= HPMS_AGREE
+
+def hpms_note(st, check, verdict):
+    n, med, share = check
+    return f"{st}: HPMS {n} checks, median {'-' if med is None else 'inf' if med == math.inf else f'{med:.2f}'} mi, {share:.0%} within {HPMS_NEAR_MI} mi; {verdict}"
+
 def get(url, timeout=60):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r: return r.read()
 
@@ -330,8 +459,26 @@ def same_layers(a, b):
     """A state's layers unchanged: every stamp carries an edit date and matches the live one (a count alone does not prove a layer unedited)."""
     return bool(a) and bool(b) and len(a) == len(b) and all(x.get('edited') and x == y for x, y in zip(a, b))
 
-def build(work, states, live):
-    """{ST: gz bytes}, {ST: layer stamps}, notes. A layer that fails keeps the live rows for its state (or none), and the run carries on."""
+def hpms_wanted(st):
+    """HPMS is read for a state with no published DOT marker layer, and not for the states whose measure is known not to be the posted marker."""
+    return st in FIPS and st not in HPMS_SKIP and not (st in SOURCES and SOURCES[st]['licence'] != UNVERIFIED)
+
+def hpms_state(st, live, stamp_, held):
+    """This state's HPMS rows that pass the check against the markers already held (`held`), its check, and whether they were fetched.
+    Routes the held DOT / ARNOLD rows already carry are left to them. An unchanged dataset reuses the live HPMS rows."""
+    rows_ = None
+    if live and stamp_.get('edited') and [x for x in (live.get('sources') or {}).get(st) or [] if x.get('url') == HPMS] == [stamp_]:
+        old = live_rows(live, st)
+        if old is not None: rows_ = [r for r in old if r[6] == 'hpms']
+    if rows_ is None: rows_ = hpms_rows(st, hpms_fetch(st))
+    covered = {r[2] for r in held if r[6] == 'dot'}
+    rows_ = [r for r in rows_ if r[2] not in covered]
+    check = hpms_check(rows_, held)
+    return (rows_ if hpms_passes(check) else []), check
+
+def build(work, states, live, hpms=None):
+    """{ST: gz bytes}, {ST: layer stamps}, notes. A layer that fails keeps the live rows for its state (or none), and the run carries on.
+    hpms: the HPMS dataset's stamp (hpms_stamp()) to add HPMS markers where they pass their check; None leaves HPMS out."""
     files, stamps, notes = {}, {}, []
     for st in sorted(states):
         dot, licences = [], []
@@ -371,6 +518,17 @@ def build(work, states, live):
             except Exception as e: notes.append(f'{st}: ARNOLD {e}; no ARNOLD markers this run')
         osm = osm_rows(work, st)
         if osm: licences.append(OSM_LICENCE)
+        if hpms and st in HPMS_SKIP: notes.append(f'{st}: HPMS not read ({HPMS_SKIP[st]})')
+        elif hpms and hpms_wanted(st):
+            try:
+                got, check = hpms_state(st, live, hpms, dot + osm)
+                notes.append(hpms_note(st, check, 'published' if got else 'held'))
+            except Exception as e:
+                old = live and live_rows(live, st)
+                got = [r for r in (old or []) if r[6] == 'hpms']
+                notes.append(f'{st}: HPMS {e}; {"live HPMS rows kept" if got else "no HPMS markers this run"}')
+            if got:
+                dot += got; licences.append(HPMS_LICENCE); stamps[st] = [hpms]
         # Never publish a state with far fewer markers than its live file (a failed layer with no live rows, a broken parse): keep the live file.
         prev = ((live or {}).get('states') or {}).get(st)
         if prev:
@@ -397,18 +555,40 @@ def write(work, files, stamps):
         json.dump({'buildId': re.sub(r'[-:]', '', built), 'builtAt': built, 'states': index, 'sources': stamps}, f, indent=1); f.write('\n')
     return index
 
+def compare(work, states):
+    """--compare: HPMS against every marker we can read for each state (its DOT layer, even one not published; ARNOLD; OSM milestones), one line
+    per state, routes the DOT layer and HPMS both carry included. Writes nothing: this is how a state is judged before its HPMS markers are
+    trusted, and how the check is tuned on the DOT-layer states, where the posted markers are known."""
+    for st in sorted(states):
+        if st in HPMS_SKIP: print(f'mileposts: {st}: HPMS not read ({HPMS_SKIP[st]})'); continue
+        if st not in FIPS: continue
+        try:
+            held = osm_rows(work, st)
+            if st in SOURCES:
+                src = SOURCES[st]
+                for u in src['layers']:
+                    s_, info = stamp(u, src['where']); held += rows(st, fetch(u, src['where'], info))
+            if st in ARNOLD_STATES: held += arnold_rows(st)
+            h = hpms_rows(st, hpms_fetch(st))
+            check = hpms_check(h, held)
+            print('mileposts:', hpms_note(st, check, ('would publish' if hpms_passes(check) else 'would hold')
+                                         + ('' if hpms_wanted(st) else ', DOT layer kept')) + f'; {len(h)} HPMS markers')
+        except Exception as e:
+            print(f'mileposts: {st}: {e}')
+
 def unchanged(files, live):
     """Every state's file is the live one, byte for byte, and no live state went missing: nothing to publish."""
     have = (live or {}).get('states') or {}
     return bool(have) and set(have) == set(files) and all(have[st].get('sha256') == hashlib.sha256(gz).hexdigest() for st, gz in files.items())
 
 def main(argv):
-    if len(argv) < 2: sys.exit('usage: python3 mileposts.py <work> [--states SD,MN]')
+    if len(argv) < 2: sys.exit('usage: python3 mileposts.py <work> [--states SD,MN] [--hpms | --compare]')
     work = argv[1]; os.makedirs(work, exist_ok=True)
     only = argv[argv.index('--states') + 1].upper().split(',') if '--states' in argv else None
     states = only or sorted(set(ABBR.values()))
+    if '--compare' in argv: return compare(work, states)
     live = None if only else live_build()
-    files, stamps, notes = build(work, states, live)
+    files, stamps, notes = build(work, states, live, hpms_stamp() if '--hpms' in argv else None)
     for n in notes: print('mileposts:', n)
     if not files: sys.exit('mileposts: no state has any markers; not writing')
     if unchanged(files, live): print('mileposts: every state is the live build, byte for byte; nothing to build'); return
