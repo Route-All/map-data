@@ -463,11 +463,17 @@ def hpms_wanted(st):
     """HPMS is read for a state with no published DOT marker layer, and not for the states whose measure is known not to be the posted marker."""
     return st in FIPS and st not in HPMS_SKIP and not (st in SOURCES and SOURCES[st]['licence'] != UNVERIFIED)
 
+def hpms_live(live, st):
+    """The HPMS stamp the live build recorded for this state (published, or held: 'held': True), or None."""
+    return next((x for x in ((live or {}).get('sources') or {}).get(st) or [] if x.get('url') == HPMS), None)
+
 def hpms_state(st, live, stamp_, held):
-    """This state's HPMS rows that pass the check against the markers already held (`held`), its check, and whether they were fetched.
-    Routes the held DOT / ARNOLD rows already carry are left to them. An unchanged dataset reuses the live HPMS rows."""
-    rows_ = None
-    if live and stamp_.get('edited') and [x for x in (live.get('sources') or {}).get(st) or [] if x.get('url') == HPMS] == [stamp_]:
+    """This state's HPMS rows that pass the check against the markers already held (`held`), and its check; None as the check when the state
+    was held last run and the dataset has not changed (not downloaded again). Routes the held DOT / ARNOLD rows already carry are left to
+    them. An unchanged dataset reuses the live HPMS rows, so after the first run a normal day downloads no HPMS at all."""
+    rows_, was = None, hpms_live(live, st)
+    if was and stamp_.get('edited') and was == {**stamp_, 'held': True}: return [], None
+    if was and stamp_.get('edited') and was == stamp_:
         old = live_rows(live, st)
         if old is not None: rows_ = [r for r in old if r[6] == 'hpms']
     if rows_ is None: rows_ = hpms_rows(st, hpms_fetch(st))
@@ -522,13 +528,15 @@ def build(work, states, live, hpms=None):
         elif hpms and hpms_wanted(st):
             try:
                 got, check = hpms_state(st, live, hpms, dot + osm)
-                notes.append(hpms_note(st, check, 'published' if got else 'held'))
+                notes.append(hpms_note(st, check, 'published' if got else 'held') if check else f'{st}: HPMS held, dataset unchanged')
+                mark = hpms if got else {**hpms, 'held': True}
             except Exception as e:
+                # A failed download keeps the live HPMS rows and their stamp, so a bad day neither drops markers nor forgets the check.
                 old = live and live_rows(live, st)
-                got = [r for r in (old or []) if r[6] == 'hpms']
+                got, mark = [r for r in (old or []) if r[6] == 'hpms'], hpms_live(live, st)
                 notes.append(f'{st}: HPMS {e}; {"live HPMS rows kept" if got else "no HPMS markers this run"}')
-            if got:
-                dot += got; licences.append(HPMS_LICENCE); stamps[st] = [hpms]
+            if got: dot += got; licences.append(HPMS_LICENCE)
+            if mark: stamps[st] = (stamps.get(st) or []) + [mark]
         # Never publish a state with far fewer markers than its live file (a failed layer with no live rows, a broken parse): keep the live file.
         prev = ((live or {}).get('states') or {}).get(st)
         if prev:
@@ -595,7 +603,10 @@ def main(argv):
     files, stamps, notes = build(work, states, live, hpms)
     for n in notes: print('mileposts:', n)
     if not files: sys.exit('mileposts: no state has any markers; not writing')
-    if unchanged(files, live): print('mileposts: every state is the live build, byte for byte; nothing to build'); return
+    # A held state's HPMS stamp is the only record that it was checked: a day that changes no file but those stamps still writes, so tomorrow
+    # does not download the held states again.
+    same_hpms = all(hpms_live({'sources': stamps}, st) == hpms_live(live, st) for st in set(stamps) | set((live or {}).get('sources') or {}))
+    if unchanged(files, live) and same_hpms: print('mileposts: every state is the live build, byte for byte; nothing to build'); return
     index = write(work, files, stamps)
     n = {st: len(json.loads(gzip.decompress(gz))['mileposts']) for st, gz in files.items()}
     print(f"mileposts: {sum(n.values())} in {len(index)} states ({', '.join(f'{k} {v}' for k, v in n.items())}), "

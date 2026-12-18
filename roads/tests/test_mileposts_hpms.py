@@ -112,8 +112,30 @@ class Build(unittest.TestCase):
         self.milestones(3)
         files, stamps, notes = M.build(self.work, ['WI'], None, {'url': M.HPMS, 'edited': 1, 'count': None, 'parser': M.PARSER})
         self.assertEqual({r[6] for r in json.loads(gzip.decompress(files['WI']))['mileposts']}, {'osm'})
-        self.assertNotIn('WI', stamps)
+        self.assertEqual(stamps['WI'], [{'url': M.HPMS, 'edited': 1, 'count': None, 'parser': M.PARSER, 'held': True}])
         self.assertRegex(notes[0], r'; held$')
+        # The next day, the dataset unchanged: a held state is not downloaded again, and stays held.
+        self.fetched.clear()
+        live = {'path': 'x', 'states': {}, 'sources': stamps}
+        files2, stamps2, notes2 = M.build(self.work, ['WI'], live, {'url': M.HPMS, 'edited': 1, 'count': None, 'parser': M.PARSER})
+        self.assertEqual(self.fetched, [])
+        self.assertEqual((stamps2, notes2), (stamps, ['WI: HPMS held, dataset unchanged']))
+        # A new dataset is checked again.
+        M.build(self.work, ['WI'], live, {'url': M.HPMS, 'edited': 2, 'count': None, 'parser': M.PARSER})
+        self.assertEqual(self.fetched, ['WI'])
+
+    def test_a_failed_download_keeps_the_live_rows_and_stamp(self):
+        self.milestones(0.05)
+        stamp = {'url': M.HPMS, 'edited': 5, 'count': None, 'parser': M.PARSER}
+        files, stamps, _ = M.build(self.work, ['WI'], None, stamp)
+        live_rows = json.loads(gzip.decompress(files['WI']))['mileposts']
+        old_rows, M.live_rows = M.live_rows, (lambda live, st: live_rows)
+        M.hpms_fetch = lambda st: (_ for _ in ()).throw(RuntimeError('503'))
+        try:
+            files2, stamps2, notes2 = M.build(self.work, ['WI'], {'path': 'x', 'states': {}, 'sources': stamps}, dict(stamp, edited=6))
+        finally:
+            M.live_rows = old_rows
+        self.assertEqual((files2['WI'], stamps2, notes2), (files['WI'], stamps, ['WI: HPMS 503; live HPMS rows kept']))
 
     def test_an_unchanged_dataset_reuses_the_live_rows_and_a_dot_state_is_left_alone(self):
         self.milestones(0.05)
