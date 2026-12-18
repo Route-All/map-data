@@ -91,13 +91,17 @@ print(json.dumps(out))`);
   assert.deepEqual(got.slice(8), [1, ['SD: 503; live rows kept'], [], ['SD: 503; no DOT markers this run']]);
 });
 
-test('mileposts: every published source names a public-domain or open licence; unverified ones are not built', () => {
+test('mileposts: every published source names its licence, or says it has only a disclaimer; unverified ones are not built', () => {
   const lic = py(`print(json.dumps({st: s['licence'] for st, s in M.SOURCES.items()}))`);
-  assert.deepEqual(Object.keys(lic).sort(), ['HI', 'IA', 'ID', 'IN', 'KY', 'MA', 'MI', 'MN', 'MO', 'NC', 'ND', 'NM', 'NV', 'OH', 'SD', 'UT', 'WA']);
-  assert.deepEqual(Object.keys(lic).filter((st) => lic[st] === 'unverified').sort(), ['MO', 'NC', 'ND', 'NV']);
-  for (const [st, l] of Object.entries(lic)) if (l !== 'unverified') assert.match(l, /public domain|CC0|CC BY 4\.0|open data|public information|no restrictions|Distribution Liability/, st);
+  assert.deepEqual(Object.keys(lic).sort(), ['AZ', 'CA', 'DE', 'GA', 'HI', 'IA', 'ID', 'IL', 'IN', 'KS', 'KY', 'MA', 'MD', 'ME', 'MI', 'MN', 'MO', 'MT',
+    'NC', 'ND', 'NH', 'NM', 'NV', 'OH', 'OR', 'PA', 'SD', 'TN', 'UT', 'VA', 'WA', 'WV']);
+  assert.deepEqual(Object.keys(lic).filter((st) => lic[st] === 'unverified'), []);
+  // Texas's terms forbid commercial use and passing the data on: its DOT layer is never a source (HPMS reads its Interstates).
+  assert.ok(!('TX' in lic));
+  for (const [st, l] of Object.entries(lic)) assert.match(l, /public domain|CC0|CC BY|open data|public information|no restrictions|Distribution Liability|only a disclaimer; published on the owner's decision of 2026-12-18/, st);
   // An unverified layer is never fetched, and its state gets no DOT file.
   const got = py(`M.stamp = lambda *a: (_ for _ in ()).throw(AssertionError('fetched'))
+M.SOURCES['NC']['licence'] = M.UNVERIFIED
 files, stamps, notes = M.build('/nonexistent', ['NC'], None)
 print(json.dumps([sorted(files), notes]))`);
   assert.deepEqual(got, [[], ['NC: licence unverified, not published']]);
@@ -195,10 +199,43 @@ print(json.dumps([
   S_['WA']['row']({'StateRouteNumber': '005', 'RelRouteType': '', 'SRMP': 100.0, 'Direction': 'i'})[0],
   S_['WA']['row']({'StateRouteNumber': '020', 'RelRouteType': None, 'SRMP': 10.0, 'Direction': 'i'})[0],
   S_['WA']['row']({'StateRouteNumber': '097', 'RelRouteType': 'AR', 'SRMP': 1.0, 'Direction': 'i'})[0],
-  [st for st in ('HI', 'NM', 'UT', 'WA') if M.hpms_wanted(st)],
+  [st for st in ('HI', 'NM', 'UT', 'WA') if not M.hpms_wanted(st)],
 ]))`);
   assert.deepEqual(got, [['HI 83', 2, null, '+MP'], 'I H1', 'HI 36A', null, null,
     [null, 0, null, null], 'US 550', 'I 25', 'NM 14', null,
     ['UT 198', 15, null, 'P'], ['I 15', 'P'], 'US 89A', ['US 89', 'N'],
     ['US 2', 50, null, 'I'], 'I 5', 'WA 20', null, []]);
+});
+
+test('mileposts: the disclaimer-only and joined layers read as our refs (field shapes from each layer\'s own fields, 2026-12-18)', () => {
+  const got = py(`S_ = M.SOURCES
+mt = {'C000001A': [(0, 10, ['US 2', 'MT 16']), (10, 20, ['US 2'])]}
+feats = [{'attributes': {'ROUTE_ID': 'C000001A', 'MEASURE': 5.01, 'REFERENCE_MARKER': 5}, 'geometry': {'x': -110, 'y': 46}},
+         {'attributes': {'ROUTE_ID': 'C000009', 'MEASURE': 1, 'REFERENCE_MARKER': 1}, 'geometry': {'x': -110, 'y': 46}}]
+print(json.dumps([
+  S_['AZ']['row']({'RouteId': '  I 008', 'MilepostNumber': 12}), S_['AZ']['row']({'RouteId': 'UA089', 'MilepostNumber': 5})[0],
+  S_['AZ']['row']({'RouteId': 'IB010', 'MilepostNumber': 5})[0], S_['AZ']['row']({'RouteId': 'SS087', 'MilepostNumber': 1}),
+  S_['CA']['row']({'Route': 5, 'RteSuffix': '', 'County': 'LA', 'PMPrefix': 'R', 'PM': 12.0}), S_['CA']['row']({'Route': 101, 'County': 'SF', 'PMPrefix': '', 'PM': 3})[0],
+  S_['CA']['row']({'Route': 1, 'County': 'MEN', 'PMPrefix': '', 'PM': 3})[0], S_['CA']['row']({'Route': 1, 'County': 'MEN', 'PMPrefix': 'C', 'PM': 3}),
+  S_['GA']['row']({'MP_ID': 'SR_1_215_8', 'REFPOSTNUM': 8, 'COUNTY': '215 - Muscogee'}), S_['GA']['row']({'MP_ID': 'I_75_104', 'REFPOSTNUM': 104, 'COUNTY': 'Bibb'})[0],
+  S_['IL']['row']({'ROUTE_NUMB': '041_10057_000000', 'SIGN_LEGEN': '57', 'DIRECTION': 'N'}), S_['IL']['row']({'ROUTE_NUMB': '041_20045_000000', 'SIGN_LEGEN': '3'}),
+  S_['MD']['row']({'ID_PREFIX': 'IS', 'ID_RTE_NO': 70, 'MP_SUFFIX': '', 'MP_INT_RTE_NAME': 'MILE MARKER 16.0', 'COUNTY_NAME': 'Frederick'}),
+  S_['ME']['row']({'ROUTE': '0095X', 'RT_SYSTEM': 'Interstate', 'MILEPOST': 100, 'BOUND': 'NB', 'COUNTY_NAME': 'Penobscot'}),
+  S_['PA']['row']({'ST_RT_NO': '0080', 'MILE_MARKER': 101.0, 'CTY_CODE': '22'}),
+  S_['TN']['row']({'NBR_RTE': 'I-40', 'MILEPOST': 355}), S_['TN']['row']({'NBR_RTE': 'SR840', 'MILEPOST': 1})[0],
+  S_['VA']['row']({'HTRIS_DEF': '    IS00064E', 'NUM_SG_VAL': 10, 'DIR': 'E'}), S_['VA']['row']({'HTRIS_DEF': 'US00013', 'NUM_SG_VAL': 2})[0],
+  S_['WV']['row']({'SYS': 'IS', 'ROUTE': '077', 'TEXT_': '77 N 10 0', 'MUTCDNAME': 'D10-5 XX.X', 'CO_DESC': 'Kanawha', 'DIRECTION': 'N'}),
+  S_['WV']['row']({'SYS': 'US', 'ROUTE': '019', 'TEXT_': '69', 'MUTCDNAME': 'D10-1', 'CO_DESC': 'X'})[0:2],
+  S_['OR']['row']({'MP_DESC': 'MILEPOST 133.00'})[1], [M.named(r, 'OR') for r in 'I-84 US-30 OR-201'.split()],
+  [r[2:4] for r in M.rows('MT', feats, mt)], M.signed_refs(mt, 'C000001A', 15), M.named('BR I-15', 'MT'),
+]))`);
+  assert.deepEqual(got, [['I 8', 12, null, null], 'US 89A', 'I 10 Business', [null, 1, null, null],
+    ['I 5', 12, 'LA', null], 'US 101', 'CA 1', null,
+    ['GA 1', 8, 'MUSCOGEE', null], 'I 75',
+    ['I 57', 57, null, 'N'], null,
+    ['I 70', 16, 'FREDERICK', null], ['I 95', 100, 'PENOBSCOT', 'NB'], ['I 80', 101, null, null],
+    ['I 40', 355, null, null], 'TN 840', ['I 64', 10, null, 'E'], 'US 13',
+    ['I 77', 10, 'KANAWHA', 'N'], ['US 19', 69],
+    133, ['I 84', 'US 30', 'OR 201'],
+    [['US 2', 5], ['MT 16', 5]], ['US 2'], null]);
 });
