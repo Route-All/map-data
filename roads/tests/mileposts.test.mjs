@@ -213,8 +213,8 @@ mt = {'C000001A': [(0, 10, ['US 2', 'MT 16']), (10, 20, ['US 2'])]}
 feats = [{'attributes': {'ROUTE_ID': 'C000001A', 'MEASURE': 5.01, 'REFERENCE_MARKER': 5}, 'geometry': {'x': -110, 'y': 46}},
          {'attributes': {'ROUTE_ID': 'C000009', 'MEASURE': 1, 'REFERENCE_MARKER': 1}, 'geometry': {'x': -110, 'y': 46}}]
 print(json.dumps([
-  S_['AZ']['row']({'RouteId': '  I 008', 'MilepostNumber': 12}), S_['AZ']['row']({'RouteId': 'UA089', 'MilepostNumber': 5})[0],
-  S_['AZ']['row']({'RouteId': 'IB010', 'MilepostNumber': 5})[0], S_['AZ']['row']({'RouteId': 'SS087', 'MilepostNumber': 1}),
+  S_['AZ']['row']({'SHSRoute': 'I 008', 'MPNumber': 12}), S_['AZ']['row']({'SHSRoute': 'UA089', 'MPNumber': 5})[0],
+  S_['AZ']['row']({'SHSRoute': 'IB010', 'MPNumber': 5})[0], S_['AZ']['row']({'SHSRoute': 'SS087', 'MPNumber': 1}),
   S_['CA']['row']({'Route': 5, 'RteSuffix': '', 'County': 'LA', 'PMPrefix': 'R', 'PM': 12.0}), S_['CA']['row']({'Route': 101, 'County': 'SF', 'PMPrefix': '', 'PM': 3})[0],
   S_['CA']['row']({'Route': 1, 'County': 'MEN', 'PMPrefix': '', 'PM': 3})[0], S_['CA']['row']({'Route': 1, 'County': 'MEN', 'PMPrefix': 'C', 'PM': 3}),
   S_['GA']['row']({'MP_ID': 'SR_1_215_8', 'REFPOSTNUM': 8, 'COUNTY': '215 - Muscogee'}), S_['GA']['row']({'MP_ID': 'I_75_104', 'REFPOSTNUM': 104, 'COUNTY': 'Bibb'})[0],

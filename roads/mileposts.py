@@ -281,10 +281,10 @@ SOURCES = {
          'licence': 'WSDOT Milepost Values (1 mile); open data, no access or use constraints beyond WSDOT\'s liability notice '
                     '(https://data.wsdot.wa.gov/geospatial/DOT_TDO/Mileposts/MilepostOneMile.htm)',
          'row': lambda a: (wa_route(a), num(field(a, 'SRMP')), None, text(field(a, 'Direction')))},
-  'AZ': {'layers': [f'https://gis.azdot.gov/gis/rest/services/AGOL/milepost_view/MapServer/{i}' for i in (1, 7, 13)], 'where': '1=1',
-         # Interstate, US and state route mileposts (layers 1, 7, 13; the others are the same points at other scales).
-         'licence': 'ADOT milepost view; ' + DISCLAIMER_ONLY,
-         'row': lambda a: (az_route(field(a, 'RouteId')), num(field(a, 'MilepostNumber')), None, None)},
+  'AZ': {'layers': ['https://services6.arcgis.com/clPWQMwZfdWn4MQZ/arcgis/rest/services/Mileposts/FeatureServer/0'], 'where': '1=1',
+         # ADOT's own server (gis.azdot.gov milepost_view) refuses this build; this is its hosted copy of the same posts.
+         'licence': 'ADOT MPD GIS Mileposts; ' + DISCLAIMER_ONLY,
+         'row': lambda a: (az_route(field(a, 'SHSRoute')), num(field(a, 'MPNumber')), None, None)},
   # Caltrans postmiles restart in each county ("LA", "SB", "MEN"); prefixes R and M are realignments of the route's own postmiles and kept,
   # the others (C commercial lanes, D / G duplicates, L overlaps, S spurs, T temporary) are another numbering and left out.
   'CA': {'layers': ['https://gisdata.dot.ca.gov/arcgis/rest/services/CHhighway/Postmiles_1_mile/FeatureServer/0'], 'where': '1=1',
