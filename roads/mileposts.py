@@ -5,7 +5,7 @@ as a milepost ("END ON US-85 AT MP BUTTE 53.29", "END ON MN-65 AT MP 97.28"): th
 person (2 SD trips, an MN trip, 2026-11-27).
   python3 mileposts.py <work>                      every state in SOURCES, plus OSM milestones build.sh left in <work>/milestones
   python3 mileposts.py <work> --states SD,MN       only these states (a local copy for the bench)
-  python3 mileposts.py <work> --hpms               also FHWA HPMS markers, for states with no DOT layer, where they pass their check (hpms_state)
+  python3 mileposts.py <work> --hpms               also FHWA HPMS markers, on routes no DOT layer carries, where they pass their check (hpms_good)
   python3 mileposts.py <work> --compare [--states AZ,WI]  print how HPMS agrees with the markers we hold in each state; writes nothing
 It writes <work>/mileposts/<ST>.json.gz (gzip, mtime 0, so an unchanged state is byte-identical) and <work>/mileposts.json, the index publish.mjs
 (KIND=mileposts) uploads like the exits: mileposts/v1/<buildId>/<ST>.json.gz and the pointer mileposts/current.json. mileposts.json also carries
@@ -51,7 +51,7 @@ INTERSTATE, US_ROUTE = {'I', 'IS', 'IR', 'IH', 'INT'}, {'US', 'USH', 'U'}
 STATE_ROUTE = {'SR', 'SH', 'STH', 'S'}  # with the state's own letters (and MI's M, KS's K); any other prefix (CR, KY's AU/BG/HR parkways, MA's N) names none
 VARIANT = {'BYPASS': 'Bypass', 'BYP': 'Bypass', 'BUSINESS': 'Business', 'BUS': 'Business', 'ALTERNATE': 'Alternate', 'ALT': 'Alternate',
            'TRUCK': 'Truck', 'SPUR': 'Spur', 'LOOP': 'Loop', 'CONNECTOR': 'Connector'}
-PARSER = 2         # in every layer stamp: bump it when a row() changes, so the next run re-reads layers whose edit date did not move
+PARSER = 3         # in every layer stamp: bump it when a row() changes, so the next run re-reads layers whose edit date did not move
 SHRINK = 0.9       # a state's new marker set must hold at least this share of its live file's, or the live file is kept
 RESTARTS_BY_COUNTY = {'KY', 'NV', 'CA', 'GA'}
 ARNOLD_STATES = {'AR', 'MD'}  # county mileposts from FHWA ARNOLD (arnold_rows)
@@ -65,6 +65,11 @@ def ref(kind, number, st):
     if not m or m.group(1) == '': return None
     k = str(kind or '').strip().upper()
     return f"{'I' if k in INTERSTATE else 'US' if k in US_ROUTE else st} {m.group(1)}{m.group(2)}"
+
+def il_mile(v):
+    """IDOT's sign legend as read from its imagery: "57", "mile 74", "123; .5", "west i 70 mile 19; .8". Anything else on the sign: none."""
+    m = re.match(r'^(?:(?:north|south|east|west) i [\d-]+ )?(?:mile )?(\d{1,3})(?:; (\.\d))?$', str(v or '').strip().lower())
+    return float(m.group(1) + (m.group(2) or '')) if m else None
 
 def named(name, st):
     """A DOT's route name ("I-84", "US-93", "SH-55", "KY-90", "M-59", "SR443", "IS 255 N", "I190 NB", "US-70 Bypass") as our ref, or None.
@@ -121,7 +126,7 @@ def hi_route(v):
 def signed_table(spec):
     """A DOT's signed routes along its own route ids, from its route event layer: key -> [(lo, hi, refs)]."""
     out = {}
-    for f in fetch(spec['layer'], spec.get('where', '1=1'), arcgis(spec['layer'])):
+    for f in [f for u in spec['layers'] for f in fetch(u, spec.get('where', '1=1'), arcgis(u), returnGeometry='false')]:
         a = f.get('attributes') or {}
         try: lo, hi = spec['span'](a); key, refs = spec['key'](a), [r for r in spec['refs'](a) if r]
         except (KeyError, ValueError, TypeError): continue
@@ -138,6 +143,8 @@ def signed_refs(table, key, m, slack=0.01):
 
 def legend_mile(v, tenths=False):
     """The mile on a sign's legend text: "MILE MARKER 16.0" 16.0, "MILEPOST 133.00" 133.0; WVDOT's spaced tenths ("69 0", "77 N 10 0") with tenths."""
+    m = re.match(r'^\s*(\d+)\s*;\s*(\.\d)\s*$', str(v or ''))  # DelDOT's two lines, "77; .5"
+    if m: return float(m.group(1) + m.group(2))
     ns = re.findall(r'\d+(?:\.\d+)?', str(v or ''))
     if not ns: return None
     if tenths and len(ns) >= 2 and re.fullmatch(r'\d', ns[-1]) and '.' not in ns[-2]: return float(f'{ns[-2]}.{ns[-1]}')
@@ -165,6 +172,34 @@ def ga_route(v):
     """GDOT's MP_ID: system, number, then county and post ("SR_1_215_8", "I_75_104"). State routes also carry the US routes they share."""
     p = str(v or '').split('_')
     return ref({'I': 'I', 'US': 'US', 'SR': 'GA'}[p[0]], p[1], 'GA') if len(p) >= 3 and p[0] in ('I', 'US', 'SR') else None
+
+def ks_route(v):
+    """KDOT's RouteID: county, system 1 I / 2 US / 3 K, five-digit number, then a letter on alternates and business routes ("0642000560000000" US 56).
+    The lettered ones are left out: their posts are another road's."""
+    m = re.match(r'^\d{3}([123])(\d{5})\d{7}$', str(v or '').strip().upper())
+    return ref({'1': 'I', '2': 'US', '3': 'KS'}[m.group(1)], m.group(2), 'KS') if m else None
+
+def nh_route(v):
+    """NHDOT's SRI: system I / U / S, number, a route letter, direction ("I0000089_S", "S000012A__"). Turnpike, ramp and local ids are left out."""
+    m = re.match(r'^([IUS])0*(\d+)([A-Z]?)_*[NSEW]?$', str(v or '').strip().upper())
+    return ref({'I': 'I', 'U': 'US', 'S': 'NH'}[m.group(1)], m.group(2) + m.group(3), 'NH') if m else None
+
+CO_I, CO_US = {25, 70, 76, 225, 270}, {6, 24, 34, 36, 40, 50, 84, 85, 87, 138, 160, 285, 287, 350, 385, 400, 491, 550}
+# CDOT's lettered stretches of a number whose miles start again at 1: business loops and spurs, not the route itself.
+CO_SIDE = {'024E', '025B', '025C', '034C', '034D', '034Z', '050C', '050D', '050Z', '070B', '070Z', '078B', '085E', '085F', '085G', '085H', '121B',
+           '160D', '257B', '270B', '287Z'}
+NE_I, NE_US = {76, 80, 129, 180, 480, 680}, {6, 20, 26, 30, 34, 73, 75, 77, 81, 83, 136, 138, 159, 183, 275, 281, 283, 385}
+
+# Alaska posts its miles by named highway; the route number follows the highway, and changes part way along some of them.
+def ak_routes(a):
+    """DOT&PF's milepost as the highway's name and its number there ("Sterling Highway", "AK 1"). The old Glenn and other local roads: name only."""
+    name, mp = ' '.join(str(a.get('Route_Name_Unique') or '').split()), num(a.get('Milepost_Number'))
+    name = re.sub(r'\s*\(.*', '', re.sub(r'\s+[NSEW]B\b', '', name))
+    if not name or mp is None or '@' in name or '/' in name.replace('Expressway/', ''): return None
+    n = {'Sterling Highway': 1, 'Seward Highway': 9 if mp < 37 else 1, 'Glenn Highway': 1, 'Tok Cutoff Highway': 1, 'Alaska Highway': 2,
+         'Parks Highway': 3, 'Richardson Highway': 4 if mp < 266 else 2, 'Taylor Highway': 5, 'Steese Expressway/Highway': 2 if mp < 11 else 6,
+         'Elliott Highway': 2, 'Denali Highway': 8, 'Dalton Highway': 11}.get(name)
+    return [name.replace('Expressway/', '').upper().replace('HIGHWAY', 'HWY')] + ([f'AK {n}'] if n else [])
 
 def va_route(v):
     """VDOT's HTRIS_DEF: system, five-digit number, a direction letter on Interstates ("IS00064E", "US00013", "SR00014")."""
@@ -304,12 +339,13 @@ SOURCES = {
   # numbers are IDOT's own, so only Interstates are read.
   'IL': {'layers': ['https://services2.arcgis.com/aIrBD8yn1TDTEXoz/arcgis/rest/services/IL_MilePost/FeatureServer/0'], 'where': "ROUTE_NUMB LIKE '____1%'",
          'licence': 'IDOT MILEPOST (LiDAR sign faces); ' + DISCLAIMER_ONLY,
-         'row': lambda a: (lambda p: (ref('I', p[1][1:], 'IL'), num(field(a, 'SIGN_LEGEN')), None, text(field(a, 'DIRECTION')))
+         'row': lambda a: (lambda p: (ref('I', p[1][1:], 'IL'), il_mile(field(a, 'SIGN_LEGEN')), None, text(field(a, 'DIRECTION')))
                            if len(p) >= 2 and len(p[1]) == 5 and p[1][0] == '1' else None)(str(field(a, 'ROUTE_NUMB') or '').split('_'))},
   'KS': {'layers': ['https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Layers/KDOT_reference_post_markers/FeatureServer/0'],
          'where': "ReferenceMarkerType='M'",
          'licence': 'KDOT Reference Post Markers; ' + DISCLAIMER_ONLY,
-         'row': lambda a: (named(field(a, 'ReferencePostRoute'), 'KS'), num(field(a, 'ReferencePost')), None, None)},
+         'row': lambda a: (ks_route(field(a, 'RouteID')), num(field(a, 'ReferencePost')), None,
+                           {'1': 'N', '3': 'E', '5': 'S', '7': 'W'}.get(str(field(a, 'ReferenceDirection') or '').strip()))},
   'MD': {'layers': ['https://mdgeodata.md.gov/imap/rest/services/Transportation/MD_RoadwayMileMarkers/FeatureServer/0'], 'where': "ID_PREFIX IN ('IS','US','MD')",
          'licence': 'MDOT SHA Roadway Mile Markers (Maryland iMAP); ' + DISCLAIMER_ONLY,
          'row': lambda a: (ref(field(a, 'ID_PREFIX'), f"{int(num(field(a, 'ID_RTE_NO')))}{str(field(a, 'MP_SUFFIX') or '').strip()}", 'MD'),
@@ -324,27 +360,66 @@ SOURCES = {
   # measure, every one on a concurrent stretch. Business routes ("BR I-15") are left out.
   'MT': {'layers': ['https://gis.mtmdt.us/server/rest/services/MDTGIS/Reference_Marker/MapServer/0'], 'where': '1=1',
          'licence': 'Montana DOT Reference Markers; ' + DISCLAIMER_ONLY,
-         'signed': {'layer': 'https://gis.mtmdt.us/server/rest/services/MDTGIS/Signed_Route_for_Markers/MapServer/0',
+         'signed': {'layers': ['https://gis.mtmdt.us/server/rest/services/MDTGIS/Signed_Route_for_Markers/MapServer/0'],
                     'key': lambda a: a['ROUTE_ID'], 'span': lambda a: (num(a['FROM_MEASURE']), num(a['TO_MEASURE'])),
                     'refs': lambda a: [named(a['SIGNED_ROUTE_CODE'], 'MT')]},
          'at': lambda a: (field(a, 'ROUTE_ID'), num(field(a, 'MEASURE'))),
          'row': lambda a: (None, num(field(a, 'REFERENCE_MARKER')), None, None)},
   'NH': {'layers': ['https://maps.dot.nh.gov/arcgis_server/rest/services/Highways/NHDOT_HIGHWAYS_Routes/MapServer/1'], 'where': '1=1',
          'licence': 'NHDOT Mile Markers; ' + DISCLAIMER_ONLY,
-         'row': lambda a: (named(field(a, 'ROUTE'), 'NH'), num(field(a, 'MARKER_NUM')), text(field(a, 'COUNTY')), None)},
+         'row': lambda a: (nh_route(field(a, 'SRI')), num(field(a, 'MARKER_NUM')), text(field(a, 'COUNTY')), None)},
   # ODOT posts mileposts by its own highway (HWYNUMB "002" Columbia River), not by route: every route signed on that stretch shares them.
   'OR': {'layers': ['https://gis.odot.state.or.us/arcgis1006/rest/services/transgis/catalog/MapServer/161'], 'where': '1=1',
          'licence': 'ODOT Highway Mile Posts; open data, no use or access constraints, with ODOT\'s distribution liability notice '
                     '(https://www.arcgis.com/home/item.html?id=50385793f3e94578804adb35b8c162a8)',
-         'signed': {'layer': 'https://gis.odot.state.or.us/arcgis1006/rest/services/transgis/catalog/MapServer/166',
+         'signed': {'layers': ['https://gis.odot.state.or.us/arcgis1006/rest/services/transgis/catalog/MapServer/166'],
                     'key': lambda a: (a['HWYNUMB'], a['ST_HWY_SFX'], a['RDWY_ID'], a['MLGE_TYP']), 'span': lambda a: (num(a['BEGMP']), num(a['ENDMP'])),
                     'refs': lambda a: [named(r, 'OR') for r in str(a['ALL_RTE'] or '').split()]},
          'at': lambda a: ((field(a, 'HWYNUMB'), field(a, 'ST_HWY_SFX'), field(a, 'RDWY_ID'), field(a, 'MLGE_TYP')), num(field(a, 'MP'))),
          'row': lambda a: (None, legend_mile(field(a, 'MP_DESC')), None, None)},
-  # PennDOT's Interstate mile markers as PASDA (Pennsylvania's state GIS clearinghouse) serves them: ST_RT_NO is the Interstate's number ("0080").
-  'PA': {'layers': ['https://services.pasda.psu.edu/server/rest/services/pasda/PennDOT/MapServer/0'], 'where': '1=1',
-         'licence': 'PennDOT Pennsylvania Interstate Mile Markers (PASDA); ' + DISCLAIMER_ONLY + ' (provided "as is")',
-         'row': lambda a: (ref('I', str(int(num(field(a, 'ST_RT_NO')))), 'PA'), num(field(a, 'MILE_MARKER')), None, None)},
+  # Mileposts on DOT&PF's named highways, as posted; "Status 1" rows only would drop posts it lists as missing today, so all are kept.
+  'AK': {'layers': ['https://services.arcgis.com/r4A0V7UzH9fcLVvv/arcgis/rest/services/Mileposts_AKDOT/FeatureServer/0'], 'where': '1=1',
+         'licence': 'State of Alaska, Department of Transportation & Public Facilities, Mileposts AKDOT (changed here: read as route, value and place); open data, '
+                    'redistribution and commercial use permitted with credit (https://www.arcgis.com/home/item.html?id=ffa29b2c5b3147a4bc6dcdcfabd9eabc)',
+         'row': lambda a: (ak_routes(a), num(a['Milepost_Number']), None, None)},
+  # CDOT's reference points: whole miles of each highway ("025A" I-25) by the measure its signs follow; the signs themselves can stand a little off.
+  'CO': {'layers': ['https://dtdapps.codot.gov/server/rest/services/Webapps/open_data_sde/FeatureServer/19'], 'where': '1=1',
+         'licence': 'Colorado DOT Milepoints; open data, CC BY-SA 4.0 (https://www.arcgis.com/home/item.html?id=b399253b14f446fab6cdde8226795296)',
+         'row': lambda a: (None if a['ROUTE'] in CO_SIDE else system_ref('CO', a['ROUTE'][:3], 'CO', CO_I, CO_US), num(a['REFPT']), None, None)},
+  # FDOT's mile marker signs sit on its roadway ids; the signed route comes from its Interstate, US and state road layers, in that order.
+  'FL': {'layers': ['https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/Mile_Markers_TDA/FeatureServer/0'], 'where': '1=1',
+         'licence': 'FDOT Mile Markers (Transportation Data and Analytics Office); ' + DISCLAIMER_ONLY,
+         'signed': {'layers': [f'https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/{n}/FeatureServer/0'
+                               for n in ('Interstates_TDA', 'US_Routes_TDA', 'State_Roads_TDA', 'Toll_Roads_TDA')],
+                    'key': lambda a: a['ROADWAY'], 'span': lambda a: (num(a['BEGIN_POST']), num(a['END_POST'])), 'refs': lambda a: [named(' '.join(str(a['ROUTE'] or '').split()), 'FL')]},
+         'top': True, 'at': lambda a: (a['ROADWAY'], num(a['BEGIN_POST'])),
+         'row': lambda a: (None, num(a['MILEPOINT']), text(a['COUNTY']), None)},
+  # Nebraska's reference posts, one per mile ("080" I-80); links, spurs, recreation roads and one-way twins ("L55X", "S12A", "006R") are left out.
+  'NE': {'layers': ['https://gis.ne.gov/Enterprise/rest/services/Highway_Mile_Markers/FeatureServer/0'], 'where': '1=1',
+         'licence': 'Nebraska Highway Mile Markers (reference posts; State of Nebraska, OCIO GIS); ' + DISCLAIMER_ONLY,
+         'row': lambda a: (system_ref('NE', a['RouteID'], 'NE', NE_I, NE_US) if not str(a['RouteID']).endswith('R') else None, num(a['RefPost']), None, None)},
+  # NJDOT's mileposts by its standard route id ("00000287__" I-287; another suffix is the other roadway, an express lane or a spur), at the tenths
+  # its logs carry. I-95 is left out: most of it is the Turnpike, whose posts count the Turnpike's own miles.
+  'NJ': {'layers': ['https://services.arcgis.com/HggmsDF7UJsNN1FK/arcgis/rest/services/New_Jersey_Standard_Route_Id_And_Milepost/FeatureServer/0'],
+         'where': "ROUTE_SUBT IN (1,2,3) AND SRI LIKE '________!_!_' ESCAPE '!' AND SRI <> '00000095__'",
+         'licence': 'NJDOT New Jersey Standard Route Id and Milepost; ' + DISCLAIMER_ONLY,
+         'row': lambda a: (ref({1: 'I', 2: 'US', 3: 'NJ'}[int(a['ROUTE_SUBT'])], str(a['SRI'])[:8], 'NJ'), num(a['MP']), None, None)},
+  # WisDOT's mile marker signs ("IH 39", "USH 51", "STH 29"): freeways and expressways.
+  'WI': {'layers': ['https://dotmaps.wi.gov/arcgis/rest/services/agohub/MILE_MARKERS/MapServer/0'], 'where': '1=1',
+         'licence': 'WisDOT Mile Markers; ' + DISCLAIMER_ONLY + ' (which adds "not intended to be used for navigation")',
+         'row': lambda a: (named(a['SIGN_RTE'], 'WI'), num(a['MILE_MRKR_DSPL']), text(a['SIGN_CNTY']), text(a['SIGN_TRVL_DRCTN']))},
+  # WYDOT's own mileposts (its linear reference system, whole miles) under every name a stretch is signed with, as Teton County's copy serves them:
+  # WYDOT's download page (gis.wyoroad.info/data) refuses this build. Where US routes run along an Interstate they carry its posts.
+  'WY': {'layers': ['https://services9.arcgis.com/6ukHJ1QHS9lvQoRO/arcgis/rest/services/WYDOT_Roadway_Names_Mileposts_SHP_view/FeatureServer/0'],
+         'where': "MILEPOST = FLOOR(MILEPOST) AND LRS_ROUTE LIKE 'ML%' AND (FULL_NAME LIKE 'I %' OR FULL_NAME LIKE 'US %' OR FULL_NAME LIKE 'WY %')",
+         'licence': 'WYDOT mileposts (Enterprise Linear Referencing System), from Teton County Emergency Management\'s copy; ' + DISCLAIMER_ONLY,
+         'row': lambda a: (named(a['FULL_NAME'], 'WY'), num(a['MILEPOST']), None, None)},
+  # LaDOTD's mile points: its measure at whole miles, "not meant to be an accurate representation of mile marker sign locations". So only routes
+  # whose measure agrees with their exit numbers are kept ('checked'); on I-10 and I-49 it runs a mile and more off the posts.
+  'LA': {'layers': ['https://maps.dotd.la.gov/road/rest/services/MilePoints/FeatureServer/0'], 'where': '1=1', 'checked': True,
+         'licence': 'Louisiana DOTD Mile Points; ' + DISCLAIMER_ONLY,
+         'row': lambda a: (lambda m: (ref(m.group(1), m.group(2), 'LA'), round(num(a['POINT_M']), 2), None, None) if m else None)(
+                           re.match(r'^999_(I|US|LA)[- ](\d+)_1_1_010$', str(a['RouteID'] or '')))},
   # TDOT's Interstate mile posts ("I-40"; "SR840" is TN 840).
   'TN': {'layers': ['https://tnmap.tn.gov/ArcGIS/rest/services/TRANSPORTATION/TDOT_INTERSTATE_MILE_POSTS/MapServer/0'], 'where': '1=1',
          'licence': 'TDOT Interstate Mile Posts (TN GIS); ' + DISCLAIMER_ONLY,
@@ -361,6 +436,9 @@ SOURCES = {
          'row': lambda a: (ref({'IS': 'I', 'US': 'US'}.get(field(a, 'SYS'), 'WV'), field(a, 'ROUTE'), 'WV'),
                            legend_mile(field(a, 'TEXT_'), tenths='XX.X' in str(field(a, 'MUTCDNAME') or '')), text(field(a, 'CO_DESC')), text(field(a, 'DIRECTION')))},
 }
+# Recipes ready but not read, until the owner decides on their terms: Colorado is share-alike, Wisconsin says not for navigation, Wyoming is a
+# county's copy, New Jersey and Louisiana state no licence. Their states keep the OpenStreetMap markers. Take a state out of this line to read it.
+HELD = {st: SOURCES.pop(st) for st in ('CO', 'WI', 'WY', 'NJ', 'LA')}
 
 # County mileposts from FHWA's ARNOLD road networks (public domain; geo.dot.gov Hosted/ARNOLD_<ST>_2019): each route's own measure (M) on its
 # line, so a permit end printed as a county milepost on a road with no DOT marker layer ("WHISKEY BOTTOM RD MP HOWARD 1.93", "AR-255 AT MP
@@ -435,11 +513,11 @@ def arnold_rows(st):
 # marker layer covers. Each section gives its route's milepoint range (begin_point to end_point) and its line; a marker is placed at each whole
 # mile by its share of the line's length. Only signed Interstates, US and state routes with no qualifier (route_signing 2 / 3 / 4,
 # route_qualifier 1 or blank): a business loop, spur or bypass keeps its own ref elsewhere and is never read as the mainline.
-# An HPMS milepoint is the state's own linear measure, which is not always the posted marker: some states restart it per county (KY, NV;
-# Arkansas's log miles), Texas posts reference markers, California county postmiles. So a state's HPMS markers are published only when they
-# agree with the markers we already hold there (OSM milestones, a DOT or ARNOLD layer) at HPMS_AGREE of at least HPMS_MIN_CHECKS places;
-# otherwise the state is held and the run says why. A state with a published DOT layer keeps that layer alone. Off unless main() is given
-# --hpms; --compare prints the check for every state and writes nothing.
+# An HPMS milepoint is the state's own linear measure, which is not always the posted marker: some states restart it per county or per section,
+# Texas posts reference markers, California county postmiles, and in one state it can be right on Interstates and wrong on the US routes. So HPMS
+# is published route by route, only where the route's own markers or exit numbers (or its class's) say the measure is the post: hpms_good.
+# Routes a published DOT layer carries stay with that layer; HPMS only carries its last post on to the state line (line_ends). Off unless main()
+# is given --hpms; --compare prints the check for every state and writes nothing.
 HPMS = 'https://data.transportation.gov/resource/42um-tgh5.json'
 HPMS_VIEW = 'https://data.transportation.gov/api/views/42um-tgh5.json'
 HPMS_LICENCE = 'FHWA HPMS 2024 spatial, all sections (https://data.transportation.gov/d/42um-tgh5), U.S. government work, public domain'
@@ -447,9 +525,22 @@ HPMS_LICENCE = 'FHWA HPMS 2024 spatial, all sections (https://data.transportatio
 # measure does, so only its Interstates are read (and the per-state check still decides).
 HPMS_SIGNS = {'TX': (2,)}
 HPMS_SKIP = {'CA': 'California posts county postmiles',
+             'NJ': 'NJDOT\'s own layer has every route, and leaves the Turnpike part of I-95 out',
              'KY': 'Kentucky restarts its milepoints in each county', 'NV': 'Nevada restarts its milepoints in each county'}
-HPMS_MIN_CHECKS, HPMS_NEAR_MI, HPMS_AGREE = 20, 0.3, 0.9  # at least 20 places, 90% of them within 0.3 mi
+HPMS_MIN_CHECKS, HPMS_NEAR_MI, HPMS_AGREE = 20, 0.3, 0.9  # a class: at least 20 places, 90% of them within 0.3 mi
+HPMS_ROUTE_CHECKS, HPMS_CLASS_ROUTES = 5, 4                # a route: at least 5 places; a class: on at least 4 routes
+EXIT_NEAR_MI, EXIT_AGREE = 1.0, 0.8                        # an exit number is its crossroad's milepost rounded, and its ramp leaves short of it
+END_REACH_MI, END_AGREE_MI = 2.5, 0.1
+HPMS_SPLIT_MI, HPMS_SPLIT_SHARE = 2.0, 0.05                # more than 5% of a route's miles at two places over 2 mi apart: the measure restarts
+EXITS = 'https://tiles.routeall.app/exits/current.json'
+# Arkansas permits print ArDOT's log miles ("US-412 AT MP GREENE 12.46(9)": county and section), and its HPMS route ids carry both, as ARNOLD's do:
+# kept as they are, restarts and all, with the county's name.
+HPMS_LOG = {'AR'}
+END_SLACK = 0.05
+# Classes checked by hand against the state's own posts, in layers whose terms are not settled and which are therefore not published.
+HPMS_PROVEN = {'AL': ('I',)}  # every Alabama Interstate against ALDOT's tenth-mile markers: median 0.00 to 0.46 mi, worst 0.66
 HPMS_PAGE = 50000
+HPMS_COLUMNS = 'route_id,route_signing,route_number,route_qualifier,routename,begin_point,end_point,county_id,line'  # what hpms_section_rows reads: the other 80 only slow the download
 FIPS = {'AL': 1, 'AK': 2, 'AZ': 4, 'AR': 5, 'CA': 6, 'CO': 8, 'CT': 9, 'DE': 10, 'DC': 11, 'FL': 12, 'GA': 13, 'HI': 15, 'ID': 16, 'IL': 17,
         'IN': 18, 'IA': 19, 'KS': 20, 'KY': 21, 'LA': 22, 'ME': 23, 'MD': 24, 'MA': 25, 'MI': 26, 'MN': 27, 'MS': 28, 'MO': 29, 'MT': 30,
         'NE': 31, 'NV': 32, 'NH': 33, 'NJ': 34, 'NM': 35, 'NY': 36, 'NC': 37, 'ND': 38, 'OH': 39, 'OK': 40, 'OR': 41, 'PA': 42, 'RI': 44,
@@ -464,12 +555,16 @@ def miles(a, b):
 def hpms_route(a, st):
     """An HPMS section's route as our ref ("I 40", "US 64", "AR 367"), or None: unsigned, county and other systems, and any qualified route."""
     sign, q = num(a.get('route_signing')), num(a.get('route_qualifier'))
-    if sign not in HPMS_SIGNS.get(st, (2, 3, 4)) or q not in (None, 1): return None
+    # Arkansas: main sections in the direction the log counts ("60x40x33xA"); ramps and frontage roads (three digits), business sections ("8B"), B left out.
+    if st == 'AR' and not re.match(r'^\d+x\d+x\d{1,2}xA$', str(a.get('route_id') or '')): return None
+    if sign not in HPMS_SIGNS.get(st, (2, 3, 4)) or q not in (None, 1, 10): return None  # 10: "none of the above", how Mississippi codes every plain route
     n = num(a.get('route_number'))
     if n is None or n <= 0 or n != int(n): return None
     r = ref({2: 'I', 3: 'US', 4: st}[int(sign)], str(int(n)), st)
     # A letter the number cannot carry ("I-35E" is route 35): taken from the section's own name when it names this route and nothing more.
     by_name = named(a.get('routename'), st)
+    # On an Interstate only where the sign has one (I-35E / W, I-69E / C / W): elsewhere it is the DOT's direction letter ("I-64E" in West Virginia).
+    if by_name and by_name.startswith('I ') and n not in (35, 69): return r
     return by_name if by_name and re.fullmatch(re.escape(r) + '[A-Z]', by_name) else r
 
 def hpms_line(a):
@@ -479,19 +574,20 @@ def hpms_line(a):
     parts = [g['coordinates']] if g['type'] == 'LineString' else g['coordinates']
     return [[(q[1], q[0]) for q in part if len(q) >= 2] for part in parts]
 
-def hpms_section_rows(a, st):
-    """Marker rows at each whole mile of one section, placed by the share of its line's length; none where the line's length and its
+def hpms_section_rows(a, st, at=None):
+    """Marker rows at each whole mile of one section (or at the values `at`), placed by the share of its line's length; none where the line's length and its
     milepoint range disagree by more than a quarter (and 0.2 mi): that measure is no mile."""
     r = hpms_route(a, st)
     m0, m1 = num(a.get('begin_point')), num(a.get('end_point'))
-    if not r or m0 is None or m1 is None or m1 <= m0: return []
+    if not r or m0 is None or m1 is None or m1 <= m0 or m0 < 0: return []  # Oregon counts some realigned ends below 0: no permit prints that
     parts = [p for p in hpms_line(a) if len(p) >= 2]
     segs = [(p, q, miles(p, q)) for part in parts for p, q in zip(part, part[1:])]
     total = sum(d for _, _, d in segs)
-    if not total or abs(total - (m1 - m0)) > max(0.2, 0.25 * (m1 - m0)): return []
+    if not segs or (not total and at is None) or abs(total - (m1 - m0)) > max(0.2, 0.25 * (m1 - m0)): return []  # a run can end in a section of a few feet
     county = '%03d' % int(num(a.get('county_id'))) if num(a.get('county_id')) is not None else None
+    if st == 'AR': county = AR_COUNTIES[int(a['route_id'].split('x')[0]) - 1]
     out, done, i = [], 0.0, 0
-    for m in range(math.ceil(m0), math.floor(m1) + 1):
+    for m in range(math.ceil(m0), math.floor(m1) + 1) if at is None else sorted(at):
         want = (m - m0) / (m1 - m0) * total
         while i < len(segs) - 1 and done + segs[i][2] < want: done += segs[i][2]; i += 1
         p, q, d = segs[i]
@@ -526,21 +622,60 @@ def hpms_fetch(st):
     want = int(hpms_get(q(**{'$select': 'count(*)'}))[0]['count'])
     out = []
     while True:
-        page = hpms_get(q(**{'$order': ':id', '$limit': HPMS_PAGE, '$offset': len(out)}))
+        page = hpms_get(q(**{'$select': HPMS_COLUMNS, '$order': ':id', '$limit': HPMS_PAGE, '$offset': len(out)}))
         out += page
         if len(page) < HPMS_PAGE: break
     if len(out) != want: raise RuntimeError(f'HPMS gave {len(out)} sections for {st}, its count says {want}')
     return out
 
 def hpms_rows(st, sections):
-    return [row for a in sections for row in hpms_section_rows(a, st)]
+    """Every whole mile, and both ends of each run of sections: a permit prints the measure at the state line ("I-55 AT MP MISSISSIPPI 72.22")."""
+    ends = {}
+    for a in sections:
+        m0, m1 = num(a.get('begin_point')), num(a.get('end_point'))
+        if m0 is None or m1 is None or m1 <= m0: continue
+        k = (a.get('route_id') if st in HPMS_LOG else hpms_route(a, st), a.get('county_id'))
+        for m, side in ((m0, 0), (m1, 1)): ends.setdefault((k, round(m, 3)), [set(), []])[0].add(side); ends[(k, round(m, 3))][1].append((a, m))
+    out = [row for a in sections for row in hpms_section_rows(a, st)]
+    runs = [(a, m, 1 in sides) for sides, at in ends.values() if len(sides) == 1 for a, m in at]
+    tops = [row for a, m, _ in runs for row in hpms_section_rows(a, st, [m])]
+    if st not in HPMS_LOG: return out + tops
+    # A county can hold one value on two sections (US-82 in Chicot: sections 10 and 11 both have a 7.1). The app weighs the tightest pair of
+    # markers, so the odd values at one section's end stand on every section that has them: then the two places tie and neither is guessed.
+    # Each section's last value is also given END_SLACK further on, for a permit a few hundredths past it ("CHICOT 7.19" where the log ends at 7.169).
+    odd = {}
+    for a, m, high in runs: odd.setdefault((hpms_route(a, st), a.get('county_id')), set()).update({m, round(m + END_SLACK, 3)} if high else {m})
+    for a in sections:
+        here = [v for v in odd.get((hpms_route(a, st), a.get('county_id')), ()) if num(a['begin_point']) <= v <= num(a['end_point'])]
+        if here: out += hpms_section_rows(a, st, here)
+    return out + tops + [[*r[:3], round(r[3] + END_SLACK, 3), *r[4:]] for a, m, high in runs if high for r in hpms_section_rows(a, st, [m])]
+
+def line_ends(hpms, dot):
+    """HPMS markers that carry a DOT layer's own posts on to the end of the road (the state line, where most permits start or stop): past the
+    route's last post, or before its first, by under END_REACH_MI, as far from it on the ground as by value (within END_AGREE_MI), and on the
+    outer side of it (farther from a post further in than the last post is)."""
+    posts, out = {}, []
+    for r in dot: posts.setdefault(r[2], []).append(r)
+    for ps in posts.values(): ps.sort(key=lambda r: r[3])
+    for h in hpms:
+        ps = posts.get(h[2])
+        if not ps or ps[0][3] <= h[3] <= ps[-1][3]: continue
+        low = h[3] < ps[0][3]
+        last = ps[0] if low else ps[-1]
+        gap = abs(h[3] - last[3])
+        inner = [p for p in ps if 1 <= abs(p[3] - last[3]) <= 5]
+        if gap <= END_REACH_MI and inner and abs(miles(h, last) - gap) <= END_AGREE_MI:
+            far = inner[-1] if low else inner[0]
+            if miles(h, far) > miles(last, far) + gap / 2: out.append(h)
+    return out
 
 def hpms_check(hpms, evidence):
     """How HPMS markers agree with markers we already hold: for each held marker at a whole mile (within 0.05) on a route HPMS has (or naming no
     route), the distance to the nearest HPMS marker of that value on that route (any route for a milestone naming none). (checks, median mi,
     share within HPMS_NEAR_MI). A held marker with no HPMS marker of its value within 5 mi counts as a miss."""
     by = {}
-    for r in hpms: by.setdefault((r[2], int(r[3])), []).append(r); by.setdefault((None, int(r[3])), []).append(r)
+    for r in hpms:
+        if r[3] == int(r[3]): by.setdefault((r[2], int(r[3])), []).append(r); by.setdefault((None, int(r[3])), []).append(r)
     routes = {r[2] for r in hpms}
     ds = []
     for e in evidence:
@@ -553,19 +688,65 @@ def hpms_check(hpms, evidence):
     ds.sort()
     return len(ds), ds[len(ds) // 2], sum(d <= HPMS_NEAR_MI for d in ds) / len(ds)
 
-def hpms_passes(check):
-    n, _, share = check
-    return n >= HPMS_MIN_CHECKS and share >= HPMS_AGREE
+def exit_rows(st):
+    """Freeway exits from our own live exits files, as marker rows: an exit numbered by mile stands within a mile of its milepost. They judge HPMS
+    where no marker names the route, and are never published as markers."""
+    ptr = json.loads(get(EXITS))
+    b = get(f"https://tiles.routeall.app/{ptr['path']}/{st}.json.gz")
+    out = []
+    for x in json.loads(gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b)['exits']:
+        m = re.match(r'^(\d+)[A-Z]?$', str(x[2]))
+        for r in {named(v, st) for v in str(x[6] or '').split(';')} - {None} if m else (): out.append([x[0], x[1], r, float(m.group(1)), None, None, 'exit'])
+    return out
 
-def hpms_note(st, check, verdict):
+def hpms_good(st, hpms, held, exits):
+    """The routes whose HPMS measure is the posted milepost. Route by route, because a state's Interstates can agree while its US and state routes
+    do not (North Dakota: all of its Interstates' markers, under a third of the others'). A route passes on its own evidence: markers we hold
+    (HPMS_AGREE of at least HPMS_ROUTE_CHECKS within HPMS_NEAR_MI), else its exit numbers (EXIT_AGREE within EXIT_NEAR_MI). A route with no evidence of
+    its own passes only where its class does (Interstate, US, state: at least HPMS_MIN_CHECKS held markers on HPMS_CLASS_ROUTES routes agree, or
+    HPMS_PROVEN says so). One whose measure starts again along the way (a mile value at two places) never passes: which place is not known."""
+    if st in HPMS_LOG: return {r[2] for r in hpms}
+    at = {}
+    for r in hpms:
+        if r[3] == int(r[3]): at.setdefault(r[2], {}).setdefault(int(r[3]), []).append(r)
+    kind = lambda r: r.split(' ')[0] if r.split(' ')[0] in ('I', 'US') else 'ST'
+    def agree(evidence, near_mi):
+        by = {}
+        for e in evidence:
+            ps = at.get(e[2], {}).get(int(round(e[3]))) if e[3] is not None and abs(e[3] - round(e[3])) <= 0.05 else None
+            if ps: by.setdefault(e[2], []).append(min(miles(e, p) for p in ps) <= near_mi)
+        return by
+    ours, theirs = agree(held, HPMS_NEAR_MI), agree(exits, EXIT_NEAR_MI)
+    classes = {}
+    for r, oks in ours.items(): classes.setdefault(kind(r), []).append(oks)
+    proven = set(HPMS_PROVEN.get(st, ())) | {k for k, v in classes.items() if len(v) >= HPMS_CLASS_ROUTES and sum(map(len, v)) >= HPMS_MIN_CHECKS
+                                           and sum(map(sum, v)) >= HPMS_AGREE * sum(map(len, v))}
+    good = set()
+    for r, marks in at.items():
+        split = sum(any(miles(ps[0], p) > HPMS_SPLIT_MI for p in ps) for ps in marks.values())
+        if split > HPMS_SPLIT_SHARE * len(marks): continue
+        mine, ex = ours.get(r, []), theirs.get(r, [])
+        if len(mine) >= HPMS_ROUTE_CHECKS: ok = sum(mine) >= HPMS_AGREE * len(mine)
+        elif len(ex) >= HPMS_ROUTE_CHECKS: ok = sum(ex) >= EXIT_AGREE * len(ex)
+        else: ok = kind(r) in proven and all(mine)
+        if ok: good.add(r)
+    return good
+
+def hpms_note(st, check, good, routes):
     n, med, share = check
-    return f"{st}: HPMS {n} checks, median {'-' if med is None else 'inf' if med == math.inf else f'{med:.2f}'} mi, {share:.0%} within {HPMS_NEAR_MI} mi; {verdict}"
+    return (f"{st}: HPMS {n} checks, median {'-' if med is None else 'inf' if med == math.inf else f'{med:.2f}'} mi, {share:.0%} within {HPMS_NEAR_MI} mi; "
+            f"{len(good)} of {len(routes)} routes agree with their posts; {'published' if good else 'held'}")
 
 def get(url, timeout=60):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r: return r.read()
 
 def arcgis(url, **params):
-    d = json.loads(get(f'{url}?{urllib.parse.urlencode({**params, "f": "json"})}'))
+    # A state's server now and then answers with a page that is no JSON, or drops one request of hundreds: asked again twice. A refusal (4xx) is not.
+    for n in range(3):
+        try: d = json.loads(get(f'{url}?{urllib.parse.urlencode({**params, "f": "json"})}')); break
+        except (ValueError, OSError) as e:
+            if n == 2 or getattr(e, 'code', 500) < 500: raise
+            time.sleep(5 * (n + 1))
     if 'error' in d: raise RuntimeError(f"{url}: {d['error'].get('message')}")
     return d
 
@@ -581,25 +762,27 @@ def stamp(url, where):
     edit = (info.get('editingInfo') or {}).get('dataLastEditDate') or (info.get('editingInfo') or {}).get('lastEditDate')
     return {'url': url, 'edited': edit, 'count': arcgis(f'{url}/query', where=where, returnCountOnly='true')['count'], 'parser': PARSER}, info
 
-def fetch(url, where, info):
+def fetch(url, where, info, **more):
     """Every feature of one layer, page by page in object-id order."""
     oid = info.get('objectIdField') or next((f['name'] for f in info.get('fields', []) if f.get('type') == 'esriFieldTypeOID'), 'OBJECTID')
     size, offset, out = int(info.get('maxRecordCount') or 1000), 0, []
     while True:
-        d = arcgis(f'{url}/query', where=where, outFields='*', outSR=4326, orderByFields=oid, resultOffset=offset, resultRecordCount=size)
+        d = arcgis(f'{url}/query', where=where, outFields='*', outSR=4326, orderByFields=oid, resultOffset=offset, resultRecordCount=size, **more)
         feats = d.get('features') or []
         out += feats; offset += len(feats)
         if not feats or not (d.get('exceededTransferLimit') or len(feats) == size): return out
 
 def rows(st, feats, signed=None):
     """DOT features -> marker rows, dropping any with no route, value or place. A source with a signed-route table ('signed') names its routes
-    from it, by the feature's own route id and measure ('at'), one row for each route signed there."""
+    from it, by the feature's own route id and measure ('at'), one row for each route signed there; 'top': only the first, where the sign counts one
+    route's miles (Florida). A row naming a list of routes gives one row for each (Alaska's highways go by name and by number)."""
     out, src = [], SOURCES[st]
     for f in feats:
         a = f.get('attributes') or {}
         try:
             r = src['row'](a)
-            routes = signed_refs(signed or {}, *src['at'](a)) if 'signed' in src and r else [r[0]] if r else []
+            routes = signed_refs(signed or {}, *src['at'](a)) if 'signed' in src and r else r[0] if r and isinstance(r[0], list) else [r[0]] if r else []
+            if src.get('top'): routes = routes[:1]
         except (KeyError, ValueError, TypeError): r, routes = None, []
         p = point(f.get('geometry'))
         if r and r[1] is not None and p and (r[2] or st not in RESTARTS_BY_COUNTY):
@@ -670,19 +853,22 @@ def hpms_live(live, st):
     return next((x for x in ((live or {}).get('sources') or {}).get(st) or [] if x.get('url') == HPMS), None)
 
 def hpms_state(st, live, stamp_, held):
-    """This state's HPMS rows that pass the check against the markers already held (`held`), and its check; None as the check when the state
-    was held last run and the dataset has not changed (not downloaded again). Routes the held DOT / ARNOLD rows already carry are left to
+    """This state's HPMS rows on the routes that pass the check against the markers already held (`held`), and a line for the log. A state held
+    last run is not downloaded again while the dataset is unchanged. Routes the held DOT / ARNOLD rows already carry are left to
     them (after the check, which they help decide). An unchanged dataset reuses the live HPMS rows, so after the first run a normal day downloads no HPMS at all."""
     rows_, was = None, hpms_live(live, st)
-    if was and stamp_.get('edited') and was == {**stamp_, 'held': True}: return [], None
+    if was and stamp_.get('edited') and was == {**stamp_, 'held': True}: return [], f'{st}: HPMS held, dataset unchanged'
     if was and stamp_.get('edited') and was == stamp_:
         old = live_rows(live, st)
         if old is not None: rows_ = [r for r in old if r[6] == 'hpms']
-    if rows_ is None: rows_ = hpms_rows(st, hpms_fetch(st))
-    # Checked on every route, so a DOT layer's own markers judge HPMS in that state too; then the DOT's routes are left to it.
-    check = hpms_check(rows_, held)
     covered = {r[2] for r in held if r[6] == 'dot'}
-    return ([r for r in rows_ if r[2] not in covered] if hpms_passes(check) else []), check
+    # Live HPMS rows passed when they were published; checked again without the DOT's routes beside them, a class could lose its evidence.
+    if rows_ is not None: return [r for r in rows_ if r[2] not in covered] + line_ends(rows_, [r for r in held if r[6] == 'dot']), f'{st}: HPMS unchanged, live HPMS rows kept'
+    rows_ = hpms_rows(st, hpms_fetch(st))
+    # Checked on every route, so a DOT layer's own markers judge HPMS in that state too; then the DOT's routes are left to it.
+    good = hpms_good(st, rows_, held, exit_rows(st))
+    ends = line_ends(rows_, [r for r in held if r[6] == 'dot']) if st not in RESTARTS_BY_COUNTY | ARNOLD_STATES else []
+    return [r for r in rows_ if r[2] in good - covered] + ends, hpms_note(st, hpms_check(rows_, held), good - covered, {r[2] for r in rows_} - covered)
 
 def build(work, states, live, hpms=None):
     """{ST: gz bytes}, {ST: layer stamps}, notes. A layer that fails keeps the live rows for its state (or none), and the run carries on.
@@ -709,8 +895,11 @@ def build(work, states, live, hpms=None):
                         if len(got) != s['count']: raise RuntimeError(f'{u}: fetched {len(got)} of the {s["count"]} rows it counts')
                         feats += got
                     dot = rows(st, feats, signed_table(src['signed']) if 'signed' in src else None)
+                    if src.get('checked'):
+                        good = hpms_good(st, dot, osm_rows(work, st), exit_rows(st))
+                        dot = [r for r in dot if r[2] in good]
                     # A layer that suddenly returns far fewer markers than it says it holds is a broken answer, not a smaller state.
-                    if len(dot) < 0.5 * sum(s['count'] for s in stamps[st]): raise RuntimeError(f'{len(dot)} usable of {sum(s["count"] for s in stamps[st])} rows')
+                    if not src.get('checked') and len(dot) < 0.5 * sum(s['count'] for s in stamps[st]): raise RuntimeError(f'{len(dot)} usable of {sum(s["count"] for s in stamps[st])} rows')
                 licences.append(src['licence'] + ' (' + ', '.join(src['layers']) + ')')
             except Exception as e:
                 old = live and live_rows(live, st)
@@ -730,8 +919,8 @@ def build(work, states, live, hpms=None):
         if hpms and st in HPMS_SKIP: notes.append(f'{st}: HPMS not read ({HPMS_SKIP[st]})')
         elif hpms and want:
             try:
-                got, check = hpms_state(st, live, hpms, dot + osm)
-                notes.append(hpms_note(st, check, 'published' if got else 'held') if check else f'{st}: HPMS held, dataset unchanged')
+                got, note = hpms_state(st, live, hpms, dot + osm)
+                notes.append(note)
                 mark = hpms if got else {**hpms, 'held': True}
             except Exception as e:
                 # A failed download keeps the live HPMS rows and their stamp, so a bad day neither drops markers nor forgets the check.
@@ -784,9 +973,8 @@ def compare(work, states):
                     s_, info = stamp(u, src['where']); held += rows(st, fetch(u, src['where'], info), signed_table(src['signed']) if 'signed' in src else None)
             if st in ARNOLD_STATES: held += arnold_rows(st)
             h = hpms_rows(st, hpms_fetch(st))
-            check = hpms_check(h, held)
-            print('mileposts:', hpms_note(st, check, ('would publish' if hpms_passes(check) else 'would hold')
-                                         + (', on routes the DOT layer lacks' if st in SOURCES else '')) + f'; {len(h)} HPMS markers')
+            good, covered = hpms_good(st, h, held, exit_rows(st)), {r[2] for r in held if r[6] == 'dot'}
+            print('mileposts:', hpms_note(st, hpms_check(h, held), good, {r[2] for r in h}) + f'; {len(good - covered)} of them on no DOT marker:', ', '.join(sorted(good - covered))[:400])
         except Exception as e:
             print(f'mileposts: {st}: {e}')
 
