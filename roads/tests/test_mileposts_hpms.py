@@ -119,7 +119,7 @@ class Build(unittest.TestCase):
         self.fetched = []
         self._fetch, self._stamp, self._exits, self._sources = M.hpms_fetch, M.stamp, M.exit_rows, dict(M.SOURCES)
         M.exit_rows = lambda st: []
-        M.SOURCES.pop('WI')
+        M.SOURCES.pop('WI', None)
         M.hpms_fetch = lambda st: self.fetched.append(st) or self.secs
         M.stamp = lambda *a: (_ for _ in ()).throw(AssertionError('a DOT layer was read'))
 
