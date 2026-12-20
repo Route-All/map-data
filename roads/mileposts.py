@@ -436,6 +436,9 @@ SOURCES = {
          'row': lambda a: (ref({'IS': 'I', 'US': 'US'}.get(field(a, 'SYS'), 'WV'), field(a, 'ROUTE'), 'WV'),
                            legend_mile(field(a, 'TEXT_'), tenths='XX.X' in str(field(a, 'MUTCDNAME') or '')), text(field(a, 'CO_DESC')), text(field(a, 'DIRECTION')))},
 }
+# Recipes ready but not read, until the owner decides on their terms: Colorado is share-alike, Wisconsin says not for navigation, Wyoming is a
+# county's copy, New Jersey and Louisiana state no licence. Their states keep the OpenStreetMap markers. Take a state out of this line to read it.
+HELD = {st: SOURCES.pop(st) for st in ('CO', 'WI', 'WY', 'NJ', 'LA')}
 
 # County mileposts from FHWA's ARNOLD road networks (public domain; geo.dot.gov Hosted/ARNOLD_<ST>_2019): each route's own measure (M) on its
 # line, so a permit end printed as a county milepost on a road with no DOT marker layer ("WHISKEY BOTTOM RD MP HOWARD 1.93", "AR-255 AT MP
