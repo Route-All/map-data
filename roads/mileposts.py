@@ -51,13 +51,15 @@ INTERSTATE, US_ROUTE = {'I', 'IS', 'IR', 'IH', 'INT'}, {'US', 'USH', 'U'}
 STATE_ROUTE = {'SR', 'SH', 'STH', 'S'}  # with the state's own letters (and MI's M, KS's K); any other prefix (CR, KY's AU/BG/HR parkways, MA's N) names none
 VARIANT = {'BYPASS': 'Bypass', 'BYP': 'Bypass', 'BUSINESS': 'Business', 'BUS': 'Business', 'ALTERNATE': 'Alternate', 'ALT': 'Alternate',
            'TRUCK': 'Truck', 'SPUR': 'Spur', 'LOOP': 'Loop', 'CONNECTOR': 'Connector'}
-PARSER = 3         # in every layer stamp: bump it when a row() changes, so the next run re-reads layers whose edit date did not move
+PARSER = 4         # in every layer stamp: bump it when a row() changes, so the next run re-reads layers whose edit date did not move
 SHRINK = 0.9       # a state's new marker set must hold at least this share of its live file's, or the live file is kept
 RESTARTS_BY_COUNTY = {'KY', 'NV', 'CA', 'GA'}
 ARNOLD_STATES = {'AR', 'MD'}  # county mileposts from FHWA ARNOLD (arnold_rows)
 UNVERIFIED = 'unverified'
 # Terms that grant no reuse but forbid none, only disclaim accuracy: published on RouteAll's decision of 2026-12-18 (taken by its owner).
 DISCLAIMER_ONLY = 'the publisher states no licence, only a disclaimer; published on the owner\'s decision of 2026-12-18'
+
+NO_TERMS = 'the publisher states no terms at all; public on its open ArcGIS service'
 
 def ref(kind, number, st):
     """Our ref for a DOT's route: kind I / US / anything else (the state's own system), number "085", "14A", "35E". None when there is no number."""
@@ -71,6 +73,16 @@ def il_mile(v):
     m = re.match(r'^(?:(?:north|south|east|west) i [\d-]+ )?(?:mile )?(\d{1,3})(?:; (\.\d))?$', str(v or '').strip().lower())
     return float(m.group(1) + (m.group(2) or '')) if m else None
 
+def sign_mile(v):
+    """A sign note that is a mile and nothing else: "66", "29.5"."""
+    m = re.match(r'^\s*(\d{1,3}(?:\.\d+)?)\s*$', str(v or ''))
+    return float(m.group(1)) if m else None
+
+def ok_route(v):
+    """Oklahoma DOT's route: system and three-digit number ("I044", "U412", "S375"); turnpikes ("T...") carry no signed number."""
+    m = re.match(r'^([IUS])0*(\d+)([A-Z]?)$', str(v or '').strip().upper())
+    return ref({'I': 'I', 'U': 'US', 'S': 'OK'}[m.group(1)], m.group(2) + m.group(3), 'OK') if m else None
+
 def named(name, st):
     """A DOT's route name ("I-84", "US-93", "SH-55", "KY-90", "M-59", "SR443", "IS 255 N", "I190 NB", "US-70 Bypass") as our ref, or None.
     A variant word stays on the ref ("US 70 Bypass"); a prefix that is no Interstate, US or state route ("CR 12", "AU-9005") gives None."""
@@ -78,6 +90,11 @@ def named(name, st):
     if not m or m.group(1) not in INTERSTATE | US_ROUTE | STATE_ROUTE | {st, {'MI': 'M', 'KS': 'K'}.get(st)}: return None
     r = ref(m.group(1), m.group(2) + m.group(3), st)
     return f'{r} {VARIANT[m.group(4)]}' if r and m.group(4) in VARIANT else r
+
+def ky_parkway(v):
+    """A Kentucky parkway by the route-log code permits print and the map carries ("WK-9001" Western Kentucky, "BG-9002" Blue Grass): "WK 9001"."""
+    m = re.match(r'^(WK|BG|JC|EB|AU|HR|WN|LN)-(900\d)$', str(v or '').strip().upper())
+    return f'{m.group(1)} {m.group(2)}' if m else None
 
 def nv_route(v):
     """NDOT's PostedRoute: system, zero-padded number, a route letter, then the direction ("IR580N" I 580 north, "US095AN" US 95A north)."""
@@ -263,7 +280,7 @@ SOURCES = {
   # Kentucky's milepoints restart in each county: the county number is part of the marker.
   'KY': {'layers': ['https://services2.arcgis.com/CcI36Pduqd0OR4W9/arcgis/rest/services/State_Road_Milepoints/FeatureServer/1'], 'where': '1=1',
          'licence': 'Kentucky Transportation Cabinet State Road Milepoints; CC0 1.0',
-         'row': lambda a: (named(a['RTNAME'], 'KY'), num(a['MILEPOINT']), f"{int(a['CO_NUMBER']):03d}" if a['CO_NUMBER'] is not None else None, None)},
+         'row': lambda a: (named(a['RTNAME'], 'KY') or ky_parkway(a['RTNAME']), num(a['MILEPOINT']), f"{int(a['CO_NUMBER']):03d}" if a['CO_NUMBER'] is not None else None, None)},
   'MA': {'layers': ['https://gis.massdot.state.ma.us/arcgis/rest/services/Assets/Mileposts/FeatureServer/0'], 'where': 'Signed=1',
          'licence': 'MassDOT Mileposts; public domain, "can be used by anyone for any purpose" '
                     '(https://www.arcgis.com/home/item.html?id=003018d6231541809fbb482a9041207f)',
@@ -420,6 +437,24 @@ SOURCES = {
          'licence': 'Louisiana DOTD Mile Points; ' + DISCLAIMER_ONLY,
          'row': lambda a: (lambda m: (ref(m.group(1), m.group(2), 'LA'), round(num(a['POINT_M']), 2), None, None) if m else None)(
                            re.match(r'^999_(I|US|LA)[- ](\d+)_1_1_010$', str(a['RouteID'] or '')))},
+  # Oklahoma DOT's 2021 sign inventory (MUTCD D10): ASSETCOMMENT is the number on the sign. BEG_MI is the control section's own mile, never the
+  # posted one; it only finds the section, and ODOT's section table names the route signed there ("I044", "U412", "S375").
+  'OK': {'layers': ['https://services6.arcgis.com/RBtoEUQ2lmN0K3GY/arcgis/rest/services/Signs__2021_Mile_Marker_View/FeatureServer/0'],
+         'where': 'ASSETCOMMENT IS NOT NULL', 'inventory': True,
+         'licence': 'Oklahoma DOT Mile Marker Signs (2021 inventory); ' + NO_TERMS,
+         'signed': {'layers': ['https://services6.arcgis.com/RBtoEUQ2lmN0K3GY/arcgis/rest/services/OKRoads_LRS/FeatureServer/0'],
+                    'key': lambda a: a['ROUTEID'], 'span': lambda a: (0, num(a['MLENGTH']) + 0.5), 'refs': lambda a: [ok_route(a['ODOTROUTE'])]},
+         'at': lambda a: (a['ROUTEID'], num(a['BEG_MI'])),
+         'row': lambda a: (None, sign_mile(a['ASSETCOMMENT']), None, None)},
+  # SCDOT's Interstate mile marker signs, as the state's Emergency Management Division serves them ("AIKEN I-20").
+  'SC': {'layers': ['https://services1.arcgis.com/TXIoeSnCA2m7KVZj/arcgis/rest/services/SCDOT_Mile_Markers/FeatureServer/0'], 'where': '1=1', 'inventory': True,
+         'licence': 'SCDOT Interstate Mile Markers, from the SC Emergency Management Division; ' + NO_TERMS,
+         'row': lambda a: (lambda m: (ref('I', m.group(1), 'SC'), num(a['MilePoint']), text(a['Route'][:m.start()]), text(a['Road_Direc'])) if m else None)(
+                           re.search(r'\bI-0*(\d+)$', str(a['Route'] or '').strip()))},
+  # VTrans one-mile points. Vermont's US and state routes are measured town by town, so only the Interstates, which run statewide, are read.
+  'VT': {'layers': ['https://maps.vtrans.vermont.gov/arcgis/rest/services/Master/General/FeatureServer/42'], 'where': "TWN_LR LIKE 'I%'",
+         'licence': 'VTrans Mile Points, 1-mile, for reference use only (https://www.arcgis.com/home/item.html?id=442070a4cb8b44979ff4f213b839bc09); ' + DISCLAIMER_ONLY,
+         'row': lambda a: (lambda m: (ref('I', m.group(1), 'VT'), num(a['TWN_MM']), None, None) if m else None)(re.match(r'^I0*(\d+)-', str(a['TWN_LR'] or '')))},
   # TDOT's Interstate mile posts ("I-40"; "SR840" is TN 840).
   'TN': {'layers': ['https://tnmap.tn.gov/ArcGIS/rest/services/TRANSPORTATION/TDOT_INTERSTATE_MILE_POSTS/MapServer/0'], 'where': '1=1',
          'licence': 'TDOT Interstate Mile Posts (TN GIS); ' + DISCLAIMER_ONLY,
@@ -437,8 +472,8 @@ SOURCES = {
                            legend_mile(field(a, 'TEXT_'), tenths='XX.X' in str(field(a, 'MUTCDNAME') or '')), text(field(a, 'CO_DESC')), text(field(a, 'DIRECTION')))},
 }
 # Recipes ready but not read, until the owner decides on their terms: Colorado is share-alike, Wisconsin says not for navigation, Wyoming is a
-# county's copy, New Jersey and Louisiana state no licence. Their states keep the OpenStreetMap markers. Take a state out of this line to read it.
-HELD = {st: SOURCES.pop(st) for st in ('CO', 'WI', 'WY', 'NJ', 'LA')}
+# county's copy, New Jersey and Louisiana state no licence, Oklahoma and South Carolina no terms of any kind. Their states keep the OpenStreetMap markers. Take a state out of this line to read it.
+HELD = {st: SOURCES.pop(st) for st in ('CO', 'WI', 'WY', 'NJ', 'LA', 'OK', 'SC')}
 
 # County mileposts from FHWA's ARNOLD road networks (public domain; geo.dot.gov Hosted/ARNOLD_<ST>_2019): each route's own measure (M) on its
 # line, so a permit end printed as a county milepost on a road with no DOT marker layer ("WHISKEY BOTTOM RD MP HOWARD 1.93", "AR-255 AT MP
@@ -525,7 +560,6 @@ HPMS_LICENCE = 'FHWA HPMS 2024 spatial, all sections (https://data.transportatio
 # measure does, so only its Interstates are read (and the per-state check still decides).
 HPMS_SIGNS = {'TX': (2,)}
 HPMS_SKIP = {'CA': 'California posts county postmiles',
-             'NJ': 'NJDOT\'s own layer has every route, and leaves the Turnpike part of I-95 out',
              'KY': 'Kentucky restarts its milepoints in each county', 'NV': 'Nevada restarts its milepoints in each county'}
 HPMS_MIN_CHECKS, HPMS_NEAR_MI, HPMS_AGREE = 20, 0.3, 0.9  # a class: at least 20 places, 90% of them within 0.3 mi
 HPMS_ROUTE_CHECKS, HPMS_CLASS_ROUTES = 5, 4                # a route: at least 5 places; a class: on at least 4 routes
@@ -789,6 +823,16 @@ def rows(st, feats, signed=None):
             out += [[p[0], p[1], route, round(r[1], 3), r[2], r[3], 'dot'] for route in routes if route]
     return out
 
+def fitting(markers):
+    """A sign inventory's markers without the misread ones: a sign goes when most of its own route's other signs 0.4 to 5 miles from it by value lie
+    farther off than those miles allow (a wrong number typed in, a turnpike's own count beside the route's). One with no such neighbour stays."""
+    by = {}
+    for r in markers: by.setdefault(r[2], []).append(r)
+    def fits(r):
+        near = [miles(r, q) <= 1.3 * abs(q[3] - r[3]) + 0.4 for q in by[r[2]] if 0.4 < abs(q[3] - r[3]) <= 5]
+        return not near or 2 * sum(near) >= len(near)
+    return [r for r in markers if fits(r)]
+
 def milestone_value(tags):
     """An OSM milestone's mile value: distance=72, "72 mi" (miles, the US norm), else None (km markers, no number)."""
     for k in ('distance', 'pk'):
@@ -895,6 +939,7 @@ def build(work, states, live, hpms=None):
                         if len(got) != s['count']: raise RuntimeError(f'{u}: fetched {len(got)} of the {s["count"]} rows it counts')
                         feats += got
                     dot = rows(st, feats, signed_table(src['signed']) if 'signed' in src else None)
+                    if src.get('inventory'): dot = fitting(dot)
                     if src.get('checked'):
                         good = hpms_good(st, dot, osm_rows(work, st), exit_rows(st))
                         dot = [r for r in dot if r[2] in good]

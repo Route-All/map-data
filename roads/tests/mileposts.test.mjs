@@ -94,9 +94,9 @@ print(json.dumps(out))`);
 test('mileposts: every published source names its licence, or says it has only a disclaimer; unverified ones are not built', () => {
   const lic = py(`print(json.dumps({st: s['licence'] for st, s in M.SOURCES.items()}))`);
   assert.deepEqual(Object.keys(lic).sort(), ['AK', 'AZ', 'CA', 'DE', 'FL', 'GA', 'HI', 'IA', 'ID', 'IL', 'IN', 'KS', 'KY', 'MA', 'MD', 'ME',
-    'MI', 'MN', 'MO', 'MT', 'NC', 'ND', 'NE', 'NH', 'NM', 'NV', 'OH', 'OR', 'SD', 'TN', 'UT', 'VA', 'WA', 'WV']);
+    'MI', 'MN', 'MO', 'MT', 'NC', 'ND', 'NE', 'NH', 'NM', 'NV', 'OH', 'OR', 'SD', 'TN', 'UT', 'VA', 'VT', 'WA', 'WV']);
   // Recipes ready, not read until the owner decides on their terms.
-  assert.deepEqual(py(`print(json.dumps(sorted(M.HELD)))`), ['CO', 'LA', 'NJ', 'WI', 'WY']);
+  assert.deepEqual(py(`print(json.dumps(sorted(M.HELD)))`), ['CO', 'LA', 'NJ', 'OK', 'SC', 'WI', 'WY']);
   assert.deepEqual(Object.keys(lic).filter((st) => lic[st] === 'unverified'), []);
   // Texas's terms forbid commercial use and passing the data on: its DOT layer is never a source (HPMS reads its Interstates).
   // PennDOT's are "not for commercial use or resale" (its open data item), wherever they are copied.
