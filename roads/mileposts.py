@@ -59,7 +59,7 @@ UNVERIFIED = 'unverified'
 # Terms that grant no reuse but forbid none, only disclaim accuracy: published on RouteAll's decision of 2026-12-18 (taken by its owner).
 DISCLAIMER_ONLY = 'the publisher states no licence, only a disclaimer; published on the owner\'s decision of 2026-12-18'
 
-NO_TERMS = 'the publisher states no terms at all; public on its open ArcGIS service'
+NO_TERMS = 'the publisher states no terms at all, on a public open service; published on the owner\'s decision of 2026-12-21'
 
 def ref(kind, number, st):
     """Our ref for a DOT's route: kind I / US / anything else (the state's own system), number "085", "14A", "35E". None when there is no number."""
@@ -400,8 +400,9 @@ SOURCES = {
                     'redistribution and commercial use permitted with credit (https://www.arcgis.com/home/item.html?id=ffa29b2c5b3147a4bc6dcdcfabd9eabc)',
          'row': lambda a: (ak_routes(a), num(a['Milepost_Number']), None, None)},
   # CDOT's reference points: whole miles of each highway ("025A" I-25) by the measure its signs follow; the signs themselves can stand a little off.
-  'CO': {'layers': ['https://dtdapps.codot.gov/server/rest/services/Webapps/open_data_sde/FeatureServer/19'], 'where': '1=1',
-         'licence': 'Colorado DOT Milepoints; open data, CC BY-SA 4.0 (https://www.arcgis.com/home/item.html?id=b399253b14f446fab6cdde8226795296)',
+  'CO': {'layers': ['https://dtdapps.codot.gov/server/rest/services/Webapps/open_data_sde/FeatureServer/19'], 'where': '1=1', 'exits': True,
+         'licence': 'Colorado DOT Milepoints, CC BY-SA 4.0 (https://www.arcgis.com/home/item.html?id=b399253b14f446fab6cdde8226795296; changed here: read as route, '
+                    'value and place); the "dot" markers in this file are shared under the same licence, https://creativecommons.org/licenses/by-sa/4.0/',
          'row': lambda a: (None if a['ROUTE'] in CO_SIDE else system_ref('CO', a['ROUTE'][:3], 'CO', CO_I, CO_US), num(a['REFPT']), None, None)},
   # FDOT's mile marker signs sit on its roadway ids; the signed route comes from its Interstate, US and state road layers, in that order.
   'FL': {'layers': ['https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/Mile_Markers_TDA/FeatureServer/0'], 'where': '1=1',
@@ -418,7 +419,7 @@ SOURCES = {
   # NJDOT's mileposts by its standard route id ("00000287__" I-287; another suffix is the other roadway, an express lane or a spur), at the tenths
   # its logs carry. I-95 is left out: most of it is the Turnpike, whose posts count the Turnpike's own miles.
   'NJ': {'layers': ['https://services.arcgis.com/HggmsDF7UJsNN1FK/arcgis/rest/services/New_Jersey_Standard_Route_Id_And_Milepost/FeatureServer/0'],
-         'where': "ROUTE_SUBT IN (1,2,3) AND SRI LIKE '________!_!_' ESCAPE '!' AND SRI <> '00000095__'",
+         'where': "ROUTE_SUBT IN (1,2,3) AND SRI LIKE '________!_!_' ESCAPE '!' AND SRI <> '00000095__'", 'exits': True,
          'licence': 'NJDOT New Jersey Standard Route Id and Milepost; ' + DISCLAIMER_ONLY,
          'row': lambda a: (ref({1: 'I', 2: 'US', 3: 'NJ'}[int(a['ROUTE_SUBT'])], str(a['SRI'])[:8], 'NJ'), num(a['MP']), None, None)},
   # WisDOT's mile marker signs ("IH 39", "USH 51", "STH 29"): freeways and expressways.
@@ -428,7 +429,7 @@ SOURCES = {
   # WYDOT's own mileposts (its linear reference system, whole miles) under every name a stretch is signed with, as Teton County's copy serves them:
   # WYDOT's download page (gis.wyoroad.info/data) refuses this build. Where US routes run along an Interstate they carry its posts.
   'WY': {'layers': ['https://services9.arcgis.com/6ukHJ1QHS9lvQoRO/arcgis/rest/services/WYDOT_Roadway_Names_Mileposts_SHP_view/FeatureServer/0'],
-         'where': "MILEPOST = FLOOR(MILEPOST) AND LRS_ROUTE LIKE 'ML%' AND (FULL_NAME LIKE 'I %' OR FULL_NAME LIKE 'US %' OR FULL_NAME LIKE 'WY %')",
+         'where': "MILEPOST = FLOOR(MILEPOST) AND LRS_ROUTE LIKE 'ML%' AND (FULL_NAME LIKE 'I %' OR FULL_NAME LIKE 'US %' OR FULL_NAME LIKE 'WY %')", 'exits': True,
          'licence': 'WYDOT mileposts (Enterprise Linear Referencing System), from Teton County Emergency Management\'s copy; ' + DISCLAIMER_ONLY,
          'row': lambda a: (named(a['FULL_NAME'], 'WY'), num(a['MILEPOST']), None, None)},
   # LaDOTD's mile points: its measure at whole miles, "not meant to be an accurate representation of mile marker sign locations". So only routes
@@ -455,10 +456,10 @@ SOURCES = {
   'VT': {'layers': ['https://maps.vtrans.vermont.gov/arcgis/rest/services/Master/General/FeatureServer/42'], 'where': "TWN_LR LIKE 'I%'",
          'licence': 'VTrans Mile Points, 1-mile, for reference use only (https://www.arcgis.com/home/item.html?id=442070a4cb8b44979ff4f213b839bc09); ' + DISCLAIMER_ONLY,
          'row': lambda a: (lambda m: (ref('I', m.group(1), 'VT'), num(a['TWN_MM']), None, None) if m else None)(re.match(r'^I0*(\d+)-', str(a['TWN_LR'] or '')))},
-  # TDOT's Interstate mile posts ("I-40"; "SR840" is TN 840).
+  # TDOT's Interstate mile posts ("I-40"). "SR840" is signed I-840 today; permits may still print the state number, so its posts carry both.
   'TN': {'layers': ['https://tnmap.tn.gov/ArcGIS/rest/services/TRANSPORTATION/TDOT_INTERSTATE_MILE_POSTS/MapServer/0'], 'where': '1=1',
          'licence': 'TDOT Interstate Mile Posts (TN GIS); ' + DISCLAIMER_ONLY,
-         'row': lambda a: (named(field(a, 'NBR_RTE'), 'TN'), num(field(a, 'MILEPOST')), None, None)},
+         'row': lambda a: (lambda r: (['I 840', r] if r == 'TN 840' else r, num(field(a, 'MILEPOST')), None, None))(named(field(a, 'NBR_RTE'), 'TN'))},
   # VDOT's statewide sign inventory (late 2000s): Interstates and some primaries. Its notice says the files serve the Commonwealth's business
   # and VDOT divisions set allowable uses, without forbidding others.
   'VA': {'layers': ['https://services.arcgis.com/p5v98VHDX9Atv3l7/ArcGIS/rest/services/Mile_Marker_Signs/FeatureServer/0'], 'where': '1=1',
@@ -471,10 +472,6 @@ SOURCES = {
          'row': lambda a: (ref({'IS': 'I', 'US': 'US'}.get(field(a, 'SYS'), 'WV'), field(a, 'ROUTE'), 'WV'),
                            legend_mile(field(a, 'TEXT_'), tenths='XX.X' in str(field(a, 'MUTCDNAME') or '')), text(field(a, 'CO_DESC')), text(field(a, 'DIRECTION')))},
 }
-# Recipes ready but not read, until the owner decides on their terms: Colorado is share-alike, Wisconsin says not for navigation, Wyoming is a
-# county's copy, New Jersey and Louisiana state no licence, Oklahoma and South Carolina no terms of any kind. Their states keep the OpenStreetMap markers. Take a state out of this line to read it.
-HELD = {st: SOURCES.pop(st) for st in ('CO', 'WI', 'WY', 'NJ', 'LA', 'OK', 'SC')}
-
 # County mileposts from FHWA's ARNOLD road networks (public domain; geo.dot.gov Hosted/ARNOLD_<ST>_2019): each route's own measure (M) on its
 # line, so a permit end printed as a county milepost on a road with no DOT marker layer ("WHISKEY BOTTOM RD MP HOWARD 1.93", "AR-255 AT MP
 # SEBASTIAN 5.35") can be placed. One marker at each whole mile and at both ends of every section. MD 572720b9 / 36e6e86f and AR fba3d9f1 were
@@ -823,6 +820,36 @@ def rows(st, feats, signed=None):
             out += [[p[0], p[1], route, round(r[1], 3), r[2], r[3], 'dot'] for route in routes if route]
     return out
 
+# Posts that also stand for another number: where two routes share one road, the signs on the ground count one of them (Georgia's US 82 runs on
+# SR 520's posts, North Carolina's US 220 on I-73's), and a permit can print either. shared-posts.json holds, by state, the route whose posts they
+# are and the other number, with the county and the run of post values over which our own road map has both numbers on the piece of road at each
+# post (three posts at least: a crossing road is never a run). It adds those posts again under the other number, but never for a number that has
+# posts of its own in the state, nor for an Interstate, which counts its own miles on its own signs (I-285 runs on US 52 in North Carolina, and
+# a layer that has no I-285 posts is missing them): then which set a permit means is not known.
+SHARED = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shared-posts.json')
+
+def shared_posts(st, dot, table=None):
+    """Copies of this state's DOT posts under the other number of a shared stretch (shared-posts.json)."""
+    if table is None: table = json.load(open(SHARED)) if os.path.exists(SHARED) else {}
+    own = {r[2] for r in dot if r[6] == 'dot'}
+    out = []
+    for r in dot:
+        for other, county, lo, hi in (table.get(st) or {}).get(r[2] or '', []):
+            if r[6] == 'dot' and other not in own and not other.startswith('I ') and (county is None or county == r[4]) and lo - 0.01 <= r[3] <= hi + 0.01: out.append([*r[:2], other, *r[3:]])
+    return out
+
+def exits_disagree(markers, exits):
+    """Routes whose own mile-numbered exits say a DOT measure is not the posted milepost: at least HPMS_ROUTE_CHECKS exits meet a marker of their
+    number, and fewer than EXIT_AGREE of them within EXIT_NEAR_MI of it (New Jersey's I-78 log runs a mile ahead of its exits). A route with too
+    few exits to judge is left as it is."""
+    at, res = {}, {}
+    for r in markers:
+        if r[3] == int(r[3]): at.setdefault((r[2], int(r[3])), []).append(r)
+    for e in exits:
+        ps = at.get((e[2], int(e[3])))
+        if ps: res.setdefault(e[2], []).append(min(miles(e, p) for p in ps) <= EXIT_NEAR_MI)
+    return {r for r, oks in res.items() if len(oks) >= HPMS_ROUTE_CHECKS and sum(oks) < EXIT_AGREE * len(oks)}
+
 def fitting(markers):
     """A sign inventory's markers without the misread ones: a sign goes when most of its own route's other signs 0.4 to 5 miles from it by value lie
     farther off than those miles allow (a wrong number typed in, a turnpike's own count beside the route's). One with no such neighbour stays."""
@@ -940,6 +967,10 @@ def build(work, states, live, hpms=None):
                         feats += got
                     dot = rows(st, feats, signed_table(src['signed']) if 'signed' in src else None)
                     if src.get('inventory'): dot = fitting(dot)
+                    if src.get('exits'):
+                        off = exits_disagree(dot, exit_rows(st))
+                        if off: dot = [r for r in dot if r[2] not in off]; notes.append(f"{st}: left out, its exits disagree: {', '.join(sorted(off))}")
+                    dot += shared_posts(st, dot)
                     if src.get('checked'):
                         good = hpms_good(st, dot, osm_rows(work, st), exit_rows(st))
                         dot = [r for r in dot if r[2] in good]

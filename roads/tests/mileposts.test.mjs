@@ -93,15 +93,15 @@ print(json.dumps(out))`);
 
 test('mileposts: every published source names its licence, or says it has only a disclaimer; unverified ones are not built', () => {
   const lic = py(`print(json.dumps({st: s['licence'] for st, s in M.SOURCES.items()}))`);
-  assert.deepEqual(Object.keys(lic).sort(), ['AK', 'AZ', 'CA', 'DE', 'FL', 'GA', 'HI', 'IA', 'ID', 'IL', 'IN', 'KS', 'KY', 'MA', 'MD', 'ME',
-    'MI', 'MN', 'MO', 'MT', 'NC', 'ND', 'NE', 'NH', 'NM', 'NV', 'OH', 'OR', 'SD', 'TN', 'UT', 'VA', 'VT', 'WA', 'WV']);
-  // Recipes ready, not read until the owner decides on their terms.
-  assert.deepEqual(py(`print(json.dumps(sorted(M.HELD)))`), ['CO', 'LA', 'NJ', 'OK', 'SC', 'WI', 'WY']);
+  assert.deepEqual(Object.keys(lic).sort(), ['AK', 'AZ', 'CA', 'CO', 'DE', 'FL', 'GA', 'HI', 'IA', 'ID', 'IL', 'IN', 'KS', 'KY', 'LA', 'MA', 'MD', 'ME',
+    'MI', 'MN', 'MO', 'MT', 'NC', 'ND', 'NE', 'NH', 'NJ', 'NM', 'NV', 'OH', 'OK', 'OR', 'SC', 'SD', 'TN', 'UT', 'VA', 'VT', 'WA', 'WI', 'WV', 'WY']);
+  // Colorado's layer is share-alike: its file says the markers are shared under the same licence.
+  assert.match(lic.CO, /CC BY-SA 4\.0.*shared under the same licence/);
   assert.deepEqual(Object.keys(lic).filter((st) => lic[st] === 'unverified'), []);
   // Texas's terms forbid commercial use and passing the data on: its DOT layer is never a source (HPMS reads its Interstates).
   // PennDOT's are "not for commercial use or resale" (its open data item), wherever they are copied.
   assert.ok(!('TX' in lic) && !('PA' in lic));
-  for (const [st, l] of Object.entries(lic)) assert.match(l, /public domain|CC0|CC BY|open data|public information|no restrictions|Distribution Liability|only a disclaimer; published on the owner's decision of 2026-12-18/, st);
+  for (const [st, l] of Object.entries(lic)) assert.match(l, /public domain|CC0|CC BY|open data|public information|no restrictions|Distribution Liability|only a disclaimer; published on the owner's decision of 2026-12-18|no terms at all, on a public open service; published on the owner's decision of 2026-12-21/, st);
   // An unverified layer is never fetched, and its state gets no DOT file.
   const got = py(`M.stamp = lambda *a: (_ for _ in ()).throw(AssertionError('fetched'))
 M.SOURCES['NC']['licence'] = M.UNVERIFIED
@@ -236,14 +236,14 @@ print(json.dumps([
     ['GA 1', 8, 'MUSCOGEE', null], 'I 75',
     ['I 57', 57, null, 'N'], null,
     ['I 70', 16, 'FREDERICK', null], ['I 95', 100, 'PENOBSCOT', 'NB'],
-    ['I 40', 355, null, null], 'TN 840', ['I 64', 10, null, 'E'], 'US 13',
+    ['I 40', 355, null, null], ['I 840', 'TN 840'], ['I 64', 10, null, 'E'], 'US 13',
     ['I 77', 10, 'KANAWHA', 'N'], ['US 19', 69],
     133, ['I 84', 'US 30', 'OR 201'],
     [['US 2', 5], ['MT 16', 5]], ['US 2'], null]);
 });
 
 test('mileposts: AK, CO, FL, KS, LA, NE, NH, NJ, WI, WY and the DE / IL legends, from the layers\' own sample features (2026-12-20)', () => {
-  const got = py(`S_ = {**M.SOURCES, **M.HELD}
+  const got = py(`S_ = M.SOURCES
 fl = {'12075000': [(0, 34, ['I 75']), (0, 34, ['FL 93'])]}
 at = {'geometry': {'x': -82, 'y': 26}}
 print(json.dumps([
@@ -267,4 +267,55 @@ print(json.dumps([
     ['I 80', 305], 'NE 64', null, null, ['I 89', 'US 3', 'NH 111', 'NH 12A', null, null],
     ['I 287', 67.5], 'NJ 18', ['US 51', 61, 'DANE', 'NORTHBOUND'], 'WI 29', ['US 287', 401],
     [77, 8.5, 16], [57, 74, 123.5, 19.8, null, null, null]]);
+});
+
+test('mileposts: Kentucky parkways, Vermont, Oklahoma and South Carolina, from the layers\' own sample features (2026-12-21)', () => {
+  const got = py(`S_ = M.SOURCES
+ok = {'72-38': [(0, 12.5, ['I 44'])], '55-01': [(0, 8.1, ['US 412'])]}
+at = {'geometry': {'x': -97, 'y': 36}}
+print(json.dumps([
+  S_['KY']['row']({'RTNAME': 'WK-9001', 'MILEPOINT': 39, 'CO_NUMBER': 47}), S_['KY']['row']({'RTNAME': 'BG-9002', 'MILEPOINT': 1, 'CO_NUMBER': 1})[0],
+  S_['KY']['row']({'RTNAME': 'CR-1234', 'MILEPOINT': 1, 'CO_NUMBER': 1})[0], S_['KY']['row']({'RTNAME': 'KY-90', 'MILEPOINT': 3, 'CO_NUMBER': 27})[0],
+  S_['VT']['row']({'TWN_LR': 'I089-SB', 'TWN_MM': 12}), S_['VT']['row']({'TWN_LR': 'US7-10', 'TWN_MM': 3}),
+  [r[2:4] for r in M.rows('OK', [{'attributes': {'ROUTEID': '72-38', 'BEG_MI': 3.2, 'ASSETCOMMENT': '221'}, **at},
+                                  {'attributes': {'ROUTEID': '55-01', 'BEG_MI': 1.0, 'ASSETCOMMENT': '12.5'}, **at},
+                                  {'attributes': {'ROUTEID': '55-01', 'BEG_MI': 1.0, 'ASSETCOMMENT': 'MM 12 REPLACED'}, **at},
+                                  {'attributes': {'ROUTEID': '99-99', 'BEG_MI': 1.0, 'ASSETCOMMENT': '5'}, **at}], ok)],
+  [M.ok_route(x) for x in ('I044', 'U412', 'S375', 'S003E', 'T001', None)],
+  S_['SC']['row']({'Route': 'AIKEN I-20', 'MilePoint': 5, 'Road_Direc': 'EB'}), S_['SC']['row']({'Route': 'AIKEN US-1', 'MilePoint': 5, 'Road_Direc': 'EB'}),
+  [S_[st].get('inventory', False) for st in ('OK', 'SC', 'VT')],
+]))`);
+  assert.deepEqual(got, [['WK 9001', 39, '047', null], 'BG 9002', null, 'KY 90',
+    ['I 89', 12, null, null], null,
+    [['I 44', 221], ['US 412', 12.5]],
+    ['I 44', 'US 412', 'OK 375', 'OK 3E', null, null],
+    ['I 20', 5, 'AIKEN', 'EB'], null,
+    [true, true, false]]);
+});
+
+test('mileposts: a sign inventory loses the sign that disagrees with its neighbours, keeps the lone one', () => {
+  // I 44 signs one mile apart along a meridian (69 mi to a degree), one typed as 24 where 27 stands, and a lone sign on OK 3.
+  const got = py(`m = [[35 + i / 69, -97.0, 'I 44', 20 + i, None, None, 'dot'] for i in range(10)]
+m[7] = [*m[7][:3], 24, *m[7][4:]]
+m.append([36.0, -96.0, 'OK 3', 5, None, None, 'dot'])
+print(json.dumps(sorted((r[2], r[3]) for r in M.fitting(m))))`);
+  assert.deepEqual(got, [['I 44', 20], ['I 44', 21], ['I 44', 22], ['I 44', 23], ['I 44', 24], ['I 44', 25], ['I 44', 26], ['I 44', 28], ['I 44', 29], ['OK 3', 5]]);
+});
+
+test('mileposts: posts of a shared stretch also stand for the other number, only over its run and county, never for a number with posts of its own nor an Interstate', () => {
+  const got = py(`t = {'GA': {'GA 520': [['US 82', 'DOUGHERTY', 2, 4], ['I 75', 'DOUGHERTY', 2, 4]], 'GA 3': [['US 19', None, 10, 12], ['GA 300', None, 10, 12]]}}
+dot = [[31.5, -84.1, 'GA 520', v, c, None, 'dot'] for v, c in ((1, 'DOUGHERTY'), (2, 'DOUGHERTY'), (4, 'DOUGHERTY'), (5, 'DOUGHERTY'), (3, 'WORTH'))]
+dot += [[31.6, -84.2, 'GA 3', 11, 'MITCHELL', None, 'dot'], [31.7, -84.3, 'GA 300', 2, 'DOUGHERTY', None, 'dot'], [31.6, -84.2, 'GA 3', 11, 'MITCHELL', None, 'osm']]
+print(json.dumps(sorted((r[2], r[3], r[4]) for r in M.shared_posts('GA', dot, t))))`);
+  assert.deepEqual(got, [['US 19', 11, 'MITCHELL'], ['US 82', 2, 'DOUGHERTY'], ['US 82', 4, 'DOUGHERTY']]);
+});
+
+test('mileposts: a DOT measure is left out on a route whose own exits disagree with it; a route with too few exits stays', () => {
+  // I 78's markers a mile and a half ahead of its exits (as New Jersey's log runs), I 80's where its exits are, NJ 55 with only two exits.
+  const got = py(`mk = lambda rt, lng, off: [[40.0, lng + i / 52.0, rt, float(i), None, None, 'dot'] for i in range(40)]
+ex = lambda rt, lng, off, n: [[40.0, lng + (i + off) / 52.0, rt, float(i), None, None, 'exit'] for i in range(3, 3 + n)]
+m = mk('I 78', -75.0, 0) + mk('I 80', -74.0, 0) + mk('NJ 55', -73.0, 0)
+e = ex('I 78', -75.0, 1.5, 8) + ex('I 80', -74.0, 0.4, 8) + ex('NJ 55', -73.0, 3.0, 2)
+print(json.dumps(sorted(M.exits_disagree(m, e))))`);
+  assert.deepEqual(got, ['I 78']);
 });
