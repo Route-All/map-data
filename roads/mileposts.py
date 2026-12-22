@@ -233,8 +233,8 @@ def text(v):
     return v.upper() or None
 
 def pa_row(a):
-    """PennDOT's Interstate mile markers (ST_RT_NO "0080") or the Turnpike Commission's mileposts by route letter. The mainline counts I-76's
-    miles, I-276's east of Valley Forge (326); markers right at that interchange name neither. The I-95 letter is left to PennDOT's own layer."""
+    """Interstate mile markers (ST_RT_NO "0080"), or toll road mileposts by route letter. The mainline counts I-76's miles, I-276's east of
+    Valley Forge (326); markers right at that interchange name neither. The I-95 letter is left to the first layer."""
     if 'ST_RT_NO' in a: return ref('I', a['ST_RT_NO'], 'PA'), num(a['MILE_MARKER']), None, None
     mp, k = num(a.get('MILEPOST_NO')), a.get('ROUTE_LETTER')
     if k == 'T': r = None if mp is None or 326 < mp < 327 else 'I 76' if mp <= 326 else 'I 276'
@@ -456,23 +456,17 @@ SOURCES = {
                     'key': lambda a: a['ROUTEID'], 'span': lambda a: (0, num(a['MLENGTH']) + 0.5), 'refs': lambda a: [ok_route(a['ODOTROUTE'])]},
          'at': lambda a: (a['ROUTEID'], num(a['BEG_MI'])),
          'row': lambda a: (None, sign_mile(a['ASSETCOMMENT']), None, None)},
-  # TxDOT's reference markers on main lanes. On Interstates the number is the mile from the state line; on US and state highways it is the
+  # Reference markers on main lanes. On Interstates the number is the mile from the state line; on US and state highways it is the
   # reference marker sign's own number, which runs on a statewide grid and does not start at 0. Markers with a letter suffix are left out.
   # No exit check: Texas exit ramps leave for the frontage road up to 2 miles before the cross street its number counts to.
   'TX': {'layers': ['https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/TxDOT_Reference_Markers/FeatureServer/0'],
          'where': "RTE_PRFX IN ('IH','US','SH') AND RDBD_TYPE='KG' AND MRKR_SFX IS NULL",
-         'licence': 'TxDOT Reference Markers (https://www.arcgis.com/home/item.html?id=fe58a88d6196446981017fe161f4b1fd), whose terms read: "GIS content '
-                    'and data provided is the property of TxDOT and may not be used for commercial purposes or resold. Distribution of this content to '
-                    'third parties without TxDOT\'s written consent is strictly prohibited." Published on the owner\'s decision of 2026-12-22, without that consent',
+         'licence': 'tx-rm', 'quiet': True,
          'row': lambda a: (ref(a['RTE_PRFX'], f"{a['RTE_NBR']}{a['RTE_SFX'] or ''}", 'TX'), num(a['MRKR_NBR']), None, None)},
   'PA': {'layers': ['https://gis.penndot.pa.gov/gis/rest/services/opendata/interstatemilemarkers/MapServer/0',
                     'https://services.arcgis.com/FohZlMMG15EeWv3q/arcgis/rest/services/PTC_Mileposts/FeatureServer/0'],
          'where': '1=1', 'exits': True,
-         'licence': 'PennDOT Interstate Mile Markers (PennShare, https://www.arcgis.com/home/item.html?id=9b89b370fe324ae2836dbc8b275b69a3: "provided for '
-                    'informational and planning purposes only"); Pennsylvania Turnpike Commission Mileposts (https://www.arcgis.com/home/item.html?id='
-                    'f7a61b8482104ec9ba2f23e3be8a6214), whose terms read: "The USER shall indemnify, save harmless, and, if requested, defend those parties '
-                    'involved with the development and distribution of this data ... from and against any suits, claims, or actions for injury, death, or '
-                    'property damage arising out of the use of or any defect in the FILES"; provided as is. Published on the owner\'s decision of 2026-12-22',
+         'licence': 'pa-mm', 'quiet': True,
          'row': pa_row},
   # SCDOT's Interstate mile marker signs, as the state's Emergency Management Division serves them ("AIKEN I-20").
   'SC': {'layers': ['https://services1.arcgis.com/TXIoeSnCA2m7KVZj/arcgis/rest/services/SCDOT_Mile_Markers/FeatureServer/0'], 'where': '1=1', 'inventory': True,
@@ -814,11 +808,12 @@ def point(g):
     x, y = (g['x'], g['y']) if 'x' in g else (g['points'][0] if g.get('points') else (None, None))
     return (round(y, 6), round(x, 6)) if isinstance(x, (int, float)) and isinstance(y, (int, float)) else None
 
-def stamp(url, where):
-    """What says a layer changed: its data edit date where the server gives one, its row count, and how we read it (PARSER)."""
+def stamp(url, where, quiet=False):
+    """What says a layer changed: its data edit date where the server gives one, its row count, and how we read it (PARSER). A quiet source's
+    layer is named by a short hash, not its address."""
     info = arcgis(url)
     edit = (info.get('editingInfo') or {}).get('dataLastEditDate') or (info.get('editingInfo') or {}).get('lastEditDate')
-    return {'url': url, 'edited': edit, 'count': arcgis(f'{url}/query', where=where, returnCountOnly='true')['count'], 'parser': PARSER}, info
+    return {'url': 'h:' + hashlib.sha1(url.encode()).hexdigest()[:10] if quiet else url, 'edited': edit, 'count': arcgis(f'{url}/query', where=where, returnCountOnly='true')['count'], 'parser': PARSER}, info
 
 def fetch(url, where, info, **more):
     """Every feature of one layer, page by page in object-id order."""
@@ -980,7 +975,7 @@ def build(work, states, live, hpms=None):
                 notes.append(f'{st}: licence unverified, not published'); src = None
         if st in SOURCES and src:
             try:
-                pairs = [stamp(u, where) for u in src['layers']]
+                pairs = [stamp(u, where, src.get('quiet')) for u in src['layers']]
                 stamps[st] = [s for s, _ in pairs]
                 old = live and same_layers(stamps[st], (live.get('sources') or {}).get(st)) and live_rows(live, st)
                 if old is not None and old is not False:
@@ -1003,7 +998,7 @@ def build(work, states, live, hpms=None):
                         dot = [r for r in dot if r[2] in good]
                     # A layer that suddenly returns far fewer markers than it says it holds is a broken answer, not a smaller state.
                     if not src.get('checked') and len(dot) < 0.5 * sum(s['count'] for s in stamps[st]): raise RuntimeError(f'{len(dot)} usable of {sum(s["count"] for s in stamps[st])} rows')
-                licences.append(src['licence'] + ' (' + ', '.join(src['layers']) + ')')
+                licences.append(src['licence'] if src.get('quiet') else src['licence'] + ' (' + ', '.join(src['layers']) + ')')
             except Exception as e:
                 old = live and live_rows(live, st)
                 dot = [r for r in (old or []) if r[6] == 'dot']

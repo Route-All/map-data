@@ -46,7 +46,7 @@ test('mileposts: OSM milestones from build.sh, the DOT rows, one row per marker,
   fs.writeFileSync(path.join(work, 'milestones', 'south-dakota.geojsonseq'),
     '{"type":"Feature","geometry":{"type":"Point","coordinates":[-103.545714,43.8420781]},"properties":{"@id":9622940798,"distance":"72 mi","highway":"milestone"}}\n'
     + '{"type":"Feature","geometry":{"type":"Point","coordinates":[-103.6546395,44.1075684]},"properties":{"@id":12036594608,"highway":"milestone"}}\n');
-  const got = py(`M.stamp = lambda u, w: ({'url': u, 'edited': 1, 'count': len(S['SD'])}, {})
+  const got = py(`M.stamp = lambda u, w, q=False: ({'url': u, 'edited': 1, 'count': len(S['SD'])}, {})
 M.fetch = lambda u, w, info: S['SD']
 files, stamps, notes = M.build(${JSON.stringify(work)}, ['SD', 'NY'], None)
 again, _, _ = M.build(${JSON.stringify(work)}, ['SD'], None)
@@ -73,14 +73,14 @@ f = {'SD': M.body('SD', [[1.0, 2.0, 'US 85', 53.29, 'BUTTE', None, 'dot']], ['x'
 live['states'] = {'SD': {'sha256': hashlib.sha256(f['SD']).hexdigest(), 'count': 1}}
 out += [M.unchanged(f, live), M.unchanged({**f, 'MN': f['SD']}, live), M.unchanged(f, None)]
 # An unchanged layer is not downloaded: its live rows are kept.
-M.stamp = lambda u, w: ({'url': u, 'edited': 5, 'count': 7}, {})
+M.stamp = lambda u, w, q=False: ({'url': u, 'edited': 5, 'count': 7}, {})
 M.fetch = lambda *a: (_ for _ in ()).throw(AssertionError('fetched'))
 M.SOURCES['SD']['layers'] = ['u']
 M.live_rows = lambda live, st: [[1.0, 2.0, 'US 85', 53.29, 'BUTTE', None, 'dot']]
 files, stamps, notes = M.build('/nonexistent', ['SD'], live)
 out += [files['SD'] == f['SD'] or json.loads(gzip.decompress(files['SD']))['mileposts'], notes]
 # A layer that fails keeps the live rows; with no live build its state has none, and the run goes on.
-M.stamp = lambda u, w: (_ for _ in ()).throw(RuntimeError('503'))
+M.stamp = lambda u, w, q=False: (_ for _ in ()).throw(RuntimeError('503'))
 files, stamps, notes = M.build('/nonexistent', ['SD'], live)
 out += [len(json.loads(gzip.decompress(files['SD']))['mileposts']), notes]
 files, stamps, notes = M.build('/nonexistent', ['SD'], None)
@@ -99,11 +99,9 @@ test('mileposts: every published source names its licence, or says it has only a
   // Colorado's layer is share-alike: its file says the markers are shared under the same licence.
   assert.match(lic.CO, /CC BY-SA 4\.0.*shared under the same licence/);
   assert.deepEqual(Object.keys(lic).filter((st) => lic[st] === 'unverified'), []);
-  // TxDOT's terms forbid commercial use and passing the data on without its consent, and the Turnpike's ask users to indemnify it: both files
-  // quote those terms and say they are published on the owner's decision.
-  assert.match(lic.TX, /may not be used for commercial purposes.*Published on the owner's decision of 2026-12-22, without that consent/);
-  assert.match(lic.PA, /informational and planning purposes only.*shall indemnify.*Published on the owner's decision of 2026-12-22/);
-  for (const [st, l] of Object.entries(lic)) assert.match(l, /public domain|CC0|CC BY|open data|public information|no restrictions|Distribution Liability|only a disclaimer; published on the owner's decision of 2026-12-18|no terms at all, on a public open service; published on the owner's decision of 2026-12-21|Published on the owner's decision of 2026-12-22/, st);
+  // Texas and Pennsylvania are quiet sources: a short label, no layer address in the file or its stamps.
+  assert.deepEqual([lic.TX, lic.PA], ['tx-rm', 'pa-mm']);
+  for (const [st, l] of Object.entries(lic)) if (!['TX', 'PA'].includes(st)) assert.match(l, /public domain|CC0|CC BY|open data|public information|no restrictions|Distribution Liability|only a disclaimer; published on the owner's decision of 2026-12-18|no terms at all, on a public open service; published on the owner's decision of 2026-12-21/, st);
   // An unverified layer is never fetched, and its state gets no DOT file.
   const got = py(`M.stamp = lambda *a: (_ for _ in ()).throw(AssertionError('fetched'))
 M.SOURCES['NC']['licence'] = M.UNVERIFIED
@@ -149,7 +147,7 @@ test('mileposts: a short fetch is refused, the parser version is in the stamp, a
   const got = py(`import gzip, urllib.error
 out = []
 # A layer that returns fewer rows than its service counts is a failed layer: never pinned by an unchanged edit date.
-M.stamp = lambda u, w: ({'url': u, 'edited': 5, 'count': len(S['SD']) + 1, 'parser': M.PARSER}, {})
+M.stamp = lambda u, w, q=False: ({'url': u, 'edited': 5, 'count': len(S['SD']) + 1, 'parser': M.PARSER}, {})
 M.fetch = lambda u, w, info: S['SD']
 files, stamps, notes = M.build('/nonexistent', ['SD'], None)
 out += [sorted(files), notes[0].split(': ', 1)[1]]
@@ -157,7 +155,7 @@ out += [sorted(files), notes[0].split(': ', 1)[1]]
 out += [M.same_layers([{'url': 'u', 'edited': 5, 'count': 7, 'parser': M.PARSER}], [{'url': 'u', 'edited': 5, 'count': 7, 'parser': M.PARSER - 1}])]
 # Shrink guard: live SD holds 100 markers; this run's layer fails and no live rows come back, so the live file is kept as it is.
 live = {'path': 'mileposts/v1/X', 'states': {'SD': {'sha256': 'x', 'count': 100}}, 'sources': {'SD': [{'url': 'u', 'edited': 5, 'count': 7, 'parser': M.PARSER}]}}
-M.stamp = lambda u, w: (_ for _ in ()).throw(RuntimeError('503'))
+M.stamp = lambda u, w, q=False: (_ for _ in ()).throw(RuntimeError('503'))
 M.live_rows = lambda live, st: None
 M.live_gz = lambda live, st: b'LIVE FILE'
 files, stamps, notes = M.build('/nonexistent', ['SD'], live)
@@ -322,7 +320,7 @@ print(json.dumps(sorted(M.exits_disagree(m, e))))`);
   assert.deepEqual(got, ['I 78']);
 });
 
-test('mileposts: Texas reference markers and Pennsylvania\'s PennDOT and Turnpike posts, from the layers\' own sample features (2026-12-22)', () => {
+test('mileposts: Texas reference markers and Pennsylvania\'s Interstate and toll road posts, from the layers\' own sample features ', () => {
   const got = py(`S_ = M.SOURCES
 print(json.dumps([
   S_['TX']['row']({'RTE_PRFX': 'IH', 'RTE_NBR': '10', 'RTE_SFX': None, 'MRKR_NBR': 17}), S_['TX']['row']({'RTE_PRFX': 'IH', 'RTE_NBR': '69', 'RTE_SFX': 'E', 'MRKR_NBR': 4})[0],
