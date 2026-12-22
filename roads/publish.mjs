@@ -1,5 +1,5 @@
 // Uploads a finished build (build.sh output) to R2 and makes it live. The one publish entry for
-// roads, places (KIND=pois), traffic signals (KIND=signals), road names (KIND=names), ingest files (KIND=ingest), freeway exits (KIND=exits), frontage roads (KIND=frontage), bridges (KIND=bridges), mileposts (KIND=mileposts), railroad crossings (KIND=rail) and fuel (KIND=fuel), for scheduled and manual runs alike:
+// roads, places (KIND=pois), traffic signals (KIND=signals), road names (KIND=names), ingest files (KIND=ingest), freeway exits (KIND=exits), frontage roads (KIND=frontage), bridges (KIND=bridges), the junction index (KIND=junctions), mileposts (KIND=mileposts), railroad crossings (KIND=rail) and fuel (KIND=fuel), for scheduled and manual runs alike:
 //   R2_S3_ENDPOINT=… R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… node publish.mjs   R2's S3 API
 //   ROLLBACK=1 …   allows a build from older sources than the live one
 //   STORE_DIR=<folder> node publish.mjs                                           the same, into a folder
@@ -38,7 +38,7 @@ const ROLLBACK = process.env.ROLLBACK === '1';
 const KIND = process.env.KIND ?? 'roads';
 
 /*
-  Content-addressed data (road tiles v2, state boundaries; plan 1.5, spec section 5): each object is named by its
+  Content-addressed data (road tiles v2, state boundaries, the junction index; plan 1.5, spec section 5): each object is named by its
   SHA-256 and never changes, a build is a manifest listing the objects it uses (for roads v2, through its block
   manifests), and <prefix>/current.json points at the live manifest. A new build uploads only objects not already there, then its manifest, then the pointer LAST.
   Clean-up is mark-and-sweep in the same lock: keep every manifest built in the last RETAIN_DAYS plus the current and
@@ -71,6 +71,17 @@ const BOUNDARIES = {
   folders: ['objects/'],
   // `crossings` (crossings.mjs): where numbered routes cross state lines, published with the grid it was built against.
   objects: async (m) => [m.index, ...Object.values(m.blocks), ...(m.crossings ? [m.crossings] : [])], local: (o) => o.key.split('/').pop(),
+};
+// The junction index (junctions.mjs): per state, a crossings object and up to 64 buckets of road pairs.
+const JUNCTIONS = {
+  prefix: 'junctions/v1', manifest: () => path.join(WORK, 'junctions', 'manifest.json'), dir: () => path.join(WORK, 'junctions', 'objects'),
+  folders: ['objects/'],
+  objects: async (m) => {
+    // A build of a few states (STATES=…) would take every other state out of the live index.
+    if (m.partial) throw new Error(`junctions build ${m.buildId} is partial (${Object.keys(m.states).join(' ')}); not publishing`);
+    return Object.values(m.states).flatMap((s) => [s.crossings, ...Object.values(s.buckets)]);
+  },
+  local: (o) => o.key.split('/').pop(),
 };
 /** Runs fn over items, at most n at a time; results in order. */
 async function pool(items, n, fn) {
@@ -108,7 +119,7 @@ if (process.env.R2_ACCESS_KEY_ID || process.env.STORE_DIR) {
   const { openStore, withLock } = await import('./store.mjs');
   const store = await openStore(process.env.STORE_DIR);
   const run = KIND === 'fuel' ? publishFuel : KIND === 'roads2' ? (st, h) => publishAddressed(st, h, ROADS_V2)
-    : KIND === 'boundaries' ? (st, h) => publishAddressed(st, h, BOUNDARIES) : KIND === 'signals' ? publishSignals
+    : KIND === 'boundaries' ? (st, h) => publishAddressed(st, h, BOUNDARIES) : KIND === 'junctions' ? (st, h) => publishAddressed(st, h, JUNCTIONS) : KIND === 'signals' ? publishSignals
     : KIND === 'names' || KIND === 'exits' || KIND === 'frontage' || KIND === 'bridges' || KIND === 'mileposts' || KIND === 'rail' ? (st, h) => publishNames(st, h, KIND)
     : KIND === 'ingest' ? publishIngest : publishBuild;
   await withLock(store, KIND, (KIND === 'fuel' ? 1 : 6) * 3_600_000, (holding) => run(store, holding));
@@ -486,7 +497,7 @@ function wrangler() {
 }
 
 // LEGACY path from here on (no lock, retirement by lifecycle rule).
-if (KIND === 'signals' || KIND === 'names' || KIND === 'exits' || KIND === 'frontage' || KIND === 'bridges' || KIND === 'mileposts' || KIND === 'rail' || KIND === 'ingest') throw new Error(`KIND=${KIND} publishes only through R2_* or STORE_DIR`);
+if (KIND === 'signals' || KIND === 'names' || KIND === 'exits' || KIND === 'frontage' || KIND === 'bridges' || KIND === 'mileposts' || KIND === 'rail' || KIND === 'ingest' || KIND === 'junctions') throw new Error(`KIND=${KIND} publishes only through R2_* or STORE_DIR`);
 console.log('LEGACY REST/wrangler path: no lock. The public data repo publishes through R2_* instead.');
 const r2 = process.env.WRANGLER ? wrangler() : rest();
 // KIND=fuel serves the week's fuel averages (fuel.mjs): one small file, no build or tiles.
