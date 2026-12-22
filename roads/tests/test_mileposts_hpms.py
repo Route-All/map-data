@@ -158,7 +158,7 @@ class Build(unittest.TestCase):
         feats = [{'attributes': {'r': 'I 39', 'm': r[3]}, 'geometry': {'x': r[1], 'y': r[0] + 0.05 / DEG}} for r in on_39]
         old = M.SOURCES.get('WI'), M.fetch
         M.SOURCES['WI'] = {'layers': ['https://example.invalid/0'], 'where': '1=1', 'licence': 'open data', 'row': lambda a: (a['r'], a['m'], None, None)}
-        M.stamp = lambda u, w: ({'url': u, 'edited': 1, 'count': len(feats), 'parser': M.PARSER}, {})
+        M.stamp = lambda u, w, q=False: ({'url': u, 'edited': 1, 'count': len(feats), 'parser': M.PARSER}, {})
         M.fetch = lambda u, w, i: feats
         M.exit_rows = lambda st: [[r[0], r[1], 'US 51', r[3], None, None, 'exit'] for r in M.hpms_rows('WI', self.secs) if r[2] == 'US 51']
         try:
