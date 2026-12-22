@@ -1,7 +1,7 @@
 {
   "name": "@routeall/map-format",
   "version": "2.0.0",
-  "description": "The one encoder and decoder for RouteAll's road tiles and state boundaries.",
+  "description": "The one encoder and decoder for RouteAll's road tiles and state boundaries, and the junction index's keys.",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -12,6 +12,10 @@
     "./stateBoundary": {
       "types": "./stateBoundary.d.ts",
       "default": "./stateBoundary.mjs"
+    },
+    "./junctionKeys": {
+      "types": "./junctionKeys.d.ts",
+      "default": "./junctionKeys.mjs"
     }
   },
   "scripts": {
