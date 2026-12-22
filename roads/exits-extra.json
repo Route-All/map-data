@@ -1,0 +1,9 @@
+{
+  "about": "Exit numbers OpenStreetMap has wrong, by motorway_junction node id, each checked against a published exit list. exits.py applies them: ref replaces OSM's number, null drops the node, old_ref keeps a number permits may still print after a renumbering.",
+  "nodes": {
+    "330324021": {"ref": "109", "old_ref": "51", "state": "MA", "route": "I 495", "source": "MA 125 at Haverhill is exits 109A-B, formerly 51A-B (2021 mile-based renumbering): en.wikipedia.org/wiki/Massachusetts_Route_125; its other carriageway's node 330289932 already has 109B"},
+    "391698014": {"ref": "34", "old_ref": "350", "state": "NC", "route": "I 42", "source": "I-42 at Goldsboro: US 70 east is exit 34 on I-42 mileage; 350 is the old US 70 series: en.wikipedia.org/wiki/Interstate_42_(North_Carolina)"},
+    "29408436": {"ref": "244", "state": "IL", "route": "I 55", "source": "I-55 at Channahon: Arsenal Road is exit 244 (the other carriageway's node 29411359 is 244); there is no exit 224 here: en.wikipedia.org/wiki/Interstate_55_in_Illinois"},
+    "417767152": {"ref": null, "state": "CA", "route": "I 680", "source": "I-680 at Walnut Creek: exits here are 44 (Rudgear Road) and 46A (SR 24); I-680's only exit 4 is Berryessa Road in San Jose: en.wikipedia.org/wiki/Interstate_680_(California)"}
+  }
+}

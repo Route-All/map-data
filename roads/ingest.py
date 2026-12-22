@@ -488,7 +488,7 @@ def guard_m(s, highway):
 # Managed lanes (Express, TEXpress, HOV, HOT, toll lanes) are their own road beside the free one: a DOT or TIGER line drawn along the free
 # road (I-25 at Thornton, US 290 at Cypress, US 77 on I-35E) never gives them its number, or a permit printing the free road would be
 # drawn in them. Only a source that is itself the managed lanes ("I 35E Express") may.
-MANAGED = re.compile(r'\b(?:EXPRESS|TEXPRESS|HOV|HOT|MANAGED|TOLL LANES?|EXPRESS LANES?)\b')
+MANAGED = re.compile(r'\b(?:EXPRESS|EXPR|TEXPRESS|HOV|HOT|MANAGED|TOLL LANES?|EXPRESS LANES?)\b')
 
 
 def managed(values):
