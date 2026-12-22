@@ -232,6 +232,15 @@ def text(v):
     v = ' '.join(str(v).split()) if v is not None else ''
     return v.upper() or None
 
+def pa_row(a):
+    """PennDOT's Interstate mile markers (ST_RT_NO "0080") or the Turnpike Commission's mileposts by route letter. The mainline counts I-76's
+    miles, I-276's east of Valley Forge (326); markers right at that interchange name neither. The I-95 letter is left to PennDOT's own layer."""
+    if 'ST_RT_NO' in a: return ref('I', a['ST_RT_NO'], 'PA'), num(a['MILE_MARKER']), None, None
+    mp, k = num(a.get('MILEPOST_NO')), a.get('ROUTE_LETTER')
+    if k == 'T': r = None if mp is None or 326 < mp < 327 else 'I 76' if mp <= 326 else 'I 276'
+    else: r = {'A': 'I 476', 'B': 'I 376', 'G': 'PA 66', 'M': 'PA 43', 'S': 'PA 576'}.get(k)
+    return r, mp, None, None
+
 # One entry per state: the layers (ArcGIS REST, queried as JSON in WGS84), the filter, and row(attributes) -> (route, mp, county, dir) or None.
 DISCLAIMER = 'open data; the publisher disclaims accuracy and asks to be credited as the source'
 def ia_own_post(a):
@@ -447,6 +456,24 @@ SOURCES = {
                     'key': lambda a: a['ROUTEID'], 'span': lambda a: (0, num(a['MLENGTH']) + 0.5), 'refs': lambda a: [ok_route(a['ODOTROUTE'])]},
          'at': lambda a: (a['ROUTEID'], num(a['BEG_MI'])),
          'row': lambda a: (None, sign_mile(a['ASSETCOMMENT']), None, None)},
+  # TxDOT's reference markers on main lanes. On Interstates the number is the mile from the state line; on US and state highways it is the
+  # reference marker sign's own number, which runs on a statewide grid and does not start at 0. Markers with a letter suffix are left out.
+  # No exit check: Texas exit ramps leave for the frontage road up to 2 miles before the cross street its number counts to.
+  'TX': {'layers': ['https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/TxDOT_Reference_Markers/FeatureServer/0'],
+         'where': "RTE_PRFX IN ('IH','US','SH') AND RDBD_TYPE='KG' AND MRKR_SFX IS NULL",
+         'licence': 'TxDOT Reference Markers (https://www.arcgis.com/home/item.html?id=fe58a88d6196446981017fe161f4b1fd), whose terms read: "GIS content '
+                    'and data provided is the property of TxDOT and may not be used for commercial purposes or resold. Distribution of this content to '
+                    'third parties without TxDOT\'s written consent is strictly prohibited." Published on the owner\'s decision of 2026-12-22, without that consent',
+         'row': lambda a: (ref(a['RTE_PRFX'], f"{a['RTE_NBR']}{a['RTE_SFX'] or ''}", 'TX'), num(a['MRKR_NBR']), None, None)},
+  'PA': {'layers': ['https://gis.penndot.pa.gov/gis/rest/services/opendata/interstatemilemarkers/MapServer/0',
+                    'https://services.arcgis.com/FohZlMMG15EeWv3q/arcgis/rest/services/PTC_Mileposts/FeatureServer/0'],
+         'where': '1=1', 'exits': True,
+         'licence': 'PennDOT Interstate Mile Markers (PennShare, https://www.arcgis.com/home/item.html?id=9b89b370fe324ae2836dbc8b275b69a3: "provided for '
+                    'informational and planning purposes only"); Pennsylvania Turnpike Commission Mileposts (https://www.arcgis.com/home/item.html?id='
+                    'f7a61b8482104ec9ba2f23e3be8a6214), whose terms read: "The USER shall indemnify, save harmless, and, if requested, defend those parties '
+                    'involved with the development and distribution of this data ... from and against any suits, claims, or actions for injury, death, or '
+                    'property damage arising out of the use of or any defect in the FILES"; provided as is. Published on the owner\'s decision of 2026-12-22',
+         'row': pa_row},
   # SCDOT's Interstate mile marker signs, as the state's Emergency Management Division serves them ("AIKEN I-20").
   'SC': {'layers': ['https://services1.arcgis.com/TXIoeSnCA2m7KVZj/arcgis/rest/services/SCDOT_Mile_Markers/FeatureServer/0'], 'where': '1=1', 'inventory': True,
          'licence': 'SCDOT Interstate Mile Markers, from the SC Emergency Management Division; ' + NO_TERMS,

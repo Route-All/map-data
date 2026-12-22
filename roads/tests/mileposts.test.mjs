@@ -94,14 +94,16 @@ print(json.dumps(out))`);
 test('mileposts: every published source names its licence, or says it has only a disclaimer; unverified ones are not built', () => {
   const lic = py(`print(json.dumps({st: s['licence'] for st, s in M.SOURCES.items()}))`);
   assert.deepEqual(Object.keys(lic).sort(), ['AK', 'AZ', 'CA', 'CO', 'DE', 'FL', 'GA', 'HI', 'IA', 'ID', 'IL', 'IN', 'KS', 'KY', 'LA', 'MA', 'MD', 'ME',
-    'MI', 'MN', 'MO', 'MT', 'NC', 'ND', 'NE', 'NH', 'NJ', 'NM', 'NV', 'OH', 'OK', 'OR', 'SC', 'SD', 'TN', 'UT', 'VA', 'VT', 'WA', 'WI', 'WV', 'WY']);
+    'MI', 'MN', 'MO', 'MT', 'NC', 'ND', 'NE', 'NH', 'NJ', 'NM', 'NV', 'OH', 'OK', 'OR', 'PA', 'SC', 'SD', 'TN', 'TX', 'UT', 'VA', 'VT', 'WA', 'WI', 'WV',
+    'WY']);
   // Colorado's layer is share-alike: its file says the markers are shared under the same licence.
   assert.match(lic.CO, /CC BY-SA 4\.0.*shared under the same licence/);
   assert.deepEqual(Object.keys(lic).filter((st) => lic[st] === 'unverified'), []);
-  // Texas's terms forbid commercial use and passing the data on: its DOT layer is never a source (HPMS reads its Interstates).
-  // PennDOT's are "not for commercial use or resale" (its open data item), wherever they are copied.
-  assert.ok(!('TX' in lic) && !('PA' in lic));
-  for (const [st, l] of Object.entries(lic)) assert.match(l, /public domain|CC0|CC BY|open data|public information|no restrictions|Distribution Liability|only a disclaimer; published on the owner's decision of 2026-12-18|no terms at all, on a public open service; published on the owner's decision of 2026-12-21/, st);
+  // TxDOT's terms forbid commercial use and passing the data on without its consent, and the Turnpike's ask users to indemnify it: both files
+  // quote those terms and say they are published on the owner's decision.
+  assert.match(lic.TX, /may not be used for commercial purposes.*Published on the owner's decision of 2026-12-22, without that consent/);
+  assert.match(lic.PA, /informational and planning purposes only.*shall indemnify.*Published on the owner's decision of 2026-12-22/);
+  for (const [st, l] of Object.entries(lic)) assert.match(l, /public domain|CC0|CC BY|open data|public information|no restrictions|Distribution Liability|only a disclaimer; published on the owner's decision of 2026-12-18|no terms at all, on a public open service; published on the owner's decision of 2026-12-21|Published on the owner's decision of 2026-12-22/, st);
   // An unverified layer is never fetched, and its state gets no DOT file.
   const got = py(`M.stamp = lambda *a: (_ for _ in ()).throw(AssertionError('fetched'))
 M.SOURCES['NC']['licence'] = M.UNVERIFIED
@@ -318,4 +320,16 @@ m = mk('I 78', -75.0, 0) + mk('I 80', -74.0, 0) + mk('NJ 55', -73.0, 0)
 e = ex('I 78', -75.0, 1.5, 8) + ex('I 80', -74.0, 0.4, 8) + ex('NJ 55', -73.0, 3.0, 2)
 print(json.dumps(sorted(M.exits_disagree(m, e))))`);
   assert.deepEqual(got, ['I 78']);
+});
+
+test('mileposts: Texas reference markers and Pennsylvania\'s PennDOT and Turnpike posts, from the layers\' own sample features (2026-12-22)', () => {
+  const got = py(`S_ = M.SOURCES
+print(json.dumps([
+  S_['TX']['row']({'RTE_PRFX': 'IH', 'RTE_NBR': '10', 'RTE_SFX': None, 'MRKR_NBR': 17}), S_['TX']['row']({'RTE_PRFX': 'IH', 'RTE_NBR': '69', 'RTE_SFX': 'E', 'MRKR_NBR': 4})[0],
+  S_['TX']['row']({'RTE_PRFX': 'SH', 'RTE_NBR': '0006', 'RTE_SFX': None, 'MRKR_NBR': 456})[0], S_['TX'].get('exits', False),
+  S_['PA']['row']({'CTY_CODE': '14', 'ST_RT_NO': '0080', 'SEG_NO': '1382', 'MILE_MARKER': 138.0}),
+  [S_['PA']['row']({'ROUTE_LETTER': k, 'MILEPOST_NO': mp})[0] for k, mp in (('T', 75.2), ('T', 326.0), ('T', 326.5), ('T', 330.1), ('A', 56.3), ('B', 20.0), ('H', 41.0))],
+]))`);
+  assert.deepEqual(got, [['I 10', 17, null, null], 'I 69E', 'TX 6', false, ['I 80', 138, null, null],
+    ['I 76', 'I 76', null, 'I 276', 'I 476', 'I 376', null]]);
 });
