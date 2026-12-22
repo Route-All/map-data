@@ -485,8 +485,21 @@ def guard_m(s, highway):
     return GUARD.get((src_tier(s), way_tier(highway)), 0.0)
 
 
+# Managed lanes (Express, TEXpress, HOV, HOT, toll lanes) are their own road beside the free one: a DOT or TIGER line drawn along the free
+# road (I-25 at Thornton, US 290 at Cypress, US 77 on I-35E) never gives them its number, or a permit printing the free road would be
+# drawn in them. Only a source that is itself the managed lanes ("I 35E Express") may.
+MANAGED = re.compile(r'\b(?:EXPRESS|TEXPRESS|HOV|HOT|MANAGED|TOLL LANES?|EXPRESS LANES?)\b')
+
+
+def managed(values):
+    return any(MANAGED.search(str(v).upper()) for v in values)
+
+
 def covers(s, o):
-    """Whether OSM way o can be the pavement a source line runs on: never a freeway for a local road (a frontage road beside one)."""
+    """Whether OSM way o can be the pavement a source line runs on: never a freeway for a local road (a frontage road beside one), never
+    managed lanes for a line that is not one."""
+    if o.get('mg') and not managed([*s.get('rf', ()), *s.get('nm', ())]):
+        return False
     return not (src_tier(s) == 'local' and o['h'] in LIMITED_WAYS)
 
 
@@ -674,6 +687,7 @@ def spool_inputs(st, osm_lines, sources, work, nad=()):
         for ci, c in enumerate(cs):
             blocks.spread({'k': 'o', 'l': n, 'c': ci, 'n': len(cs), 'w': wid, 'h': tags['highway'], 'e': elevated(tags), 'nk': nk, 'rk': rk, 'ak': ak, 'xk': xk, 'ck': ck,
                            'ow': tags.get('oneway') in ('yes', '1', '-1', 'true') or tags.get('junction') == 'roundabout' or tags['highway'] == 'motorway',
+                           'mg': managed(tags.get(k) or '' for k in ('ref', *ALL_NAMES) if k != 'old_name'),
                            'ra': tags.get('junction') in ('roundabout', 'circular'),
                            'g': flat(c)}, c)
         n += 1
@@ -1003,6 +1017,8 @@ def copyable(s, o):
     """Whether a source line can be an offset copy of OSM way o at all: not when both carry a name and the names differ (Olivier Ave 43 m
     from Oak Tree Road, Eugene Evans Rd 52 m from Lewis Evans Road: two roads), nor a local road beside a bigger class (an unnamed S1400
     48 m from Natchitoches Highway is a side road, not the highway drawn off)."""
+    if o.get('mg') and not managed([*s.get('rf', ()), *s.get('nm', ())]):
+        return False
     if '_nk' not in s:
         s['_nk'] = {name_key(n) for n in s['nm']}
     if s['_nk'] and o['nk'] and not (s['_nk'] & set(o['nk'])):
