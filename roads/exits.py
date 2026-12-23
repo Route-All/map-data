@@ -27,6 +27,9 @@ ABBR = {'alabama': 'AL', 'alaska': 'AK', 'arizona': 'AZ', 'arkansas': 'AR', 'cal
   'tennessee': 'TN', 'texas': 'TX', 'utah': 'UT', 'vermont': 'VT', 'virginia': 'VA', 'washington': 'WA', 'west-virginia': 'WV',
   'wisconsin': 'WI', 'wyoming': 'WY'}
 MAIN = re.compile(r'^(motorway|trunk)$')
+# Exit numbers OSM has wrong, by junction node id, each checked against a published exit list (exits-extra.json): "ref" replaces OSM's,
+# null drops the node; "old_ref" keeps a number permits may still print (a renumbering), never a typo.
+EXTRA = {int(k): v for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'exits-extra.json')))['nodes'].items()}
 LINK = re.compile(r'^(motorway|trunk)_link$')
 
 def unesc(s):
@@ -59,8 +62,13 @@ def build(lines):
         fields = {p[0]: p[1:] for p in parts[1:] if p}
         t = tags_of(fields.get('T'))
         if line[0] == 'n':
+            nid = int(parts[0][1:])
+            if nid in EXTRA:
+                if EXTRA[nid]['ref'] is None:
+                    continue
+                t = {**t, 'ref': EXTRA[nid]['ref'], **({'old_ref': EXTRA[nid]['old_ref']} if EXTRA[nid].get('old_ref') else {})}
             if t.get('highway') == 'motorway_junction' and t.get('ref') and fields.get('x') and fields.get('y'):
-                junctions[int(parts[0][1:])] = (float(fields['x']), float(fields['y']), t)
+                junctions[nid] = (float(fields['x']), float(fields['y']), t)
             continue
         if not (MAIN.match(t.get('highway', '')) or LINK.match(t.get('highway', ''))):
             continue
@@ -103,6 +111,12 @@ def demo():
            'w2 v1 Thighway=motorway_link,destination=US%20%70;Selma Nn2x-77.9990y35.0,n4x-77.9980y34.999']
     e = build(opl)
     assert e == [[35.0, -77.999, '97', 90, 'US 70;Selma', [1], 'I 95', [2]]], e
+    # A listed node takes the corrected number and keeps the old one; a node listed with null is dropped.
+    EXTRA[2] = {'ref': '109', 'old_ref': '51'}
+    assert build(opl)[0][2] == '109' and build(opl)[0][8] == '51', build(opl)
+    EXTRA[2] = {'ref': None}
+    assert build(opl) == [], build(opl)
+    del EXTRA[2]
     print('exits.py demo ok')
 
 if __name__ == '__main__':

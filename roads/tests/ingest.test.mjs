@@ -427,21 +427,24 @@ src = [${d('a', 'US 90', 0)}, ${d('b', 'US 90', 600)}, ${d('c', 'US 90', 1200)},
   for (const way of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) assert.ok(!(by[way]?.refs ?? []).length, `way ${way}: ${by[way]?.refs}`);
 });
 
-test('ingest: managed lanes never take the free road\'s number from a DOT line beside it (US 290 HOV at Cypress, I-35E Express as US 77)', () => {
+test('ingest: managed lanes never take the free road\'s number from a DOT line beside it (US 290 HOV at Cypress, I-35E Express as US 77, I 95 EXPR as FL 9)', () => {
   // TxDOT's US 290 and US 77 lines run within metres of the managed lanes; joined onto them, a permit printing US 290 could be drawn in
   // the HOV lane. Free lanes still take the number; a source that is itself the managed lanes may still name them.
   const r = conflate('TX', [-95.636, 29.926], `osm = [(1, {'highway': 'motorway', 'oneway': 'yes'}, line((0, 0), (2000, 0))),
        (2, {'highway': 'motorway', 'ref': 'US 290 HOV', 'toll': 'yes'}, line((0, 8), (2000, 8))),
        (3, {'highway': 'motorway', 'ref': 'I 35E Express', 'name': 'I 35E Express'}, line((0, 400), (2000, 400))),
        (4, {'highway': 'motorway', 'name': 'TX 183 TEXpress'}, line((0, 800), (2000, 800))),
-       (5, {'highway': 'motorway', 'name': 'North Central Expressway'}, line((0, 1200), (2000, 1200)))]
+       (5, {'highway': 'motorway', 'name': 'North Central Expressway'}, line((0, 1200), (2000, 1200))),
+       (6, {'highway': 'motorway', 'ref': 'I 95 EXPR'}, line((0, 1600), (2000, 1600)))]
 src = [{'src': 'dot', 'srcId': 'us290', 'names': [], 'refs': ['US 290'], 'coords': line((0, 4), (2000, 4))},
        {'src': 'dot', 'srcId': 'us77', 'names': [], 'refs': ['US 77'], 'coords': line((0, 402), (2000, 402))},
        {'src': 'dot', 'srcId': 'tx183', 'names': [], 'refs': ['TX 183'], 'coords': line((0, 802), (2000, 802))},
-       {'src': 'dot', 'srcId': 'us75', 'names': [], 'refs': ['US 75'], 'coords': line((0, 1202), (2000, 1202))}]`);
+       {'src': 'dot', 'srcId': 'us75', 'names': [], 'refs': ['US 75'], 'coords': line((0, 1202), (2000, 1202))},
+       {'src': 'dot', 'srcId': 'fl9', 'names': [], 'refs': ['FL 9'], 'coords': line((0, 1602), (2000, 1602))}]`);
   const refs = (id) => r.ways.find((w) => w.way === id)?.refs ?? [];
   assert.deepEqual(refs(1), ['US 290']);
   assert.deepEqual([2, 3, 4].map(refs), [[], [], []]);
+  assert.deepEqual(refs(6), [], 'I 95 EXPR (Fort Lauderdale): OSM\'s short form is managed lanes too');
   assert.deepEqual(refs(5), ['US 75'], 'an Expressway is a free road, not managed lanes');
 });
 
