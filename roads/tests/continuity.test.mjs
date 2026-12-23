@@ -6,10 +6,11 @@ import { findGaps, dotShare, confirmed, routeOf, routesOf, dirOf } from '../cont
 const m = (x, y) => [-94.68 + x / (111_320 * Math.cos((31.58 * Math.PI) / 180)), 31.58 + y / 111_320];
 const way = (id, hw, routes, pts, dir = 1) => ({ id, hw, dir, routes: new Set(routes), coords: pts.map(([x, y]) => m(x, y)) });
 
-test('continuity: route numbers from refs and relations; other states and FM are not the route, Business is its own route', () => {
+test('continuity: route numbers from refs and relations; other states are not the route, Business is its own route', () => {
   assert.equal(routeOf('IH 0069', 'TX'), 'I 69');
   assert.equal(routeOf('SH 21', 'TX'), 'TX 21');
-  assert.equal(routeOf('FM 1960', 'TX'), null);
+  assert.equal(routeOf('FM 1960', 'TX'), 'FM 1960');
+  assert.equal(routeOf('FM 1960', 'LA'), null);
   assert.equal(routeOf('LA 1', 'TX'), null);
   assert.equal(routeOf('M-22', 'MI'), 'MI 22');
   assert.equal(routeOf('K 10', 'TX'), null);
@@ -76,7 +77,16 @@ test('continuity: worded variants read as the lettered route; relation modifiers
   assert.equal(routeOf('PA 54 Alternate', 'PA'), 'PA 54A');
   assert.equal(routeOf('US 58 BYP', 'VA'), 'US 58Y');
   assert.equal(routeOf('US 1 TRK', 'NC'), 'US 1T');
-  assert.equal(routeOf('Loop 224', 'TX'), null);
+  assert.equal(routeOf('Loop 224', 'TX'), 'Loop 224');
   assert.deepEqual([...routesOf([], 'US:US|20|Business||', 'IL')], ['US 20B']);
   assert.deepEqual([...routesOf([], 'US:US|20|Scenic||', 'IL')], []);
+});
+
+test('continuity: Texas farm, ranch, loop, spur and park roads, as OSM and TxDOT write them, are one route each', () => {
+  for (const [ref, want] of [['FM-1472', 'FM 1472'], ['RM 2222', 'RM 2222'], ['RR 12', 'RM 12'], ['SL 1', 'Loop 1'], ['Loop 1', 'Loop 1'],
+    ['SS 69', 'Spur 69'], ['Spur 69', 'Spur 69'], ['PR 1C', 'PR 1C'], ['FM 1825 Spur', 'FM 1825S']]) assert.equal(routeOf(ref, 'TX'), want, ref);
+  assert.equal(routeOf('Loop 1 Toll', 'TX'), null);
+  assert.equal(routeOf('BI 35J', 'TX'), null);
+  assert.deepEqual([...routesOf([], 'US:TX:FM|1472|||;US:TX:Loop|1|||;US:TX:Park|4|||', 'TX')].sort(), ['FM 1472', 'Loop 1', 'PR 4']);
+  assert.deepEqual([...routesOf([], 'US:TX:FM|1472|||', 'OK')], []);
 });

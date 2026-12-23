@@ -45,13 +45,15 @@ UA = {'User-Agent': 'RouteAll road data (continuity-fill.py)'}
 
 def route_of(ref, st):  # continuity.mjs routeOf, for the DOT's printed numbers ("US-59", "SH-21", "M-22")
     import re
-    m = re.match(r'^(INTERSTATE|IH|I|USH|US|SH|SR|STATE HIGHWAY|[A-Z]{1,2})[\s-]*0*(\d+)([A-Z]?)(?:[\s-]+(BUSINESS|BUS|ALTERNATE|ALT|BYPASS|BYP|TRUCK|TRK|SPUR|LOOP|CONNECTOR|CONN))?$', str(ref).strip().upper())
+    m = re.match(r'^(INTERSTATE|IH|I|USH|US|SH|SR|STATE HIGHWAY|LOOP|SPUR|[A-Z]{1,2})[\s-]*0*(\d+)([A-Z]?)(?:[\s-]+(BUSINESS|BUS|ALTERNATE|ALT|BYPASS|BYP|TRUCK|TRK|SPUR|LOOP|CONNECTOR|CONN))?$', str(ref).strip().upper())
     if not m or (m[3] and m[4]):
         return None
     VARIANT = {'BUSINESS': 'B', 'BUS': 'B', 'ALTERNATE': 'A', 'ALT': 'A', 'BYPASS': 'Y', 'BYP': 'Y', 'TRUCK': 'T', 'TRK': 'T', 'SPUR': 'S', 'LOOP': 'L', 'CONNECTOR': 'C', 'CONN': 'C'}
     p = {'INTERSTATE': 'I', 'IH': 'I', 'I': 'I', 'USH': 'US', 'US': 'US', 'SH': st, 'SR': st, 'STATE HIGHWAY': st}.get(m[1])
     if p is None and m[1] in (st, {'MI': 'M', 'KS': 'K', 'NE': 'N'}.get(st)):
         p = st
+    if p is None and st == 'TX':
+        p = {'FM': 'FM', 'RM': 'RM', 'RR': 'RM', 'LOOP': 'Loop', 'SL': 'Loop', 'SPUR': 'Spur', 'SS': 'Spur', 'PR': 'PR'}.get(m[1])
     return p and f"{p} {m[2]}{m[3] or (VARIANT[m[4]] if m[4] else '')}"
 
 
@@ -161,20 +163,24 @@ def main():
                     continue
                 if (not g['route'].split()[1].isdigit() and not CONFIRMED) or wid in taken or g['route'] in w['routes'] or share(grid, g['route'], w['coords']) < SHARE:
                     continue
+                # A way shorter than twice DOT_M passes the share test when the DOT's line only crosses it (a junction's tiny pieces).
+                if sum(math.hypot((b[0] - a[0]) * 111320 * math.cos(math.radians(a[1])), (b[1] - a[1]) * 111320) for a, b in zip(w['coords'], w['coords'][1:])) < 2 * DOT_M:
+                    continue
                 e = want.setdefault(wid, {'st': st, 'hw': w['hw'], 'coords': w['coords'], 'add': {}, 'gap': f'{st}{gi}'})
                 e['add'][g['route']] = g.get('refAs') or g['route']
-    if REST:  # a way running beside one that already carries the route (a service road) gets nothing
-        summary = json.load(open(os.path.join(src, 'summary.json')))
-        by_st = defaultdict(list)
-        for wid, e in want.items():
-            for r in e['add']:
-                by_st[e['st']].append({'id': wid, 'route': r, 'coords': e['coords'], 'hw': e['hw']})
-        for st, cands in by_st.items():
-            f = os.path.join(src, f'.beside-{st}.json'); json.dump(cands, open(f, 'w'))
-            out = subprocess.run(['env', f"HIGHER_ONLY={'1' if CONFIRMED else ''}", 'node', '--max-old-space-size=10000', os.path.join(HERE, 'continuity-beside.mjs'), st, summary[st]['box'], f],
-                                 check=True, capture_output=True, text=True).stdout
-            for wid in json.loads(out.strip().splitlines()[-1]):
-                want.pop(int(wid), None)
+    # A way running beside one that already carries the route gets nothing: in a first pass, beside a higher-class way (SH 146's
+    # unnamed local lanes along its freeway at Seabrook); for the holes left after it, beside any way.
+    summary = json.load(open(os.path.join(src, 'summary.json')))
+    by_st = defaultdict(list)
+    for wid, e in want.items():
+        for r in e['add']:
+            by_st[e['st']].append({'id': wid, 'route': r, 'coords': e['coords'], 'hw': e['hw']})
+    for st, cands in by_st.items():
+        f = os.path.join(src, f'.beside-{st}.json'); json.dump(cands, open(f, 'w'))
+        out = subprocess.run(['env', f"HIGHER_ONLY={'' if REST and not CONFIRMED else '1'}", 'node', '--max-old-space-size=10000', os.path.join(HERE, 'continuity-beside.mjs'), st, summary[st]['box'], f],
+                             check=True, capture_output=True, text=True).stdout
+        for wid in json.loads(out.strip().splitlines()[-1]):
+            want.pop(int(wid), None)
     tags = osm_tags(want)
     groups = defaultdict(list)
     for wid, e in want.items():
@@ -210,11 +216,11 @@ def main():
                                  'ways': sorted(w for w, _ in ws),
                                  'source': f"{st} DOT route network (dot-recipes/{st}.json): the DOT's line for {ref.split(';')[-1]} lies within {DOT_M} m of at "
                                            f"least {int(SHARE * 100)}% of every listed way, where OSM's numbered ways for it stop and restart (route-continuity "
-                                           f"audit, continuity.mjs, 2026-12-02); OSM gives them no such number, so a route walk saw an unnumbered stretch"})
+                                           f"audit, continuity.mjs, {time.strftime('%Y-%m-%d')}); OSM gives them no such number, so a route walk saw an unnumbered stretch"})
         made[st] += len(ws)
     with open(target, 'w') as out:  # one entry per line: a reviewable diff for a few thousand entries
         out.write('{\n  "about": ' + json.dumps(extra['about']) + ',\n  "entries": [\n')
-        out.write(',\n'.join('    ' + json.dumps(e) for e in extra['entries']) + '\n  ]\n}\n')
+        out.write(',\n'.join('    ' + json.dumps(e, separators=(',', ':')) for e in extra['entries']) + '\n  ]\n}\n')
     for st in sorted(made):
         print(st, made[st], 'ways')
     print('total', sum(made.values()), 'ways in', len(groups), 'entries')
