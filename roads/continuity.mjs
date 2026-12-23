@@ -25,13 +25,18 @@ const LETTER = { MI: 'M', KS: 'K', NE: 'N' };
 /** A route's variant written as a word ("US 95 ALT", "US 20 Business", relation modifier "Alternate") is the lettered route the DOTs
  *  print ("US-95A", "US-20B"): one route, not two (ChatGPT review of the audit, 2026-12-02: 53 false holes from worded refs). */
 export const VARIANT = { BUSINESS: 'B', BUS: 'B', ALTERNATE: 'A', ALT: 'A', BYPASS: 'Y', BYP: 'Y', TRUCK: 'T', TRK: 'T', SPUR: 'S', LOOP: 'L', CONNECTOR: 'C', CONN: 'C' };
-/** "US-59", "IH 0069", "SH 21", "US 95 ALT" → "US 59", "I 69", "TX 21", "US 95A"; anything else (FM, Loop 224, other states) → null. */
+/** Texas's farm, ranch, loop, spur and park roads, as OSM writes them; TxDOT prints FM, RM, SL, SS, PR, and Ranch Roads are now signed RR. */
+const TX_MINOR = { FM: 'FM', RM: 'RM', RR: 'RM', LOOP: 'Loop', SL: 'Loop', SPUR: 'Spur', SS: 'Spur', PR: 'PR' };
+/** Route networks OSM gives those roads (US:TX:FM and so on). */
+const TX_NETWORK = { 'US:TX:FM': 'FM', 'US:TX:RM': 'RM', 'US:TX:Loop': 'Loop', 'US:TX:Spur': 'Spur', 'US:TX:Park': 'PR' };
+/** "US-59", "IH 0069", "SH 21", "US 95 ALT" → "US 59", "I 69", "TX 21", "US 95A"; in Texas also "FM-1472", "SL 224" → "FM 1472", "Loop 224";
+ *  anything else (business routes, other states' numbers) → null. */
 export function routeOf(ref, st) {
-  const m = /^(INTERSTATE|IH|I|USH|US|SH|SR|STATE HIGHWAY|[A-Z]{1,2})[\s-]*0*(\d+)([A-Z]?)(?:[\s-]+(BUSINESS|BUS|ALTERNATE|ALT|BYPASS|BYP|TRUCK|TRK|SPUR|LOOP|CONNECTOR|CONN))?$/
+  const m = /^(INTERSTATE|IH|I|USH|US|SH|SR|STATE HIGHWAY|LOOP|SPUR|[A-Z]{1,2})[\s-]*0*(\d+)([A-Z]?)(?:[\s-]+(BUSINESS|BUS|ALTERNATE|ALT|BYPASS|BYP|TRUCK|TRK|SPUR|LOOP|CONNECTOR|CONN))?$/
     .exec(String(ref).trim().toUpperCase());
   if (!m) return null;
   const p = { INTERSTATE: 'I', IH: 'I', I: 'I', USH: 'US', US: 'US', SH: st, SR: st, 'STATE HIGHWAY': st }[m[1]]
-    ?? (m[1] === st || m[1] === LETTER[st] ? st : null);
+    ?? (m[1] === st || m[1] === LETTER[st] ? st : null) ?? (st === 'TX' ? TX_MINOR[m[1]] ?? null : null);
   if (m[3] && m[4]) return null; // "US 13A Business": a variant of a variant, rare enough to leave alone
   return p && `${p} ${m[2]}${m[3] || (m[4] ? VARIANT[m[4]] : '')}`;
 }
@@ -41,7 +46,7 @@ export function routesOf(refs, routesTag, st) {
   for (const r of refs) for (const piece of String(r).split(';')) { const x = routeOf(piece, st); if (x) out.add(x); }
   for (const rel of String(routesTag ?? '').split(';').filter(Boolean)) {
     const [network, ref, modifier] = rel.split('|');
-    const pre = network === 'US:I' ? 'I' : network === 'US:US' ? 'US' : network === `US:${st}` ? st : null;
+    const pre = network === 'US:I' ? 'I' : network === 'US:US' ? 'US' : network === `US:${st}` ? st : st === 'TX' ? TX_NETWORK[network] ?? null : null;
     // A modifier (Business, Alternate, ...) is its own lettered route; an unknown one is skipped.
     const word = modifier ? String(modifier).trim().toUpperCase() : '';
     if (word && !VARIANT[word]) continue;

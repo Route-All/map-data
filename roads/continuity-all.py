@@ -12,7 +12,7 @@ sys.path.insert(0, HERE)
 import dot  # noqa: E402
 
 # Texas: TxDOT files detours and grade-separated connectors as RDBD_TYPE 'Connector' (US 59 at Nacogdoches, 2026-12-02).
-WHERE = {'TX': "RTE_PRFX IN ('IH','US','SH') AND RDBD_TYPE NOT IN ('Ramp','Turnaround','Left Frontage','Right Frontage')"}
+WHERE = {'TX': "RTE_PRFX IN ('IH','US','SH','FM','RM','SL','SS','PR') AND RDBD_TYPE NOT IN ('Ramp','Turnaround','Left Frontage','Right Frontage')"}
 
 
 def dot_lines(st, path):
@@ -56,7 +56,7 @@ def main():
             real = [g for g in gaps if g.get('confirmed')]
             summary[st] = {'box': b, 'candidates': len(gaps), 'confirmed': len(real),
                            'confirmedKm': round(sum(g['unnumberedM'] for g in real) / 1000, 1),
-                           'byType': {t: sum(1 for g in real if g['route'].split()[0] == (st if t == 'state' else t)) for t in ('I', 'US', 'state')}}
+                           'byType': {t: sum(1 for g in real if g['route'].split()[0] == (st if t == 'state' else t)) for t in ('I', 'US', 'state', 'FM', 'RM', 'Loop', 'Spur', 'PR')}}
         except Exception as e:  # one state's DOT layer down must not stop the other 50
             summary[st] = {'error': str(e)[:300]}
         json.dump(summary, open(os.path.join(out, 'summary.json'), 'w'), indent=1)
