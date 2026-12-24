@@ -1,0 +1,15 @@
+[
+{"state":"IL","structure":"101013400000000","on":"I 39","under":"KISHWAUKEE RIVER","proof":"6 RouteAll trips drove over it on I 39, heading 179\u00b0, last on 2026-12-22","checked":"2026-12-24"},
+{"state":"LA","structure":"053704510618365","on":"I 20 W Ramp","under":"SOUTH 5TH STREET","proof":"1 RouteAll trip drove over it on I 20 W Ramp, heading 236\u00b0, last on 2026-11-18","checked":"2026-12-24"},
+{"state":"LA","structure":"054203400201301","on":"SR 583","under":"BEE BAYOU","proof":"1 RouteAll trip drove over it on SR 583, heading 175\u00b0, last on 2026-11-18","checked":"2026-12-24"},
+{"state":"MT","structure":"I00090313+04471","on":"I 90 E","under":"CR 16192 Frontage / BOZEMAN TRAIL RD","proof":"1 RouteAll trip drove over it on I 90 E, heading 147\u00b0, last on 2026-12-10","checked":"2026-12-24"},
+{"state":"NC","structure":"000000001010654","on":"I 95 N","under":"MINGO SWAMP","proof":"1 RouteAll trip drove over it on I 95 N, heading 21\u00b0, last on 2026-12-12","checked":"2026-12-24"},
+{"state":"OH","structure":"2503840","on":"I 70 E","under":"HAMILTON DITCH","proof":"3 RouteAll trips drove over it on I 70 E, heading 93\u00b0, last on 2026-12-19","checked":"2026-12-24"},
+{"state":"OH","structure":"2503964","on":"I 70 E","under":"CLOVER GROFF DITCH","proof":"3 RouteAll trips drove over it on I 70 E, heading 94\u00b0, last on 2026-12-19","checked":"2026-12-24"},
+{"state":"OK","structure":"105630000000000","on":"US 69","under":"U.P. R.R. UNDER","proof":"2 RouteAll trips drove over it on US 69, heading 211\u00b0, last on 2026-12-18","checked":"2026-12-24"},
+{"state":"OK","structure":"107320000000000","on":"US 69","under":"U.P. R.R. UNDER","proof":"1 RouteAll trip drove over it on US 69, heading 31\u00b0, last on 2026-11-23","checked":"2026-12-24"},
+{"state":"OK","structure":"179150000000000","on":"US 69 S","under":"COAL CREEK","proof":"1 RouteAll trip drove over it on US 69 S, heading 181\u00b0, last on 2026-12-18","checked":"2026-12-24"},
+{"state":"OK","structure":"181350000000000","on":"US 75","under":"BIRD CREEK O'FLOW","proof":"1 RouteAll trip drove over it on US 75, heading 39\u00b0, last on 2026-12-17","checked":"2026-12-24"},
+{"state":"TX","structure":"082170010604043","on":"US 380","under":"SALT FORK BRAZOS RIVER","proof":"2 RouteAll trips drove over it on US 380, heading 278\u00b0, last on 2026-12-23","checked":"2026-12-24"},
+{"state":"TX","structure":"091610001501374","on":"I 35","under":"SR 77 / Irving Lee St","proof":"1 RouteAll trip drove over it on I 35, heading 201\u00b0, last on 2026-12-15","checked":"2026-12-24"}
+]
