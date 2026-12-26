@@ -304,6 +304,22 @@ def should_build(found, live):
     if found['year'] < live.get('year', 0): return False
     return any(found.get(k) != live.get(k) for k in ('url', 'lastModified', 'bytes'))
 
+OPEN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bridges-open.json')
+
+def reopen(states, proved=None):
+    """Bridges the NBI lists closed (item 41 'K') that RouteAll drivers have crossed since: status set to open ('A'), in place.
+
+    The NBI is a yearly file and a closure in it can be long over (US 380 over the Salt Fork Brazos, TX, listed closed in 2026, driven
+    both ways in December). bridges-open.json names each one by state and structure number with its proof; a structure the file names
+    that FHWA no longer lists closed is left as FHWA has it. Returns the structures changed."""
+    if proved is None: proved = json.load(open(OPEN_FILE))
+    want = {(p['state'], p['structure']) for p in proved}
+    done = []
+    for st, rows in states.items():
+        for r in rows:
+            if r[12] == 'K' and (st, r[2]) in want: r[12] = 'A'; done.append(r[2])
+    return done
+
 def write(work, states, source):
     count = sum(len(b) for b in states.values())
     d = os.path.join(work, 'bridges'); os.makedirs(d, exist_ok=True)
@@ -487,6 +503,8 @@ def main(argv):
     else:
         states, dropped = build(lines_of(path), cells)
         if len(argv) == 2: os.remove(path)
+    reopened = reopen(states)
+    if reopened: print(f'bridges: {len(reopened)} listed closed, proved open (bridges-open.json)')
     n = sum(len(b) for b in states.values())
     if short(n, live): sys.exit(f"{n} bridges, under {FLOOR:.0%} of the live build's {live['count']}; not publishing")
     index = write(work, states, source)

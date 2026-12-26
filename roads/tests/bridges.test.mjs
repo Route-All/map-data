@@ -127,3 +127,24 @@ except SystemExit as e: print(json.dumps(str(e)))`);
   fs.writeFileSync(path.join(work, 'boundaries', 'objects', 'abc.json.gz'), zlib.gzipSync(JSON.stringify({ schema: 1, cells: { '0_0': 'DE' } })));
   assert.match(run(work), /6 bridge files for 51 states/);
 });
+
+test('a bridge listed closed that drivers have crossed since is published open; others keep their status', () => {
+  const row = (id, status) => [33.2, -100.4, id, 'US 380', 'US 380', 'RIVER', null, null, null, 39.6, 54.1, 5, status, null, 'AR'];
+  const out = py(`s = json.loads(${JSON.stringify(JSON.stringify({ TX: [row('A1', 'K'), row('B2', 'K'), row('C3', 'P')] }))})
+done = B.reopen(s, [{'state': 'TX', 'structure': 'A1'}, {'state': 'TX', 'structure': 'C3'}, {'state': 'OK', 'structure': 'B2'}])
+print(json.dumps({'done': done, 'status': [r[12] for r in s['TX']]}))`);
+  assert.deepEqual(out.done, ['A1']);
+  assert.deepEqual(out.status, ['A', 'K', 'P']); // B2 is another state's number; C3 was never listed closed
+});
+
+test('bridges-open.json: every entry names a state, a structure and its proof, once', () => {
+  const rows = JSON.parse(fs.readFileSync(path.join(DIR, 'bridges-open.json'), 'utf8'));
+  assert.ok(rows.length > 0);
+  const seen = new Set();
+  for (const r of rows) {
+    assert.match(r.state, /^[A-Z]{2}$/);
+    assert.ok(r.structure && r.proof && /^\d{4}-\d\d-\d\d$/.test(r.checked), JSON.stringify(r));
+    assert.ok(!seen.has(`${r.state}:${r.structure}`), `${r.state} ${r.structure} twice`);
+    seen.add(`${r.state}:${r.structure}`);
+  }
+});
