@@ -243,6 +243,8 @@ def snbi_width(b, on_f, st):
     elif w < least(x) and room >= w + 4 and (not approach or approach >= w + 4): out = None if both else room
     elif room < w and deck and deck >= MIN_ROAD_FT and w > deck + 1: out = room
     else: out = w
+    # On one or two lanes a narrow number the deck does not contradict stays: Long Bridge Rd, Tangier VA, 6.9 ft on an 8.9 ft deck.
+    if out is None and curb and (not deck or deck > 900 or curb <= deck <= curb + 6) and lanes(x) <= 2 and not divided: out = curb
     return None if out is None else round(out, 2)
 
 def snbi_row(b, st, cells):
