@@ -199,7 +199,7 @@ def merge_signs(st, rows, tunnels, signs, stats, review):
     """Adds OSM low clearances with no structure near, lowers tunnels to a lower sign on their route, reports signs below the NBI.
     rows: the state's NBI rows; tunnels: its NTI rows (changed in place). Returns the rows to add."""
     measured = grid((i, (r[LAT], r[LNG])) for i, r in enumerate(rows) if r[UNDER_REF] == 'H' or r[UNDER_FT] is not None)
-    added, near_added = {}, collections.defaultdict(list)
+    added, names, near_added = {}, {}, collections.defaultdict(list)
     for s in signs:
         under = [rows[i] for i in {i for p in s['pts'] for i in within(measured, p, 120)} if same_road(s['road'], rows[i][UNDER])]
         if under:
@@ -225,6 +225,8 @@ def merge_signs(st, rows, tunnels, signs, stats, review):
         sid = f"OSM {st} {s['pt'][0]:.5f},{s['pt'][1]:.5f}"
         if sid not in added or s['ft'] < added[sid][UNDER_FT]:
             added[sid] = [round(s['pt'][0], 6), round(s['pt'][1], 6), sid, None, name, s['road'], 'H', None, s['ft'], None, None, None, None, None, 'OSM']
-            near_added[s['road']].append(added[sid])
+            names[sid] = s['name']; near_added[s['road']].append(added[sid])
+    # The number and the name: "GSP" or "FM 1709" alone matches no road in the app, "GSP / Garden State Parkway" does.
+    for a in added.values(): a[UNDER] = ' / '.join(dict.fromkeys(x for x in (a[UNDER], names.get(a[ID])) if x))
     stats['osm: low clearances added'] += len(added)
     return list(added.values())

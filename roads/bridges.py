@@ -173,6 +173,19 @@ def snbi_status(b):
     if code in POSTED: return POSTED[code]
     return {'T': 'E', 'S': 'D'}.get(code[:1])
 
+def legal_factor(b):
+    """The load rating factor that counts for a truck: B.LR.07, unless an emergency vehicle (EV2, EV3) alone sets it. Then the lowest of the
+    ordinary legal trucks: 911 open bridges in 25 states read "below legal" for a fire engine only. Kept as reported unless at least three
+    ordinary trucks are rated, every one has a factor, and the emergency vehicle's is exactly the controlling one."""
+    def f(v):
+        try: return float(v)
+        except (TypeError, ValueError): return None
+    rf, ev, trucks = f(b.get('BLR07')), [], []
+    for e in b.get('PostingEvaluations') or []: (ev if str(e.get('BEP01') or '').upper().startswith('EV') else trucks).append(f(e.get('BEP02')))
+    ev = [v for v in ev if v is not None]
+    if rf is None or rf >= 1 or not ev or len(trucks) < 3 or None in trucks or abs(min(ev) - rf) > 0.011: return b.get('BLR07')
+    return max(rf, min(trucks))
+
 def snbi_posting(rf):
     """Item 70 from the controlling legal load rating factor (B.LR.07): 5 at or above legal, 4..0 for each 10 % below it."""
     try: rf = float(rf)
@@ -217,7 +230,7 @@ def snbi_row(b, st, cells):
     if under_name: under_name = re.sub(r'\b(\d+)I\b', r'I \1', under_name)  # NY: '95I 95IX1M21017' is I-95
     return [round(lat, 5), round(lng, 5), str(b.get('BID01') or '').strip(), on, name(on_f), under_name,
             'H' if under_h else 'R' if under_r else None, min(over) if over else None, min(under_ft) if under_ft else None,
-            min(width) if width else ft(b.get('BG06')), opr, snbi_posting(b.get('BLR07')), snbi_status(b),
+            min(width) if width else ft(b.get('BG06')), opr, snbi_posting(legal_factor(b)), snbi_status(b),
             min(usable) if usable else None, str(b.get('BLR04') or '').strip().upper() or None]
 
 def build_snbi(by_state, cells=None):
@@ -307,17 +320,21 @@ def should_build(found, live):
 OPEN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bridges-open.json')
 
 def reopen(states, proved=None):
-    """Bridges the NBI lists closed (item 41 'K') that RouteAll drivers have crossed since: status set to open ('A'), in place.
+    """Bridges the NBI lists closed (item 41 'K') and later proof shows open: status set to open ('A'), or to the entry's own `status` ('P', open
+    but posted for weight), in place. The proof is a RouteAll driver's crossing, the state's current inventory, or the DOT's own page.
 
     The NBI is a yearly file and a closure in it can be long over (US 380 over the Salt Fork Brazos, TX, listed closed in 2026, driven
     both ways in December). bridges-open.json names each one by state and structure number with its proof; a structure the file names
     that FHWA no longer lists closed is left as FHWA has it. Returns the structures changed."""
     if proved is None: proved = json.load(open(OPEN_FILE))
-    want = {(p['state'], p['structure']) for p in proved}
+    want = {(p['state'], p['structure']): p.get('status', 'A') for p in proved}
     done = []
     for st, rows in states.items():
         for r in rows:
-            if r[12] == 'K' and (st, r[2]) in want: r[12] = 'A'; done.append(r[2])
+            if r[12] != 'K' or (st, r[2]) not in want: continue
+            r[12] = want[st, r[2]]; done.append(r[2])
+            # The rating of a closed bridge is the closure's (0 t, far below legal): kept, an open bridge reads "weight limit 0 lbs".
+            if r[10] is not None and r[10] <= 1: r[10] = r[11] = None
     return done
 
 def write(work, states, source):
@@ -503,6 +520,9 @@ def main(argv):
     else:
         states, dropped = build(lines_of(path), cells)
         if len(argv) == 2: os.remove(path)
+    import bridges_fix
+    fixed, stale = bridges_fix.fix(states)
+    print('bridges: corrected', json.dumps(fixed), f'; {len(stale)} entries of bridges-fixed.json no longer apply', file=sys.stderr)
     reopened = reopen(states)
     if reopened: print(f'bridges: {len(reopened)} listed closed, proved open (bridges-open.json)')
     n = sum(len(b) for b in states.values())

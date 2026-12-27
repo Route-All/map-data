@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Corrections to the bridge rows, applied last: rules for values a state's file is known to get wrong, then bridges-fixed.json, the records
+checked one by one, then the closed bridges proved open (bridges.reopen).
+
+  python3 bridges_fix.py <work>          the live build with these corrections, written to <work> as bridges.py writes a build, for publish.mjs
+  LIVE_DIR=<folder of <ST>.json.gz>      reads a saved copy of the live build instead (with its build.json beside the states)
+  OSM_DIR=<folder of <ST>.geojsonl>      adds the posted low clearances of a state the live build has none for (California had none)
+
+Correcting the live build matters when FHWA's site is down, and because it keeps the road matches a full build from this branch would not make.
+An entry changes a record only while the record still holds the wrong value it names (`was`), so a corrected federal file always wins."""
+import os, re, sys, json, collections
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIXED = os.path.join(HERE, 'bridges-fixed.json')
+FILLER_FT = 6  # no road runs under 6 ft of clearance; all 50 such records over a road were fillers (I-75, I-95, I-285), none real
+F = {n: i for i, n in enumerate(['lat', 'lng', 'structure', 'on', 'carried', 'under', 'under_ref', 'over_ft', 'under_ft', 'width_ft', 'opr_t',
+                                 'posting', 'status', 'min_ft', 'opr_method'])}
+
+def nc_route(label, said):
+    """North Carolina codes every state-system road as an Interstate and its real class in the service code: 'I 87 Byp' is NC 87, 'I 74 Alt' is
+    US 74. Left alone when the bridge's own name says I-n. A number no road carries (I 30007 Alt, an inventory code) is dropped: the name stays."""
+    m = re.fullmatch(r'I (\d+)( [NESW])? (Byp|Alt)', label)
+    if not m or re.search(rf'\bI[- ]?{m[1]}(?!\d)', said, re.I): return label
+    if len(m[1]) > (4 if m[3] == 'Byp' else 3): return None
+    return ('SR ' if m[3] == 'Byp' else 'US ') + m[1] + (m[2] or '')
+
+def rules(st, rows, ny_frontage, stats):
+    """The corrections that follow from the value itself, in place."""
+    for r in rows:
+        federal = r[F['opr_method']] not in ('OSM', 'NTI')
+        for k in ('over_ft', 'min_ft'):
+            # 99.0 and 99.8 are "no restriction" too: New York writes the first on every deck bridge, Colorado the second
+            if r[F[k]] is not None and r[F[k]] >= 99: r[F[k]] = None; stats[f'{k}: 99 is no limit'] += 1
+        if federal and r[F['under_ref']] == 'H' and r[F['under_ft']] is not None and r[F['under_ft']] <= FILLER_FT:
+            r[F['under_ft']] = None; stats['under_ft: filler'] += 1
+        if st == 'NC':
+            on = r[F['on']] and nc_route(r[F['on']], r[F['carried']] or '')
+            if on != r[F['on']]: r[F['on']] = on; stats['on: NC class'] += 1
+            parts = (r[F['under']] or '').split(' / ')
+            said = ' '.join(p for p in parts if not re.fullmatch(r'I \d+.*', p))
+            under = ' / '.join(dict.fromkeys(x for x in (nc_route(p, said) for p in parts) if x)) or None
+            if under != r[F['under']]: r[F['under']] = under; stats['under: NC class'] += 1
+        if st != 'NY': continue
+        for k in ('carried', 'under'):
+            # New York numbers each feature: "1 | HYLAN BLVD", "2 | RAMP TO NB / 3 | Ramp to 440 NB"
+            v = r[F[k]] and re.sub(r'(^| / )\d+ \| ', r'\1', r[F[k]])
+            if v != r[F[k]]: r[F[k]] = v or None; stats[f'{k}: NY feature number'] += 1
+        # New York's service code 8 is not SNBI's "frontage": 9,214 of the 9,649 it marks were ordinary roads in the 2025 file, and the app
+        # never warns of a frontage-road bridge on the road itself.
+        if (r[F['on']] or '').endswith(' Frontage') and r[F['structure']] not in ny_frontage:
+            r[F['on']] = r[F['on']][:-len(' Frontage')]; stats['on: NY service code 8'] += 1
+
+def listed(states, fixes, stats):
+    """bridges-fixed.json's entries: {state, structure, set: {field: [was, now]}}, in place. Returns the entries that no longer apply."""
+    by = {(st, r[F['structure']].strip()): r for st, rows in states.items() for r in rows}
+    stale = []
+    for f in fixes:
+        r = by.get((f['state'], f['structure'].strip()))
+        if not r or any(r[F[k]] != was for k, (was, _) in f['set'].items()): stale.append(f); continue
+        for k, (_, now) in f['set'].items(): r[F[k]] = now
+        stats[f['kind']] += 1
+    return stale
+
+def fix(states, data=None):
+    """Every correction, in place. Returns (counts, entries that no longer apply)."""
+    data = data or json.load(open(FIXED)); stats = collections.Counter()
+    # Listed first: an entry names the value as the build has it, before a rule blanks it.
+    stale = listed(states, data['fixes'], stats)
+    for st, rows in states.items(): rules(st, rows, set(data['nyFrontage']), stats)
+    return dict(stats), stale
+
+def main(work):
+    import bridges as B, bridges_validate as V
+    os.makedirs(work, exist_ok=True)
+    d = os.environ.get('LIVE_DIR')
+    live = json.load(open(os.path.join(d, 'build.json'))) if d else B.live_build()
+    states = {st: B.live_rows(st) for st in sorted(live['states'])}
+    empty = [st for st, rows in states.items() if not rows]
+    if empty: sys.exit(f'bridges: live rows not read for {empty}; not building')
+    count = sum(map(len, states.values()))
+    if count != live['count']: sys.exit(f"bridges: read {count} live rows, build.json says {live['count']}; not building")
+    stats, stale = fix(states)
+    reopened = B.reopen(states)
+    od, added = os.environ.get('OSM_DIR'), {}
+    for st, rows in states.items():
+        p = od and os.path.join(od, f'{st}.geojsonl')
+        if not p or not os.path.exists(p) or any(r[F['opr_method']] == 'OSM' for r in rows): continue
+        nbi, tun = ([r for r in rows if (r[F['opr_method']] == 'NTI') == t] for t in (False, True))
+        with open(p) as h: new = V.merge_signs(st, nbi, tun, V.osm_signs(h), collections.Counter(), [])
+        rows += new; added[st] = len(new)
+    B.write(work, states, live['source'])
+    print(json.dumps({'fixed': stats, 'no longer apply': len(stale), 'proved open': len(reopened), 'low clearances added': added}, indent=1))
+    for f in stale: print('no longer applies:', f['state'], f['structure'], f['kind'])
+
+if __name__ == '__main__':
+    if len(sys.argv) != 2: sys.exit('usage: python3 bridges_fix.py <work>')
+    main(sys.argv[1])

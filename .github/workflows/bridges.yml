@@ -153,7 +153,9 @@ jobs:
       - name: Checks
         run: python3 -c "import json; print(json.dumps(json.load(open('.build/bridges-review.json'))['totals'], indent=1))"
       - name: Publish
-        if: github.event_name == 'schedule' || inputs.publish
+        # Only when asked. The live build's 275,000 road matches and 16,000 moved points came from the branch bridges-keep-2025-routes
+        # (roads/bridges_roads.py), which is not on main: a scheduled publish from main would undo them. Publish on schedule again once it is.
+        if: inputs.publish
         env:
           R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
