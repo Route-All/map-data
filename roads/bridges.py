@@ -196,6 +196,55 @@ def snbi_posting(rf):
     if rf >= 1: return 5
     return max(0, 4 - int((1 - rf) * 10))
 
+MIN_ROAD_FT = 8.0  # B.H.16 under this is a sidewalk, a shoulder or a filler, not a road's width
+SIDE_NAME = re.compile(r'RAMP|\b((?:OFF|ON)?RMP|FRONTAGE|FTG|[NSEW]BFR|[NSEW]FR|SERVICE RD|SERVICE ROAD|TURNAROUND|TURN ?AROUND|U-?TURN|HOV|CONN(ECTOR)?)\b')
+TWO_WAY = ('NS', 'EW', '2-T', '2T', 'BOTH', '')
+
+def snbi_width(b, on_f, st):
+    """The room on the road that `on` names, in feet, or None: B.H.16 of that road, never a ramp's or a sidewalk's beside it.
+
+    One structure lists every road it carries: I-12 at US 190 (LA) read 15 ft wide, its ramp's width. States also type 0-7 ft, or one
+    lane's width, where the road's belongs, and more than the deck itself. The curb-to-curb width (B.G.06) stands in where the deck, the
+    approach and the lanes agree with it, and never where it may add two directions. A low number no other field contradicts stays."""
+    def f(v):
+        try: v = float(v)
+        except (TypeError, ValueError): return None
+        return v if 0 < v < 2000 else None
+    def kind(r):
+        t, s = str(r.get('BRT04') or '').strip(), str(r.get('BRT05') or '').strip()
+        return (s, '1') if st == 'NC' and t == '1' and s in ('2', '3', '5') else (t, s)  # NC codes the class as the service
+    routes = lambda x: [kind(r) for r in x.get('Routes') or []]
+    if not on_f: return ft(b.get('BG06'))
+    side = lambda x: bool(routes(x)) and all(s in ('7', '8') for _, s in routes(x)) or bool(SIDE_NAME.search(str(x.get('BF03') or '').upper()))
+    best = lambda x: min((t for t, s in routes(x) if t and t in '1234' and s not in ('7', '8')), default='9')
+    main = [x for x in on_f if not side(x)] or on_f
+    top = min(map(best, main)); main = [x for x in main if best(x) == top]
+    deck, curb, approach = f(b.get('BG05')), f(b.get('BG06')), f(b.get('BG09'))
+    divided = str(b.get('BG10') or '').strip() not in ('', '0')
+    room = curb if curb and MIN_ROAD_FT <= curb < 99.9 and not (deck and deck >= MIN_ROAD_FT and curb > deck + 2) else None
+    width = lambda x: w if (w := f(x.get('BH16'))) and MIN_ROAD_FT <= w < 99.9 else None
+    two = lambda x: any(str(r.get('BRT03') or '').strip().upper() in TWO_WAY for r in x.get('Routes') or [])
+    def lanes(x): return int(f(x.get('BH08')) or 0)
+    def least(x):
+        """8 ft for each of the road's lanes; one direction's lanes on a divided bridge."""
+        n = lanes(x)
+        if not 1 <= n <= 12: return 0
+        return 8 * (n // 2 if n > 2 and (two(x) or not x.get('Routes') or divided) or n == 2 and divided else n)
+    if len(on_f) > 1:
+        c = [(width(x), x) for x in main if width(x)]
+        good = [w for w, x in c if not (w < least(x) and curb and curb >= w + 4)] or [w for w, _ in c]
+        return round(min(good), 2) if good else None
+    x = on_f[0]; w = width(x)
+    if room and room < least(x) and approach and approach >= room + 8: room = None
+    both = divided or lanes(x) > 2 and two(x)
+    if w is None: out = None if both else room
+    elif divided: out = None if w < least(x) and curb and curb >= w + 4 else w
+    elif not room: out = None if curb and curb >= 99.9 and w < least(x) else w
+    elif w < least(x) and room >= w + 4 and (not approach or approach >= w + 4): out = None if both else room
+    elif room < w and deck and deck >= MIN_ROAD_FT and w > deck + 1: out = room
+    else: out = w
+    return None if out is None else round(out, 2)
+
 def snbi_row(b, st, cells):
     """One SNBI bridge -> the FIELDS row, or a reason it is dropped."""
     try: lat, lng = float(b['BL05']), float(b['BL06'])
@@ -216,7 +265,6 @@ def snbi_row(b, st, cells):
                 + [ft(f.get('BRR02')) for f in under_r] if v is not None]  # BH13 blank and BH12 filled: TX 7,241, PA 4,284
     over = [v for v in (ft(f.get('BH13')) for f in on_f) if v is not None]
     usable = [v for v in (ft(f.get('BH12')) for f in on_f) if v is not None]
-    width = [v for v in (ft(f.get('BH16')) for f in on_f) if v is not None]
     rf = b.get('BLR06')
     try: opr = round(float(rf) * HL93_T, 1) if rf not in (None, '') else None
     except (TypeError, ValueError): opr = None
@@ -233,7 +281,7 @@ def snbi_row(b, st, cells):
     if under_name: under_name = re.sub(r'\b(\d+)I\b', r'I \1', under_name)  # NY: '95I 95IX1M21017' is I-95
     return [round(lat, 5), round(lng, 5), str(b.get('BID01') or '').strip(), on, name(on_f), under_name,
             'H' if under_h else 'R' if under_r else None, min(over) if over else None, min(under_ft) if under_ft else None,
-            min(width) if width else ft(b.get('BG06')), opr, snbi_posting(legal_factor(b)), snbi_status(b),
+            snbi_width(b, on_f, st), opr, snbi_posting(legal_factor(b)), snbi_status(b),
             min(usable) if usable else None, str(b.get('BLR04') or '').strip().upper() or None]
 
 def build_snbi(by_state, cells=None):

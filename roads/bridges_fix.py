@@ -70,6 +70,14 @@ def listed(states, fixes, stats):
         stats[f['kind']] += 1
     return stale
 
+def widths(states, want, stats):
+    """The widths bridges.snbi_width gives on the 2026 file, for a build made before it: {ST: {structure: [was, now]}}, in place."""
+    for st, rows in states.items():
+        by = want.get(st) or {}
+        for r in rows:
+            w = by.get(r[F['structure']].strip())
+            if w and r[F['opr_method']] not in ('NTI', 'OSM') and r[F['width_ft']] == w[0]: r[F['width_ft']] = w[1]; stats['width: the road\'s own, not a ramp\'s or a filler'] += 1
+
 def fix(states, data=None, federal=False):
     """Every correction, in place. Returns (counts, entries that no longer apply). `federal`: the rows come from FHWA's own file, where
     bridges.legal_factor has judged the emergency vehicles already: a bridge still below legal there is below it for an ordinary truck too."""
@@ -77,6 +85,7 @@ def fix(states, data=None, federal=False):
     if federal: data = {**data, 'fixes': [f for f in data['fixes'] if f['kind'] != EMERGENCY]}
     # Listed first: an entry names the value as the build has it, before a rule blanks it.
     stale = listed(states, data['fixes'], stats)
+    if not federal: widths(states, data.get('widths') or {}, stats)
     for st, rows in states.items(): rules(st, rows, set(data['nyFrontage']), stats)
     return dict(stats), stale
 
