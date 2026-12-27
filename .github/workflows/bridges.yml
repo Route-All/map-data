@@ -22,6 +22,10 @@ on:
         description: 'Write the build to R2 and move current.json'
         type: boolean
         default: false
+      accept:
+        description: 'Publish even when more than 2% of the live rows change (after looking at the bridges-build artifact)'
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -152,6 +156,23 @@ jobs:
         run: rm -rf .build && mkdir .build && python3 -u bridges.py .build
       - name: Checks
         run: python3 -c "import json; print(json.dumps(json.load(open('.build/bridges-review.json'))['totals'], indent=1))"
+      - name: Keep the build to look at
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bridges-build
+          path: |
+            roads/.build/bridges-review.json
+            roads/.build/bridges-changed.json
+            roads/.build/bridges.json
+            roads/.build/bridges/
+          if-no-files-found: ignore
+          include-hidden-files: true # .build is a hidden folder, which upload-artifact skips by default
+          retention-days: 30
+      - name: Few enough changes to publish
+        # On the schedule nobody is watching: a build that changes more than 2% of the live rows in any value a warning reads waits for a person.
+        if: github.event_name == 'schedule' || (inputs.publish && !inputs.accept)
+        run: |
+          [ ! -f .build/bridges-changed.json ] || python3 -c "import bridges, json; bridges.few_changes(json.load(open('.build/bridges-changed.json')))"
       - name: Publish
         if: github.event_name == 'schedule' || inputs.publish
         env:

@@ -173,12 +173,88 @@ def snbi_status(b):
     if code in POSTED: return POSTED[code]
     return {'T': 'E', 'S': 'D'}.get(code[:1])
 
+def legal_factor(b):
+    """The load rating factor that counts for a truck: B.LR.07, unless an emergency vehicle (EV2, EV3) alone sets it. Then the lowest of the
+    ordinary legal trucks: 900 open bridges read "below legal" for a fire engine only. Kept as reported unless at least three
+    ordinary trucks are rated, every one has a factor, and the emergency vehicle's is exactly the controlling one."""
+    def f(v):
+        try: return float(v)
+        except (TypeError, ValueError): return None
+    rf, ev, trucks = f(b.get('BLR07')), [], []
+    evals = b.get('PostingEvaluations') or []
+    # A sign for an ordinary truck (B.EP.03 its type, B.EP.04 its value) stands, whatever the factors say.
+    if any(e.get('BEP03') or str(e.get('BEP04') or '0') != '0' for e in evals if not str(e.get('BEP01') or '').upper().startswith('EV')): return b.get('BLR07')
+    for e in evals: (ev if str(e.get('BEP01') or '').upper().startswith('EV') else trucks).append(f(e.get('BEP02')))
+    ev = [v for v in ev if v is not None]
+    if rf is None or rf >= 1 or not ev or len(trucks) < 3 or None in trucks or abs(min(ev) - rf) > 0.011: return b.get('BLR07')
+    return max(rf, min(trucks))
+
 def snbi_posting(rf):
     """Item 70 from the controlling legal load rating factor (B.LR.07): 5 at or above legal, 4..0 for each 10 % below it."""
     try: rf = float(rf)
     except (TypeError, ValueError): return None
     if rf >= 1: return 5
     return max(0, 4 - int((1 - rf) * 10))
+
+FILLER_WIDTH_FT = 6.0  # no road bridge is narrower than a car
+MIN_ROAD_FT = 8.0  # B.H.16 under this is a sidewalk, a shoulder or a filler, not a road's width
+SIDE_NAME = re.compile(r'RAMP|\b((?:OFF|ON)?RMP|FRONTAGE|FTG|[NSEW]BFR|[NSEW]FR|SERVICE RD|SERVICE ROAD|TURNAROUND|TURN ?AROUND|U-?TURN|HOV|CONN(ECTOR)?)\b')
+TWO_WAY = ('NS', 'EW', '2-T', '2T', 'BOTH', '')
+
+def snbi_width(b, on_f, st):
+    """The room on the road that `on` names, in feet, or None: B.H.16 of that road, never a ramp's or a sidewalk's beside it.
+
+    One structure lists every road it carries: I-12 at US 190 (LA) read 15 ft wide, its ramp's width. States also type 0-7 ft, or one
+    lane's width, where the road's belongs, and more than the deck itself. The curb-to-curb width (B.G.06) stands in where the deck, the
+    approach and the lanes agree with it, and never where it may add two directions. A low number no other field contradicts stays."""
+    def f(v):
+        try: v = float(v)
+        except (TypeError, ValueError): return None
+        return v if 0 < v < 2000 else None
+    def kind(r):
+        t, s = str(r.get('BRT04') or '').strip(), str(r.get('BRT05') or '').strip()
+        return (s, '1') if st == 'NC' and t == '1' and s in ('2', '3', '5') else (t, s)  # NC codes the class as the service
+    routes = lambda x: [kind(r) for r in x.get('Routes') or []]
+    if not on_f: return ft(b.get('BG06'))
+    side = lambda x: bool(routes(x)) and all(s in ('7', '8') for _, s in routes(x)) or bool(SIDE_NAME.search(str(x.get('BF03') or '').upper()))
+    best = lambda x: min((t for t, s in routes(x) if t and t in '1234' and s not in ('7', '8')), default='9')
+    main = [x for x in on_f if not side(x)] or on_f
+    top = min(map(best, main)); main = [x for x in main if best(x) == top]
+    deck, curb, approach = f(b.get('BG05')), f(b.get('BG06')), f(b.get('BG09'))
+    divided = str(b.get('BG10') or '').strip() not in ('', '0')
+    room = curb if curb and MIN_ROAD_FT <= curb < 99.9 and not (deck and deck >= MIN_ROAD_FT and curb > deck + 2) else None
+    width = lambda x: w if (w := f(x.get('BH16'))) and MIN_ROAD_FT <= w < 99.9 else None
+    two = lambda x: any(str(r.get('BRT03') or '').strip().upper() in TWO_WAY for r in x.get('Routes') or [])
+    def lanes(x): return int(f(x.get('BH08')) or 0)
+    def least(x):
+        """8 ft for each of the road's lanes; one direction's lanes on a divided bridge."""
+        n = lanes(x)
+        if not 1 <= n <= 12: return 0
+        return 8 * (n // 2 if n > 2 and (two(x) or not x.get('Routes') or divided) or n == 2 and divided else n)
+    # Both directions together under 32 ft: whatever else is unclear, it is narrow for a wide load. Not 8 ft for four lanes on a 40 ft approach (metres).
+    low = curb if curb and MIN_ROAD_FT <= curb < 32 and not (approach and approach >= curb + 8) else None
+    if len(on_f) > 1:
+        c = [(width(x), x) for x in main if width(x)]
+        good = [w for w, x in c if not (w < least(x) and curb and curb >= w + 4)] or [w for w, _ in c]
+        return round(min(good), 2) if good else low and round(low, 2)
+    x = on_f[0]; w = width(x)
+    if room and room < least(x) and approach and approach >= room + 8: room = None
+    both = divided or lanes(x) > 2 and two(x)
+    if w is None: out = None if both else room
+    elif divided: out = None if w < least(x) and curb and curb >= w + 4 else w
+    elif not room: out = None if curb and curb >= 99.9 and w < least(x) else w
+    elif w < least(x) and room >= w + 4 and (not approach or approach >= w + 4): out = None if both else room
+    # Wider than its own deck. On a highway the record may be half the road (US 2 over a slope, MT: deck 16 ft, road 34), so there the
+    # approach and the lanes must agree with the deck too.
+    elif room < w and deck and deck >= MIN_ROAD_FT and w > deck + 1 and (top not in '123' or approach and approach < room + 4 and room >= least(x)): out = room
+    else: out = w
+    # On one or two lanes a narrow number the deck does not contradict stays: Long Bridge Rd, Tangier VA, 6.9 ft on an 8.9 ft deck.
+    if out is None and curb and (not deck or deck > 900 or curb <= deck <= curb + 6) and lanes(x) <= 2 and not divided: out = curb
+    if out is None: out = low
+    # Under 8 ft, and the approach is hardly wider: a single track, kept as written.
+    raw = f(x.get('BH16'))
+    if w is None and raw and FILLER_WIDTH_FT <= raw < MIN_ROAD_FT and approach and approach < raw + 4 and lanes(x) <= 2: out = raw
+    return None if out is None else round(out, 2)
 
 def snbi_row(b, st, cells):
     """One SNBI bridge -> the FIELDS row, or a reason it is dropped."""
@@ -200,7 +276,6 @@ def snbi_row(b, st, cells):
                 + [ft(f.get('BRR02')) for f in under_r] if v is not None]  # BH13 blank and BH12 filled: TX 7,241, PA 4,284
     over = [v for v in (ft(f.get('BH13')) for f in on_f) if v is not None]
     usable = [v for v in (ft(f.get('BH12')) for f in on_f) if v is not None]
-    width = [v for v in (ft(f.get('BH16')) for f in on_f) if v is not None]
     rf = b.get('BLR06')
     try: opr = round(float(rf) * HL93_T, 1) if rf not in (None, '') else None
     except (TypeError, ValueError): opr = None
@@ -217,7 +292,7 @@ def snbi_row(b, st, cells):
     if under_name: under_name = re.sub(r'\b(\d+)I\b', r'I \1', under_name)  # NY: '95I 95IX1M21017' is I-95
     return [round(lat, 5), round(lng, 5), str(b.get('BID01') or '').strip(), on, name(on_f), under_name,
             'H' if under_h else 'R' if under_r else None, min(over) if over else None, min(under_ft) if under_ft else None,
-            min(width) if width else ft(b.get('BG06')), opr, snbi_posting(b.get('BLR07')), snbi_status(b),
+            snbi_width(b, on_f, st), opr, snbi_posting(legal_factor(b)), snbi_status(b),
             min(usable) if usable else None, str(b.get('BLR04') or '').strip().upper() or None]
 
 def build_snbi(by_state, cells=None):
@@ -306,18 +381,34 @@ def should_build(found, live):
 
 OPEN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bridges-open.json')
 
-def reopen(states, proved=None):
-    """Bridges the NBI lists closed (item 41 'K') that RouteAll drivers have crossed since: status set to open ('A'), in place.
+def closed_since(records):
+    """{(ST, structure): 'YYYY-MM-DD'} the date of the newest B.PS.01 of every bridge FHWA's file has closed."""
+    out = {}
+    for st, rows in records.items():
+        for b in rows:
+            if snbi_status(b) != 'K': continue
+            d = max(str(p.get('BPS02') or '') for p in b['PostingStatuses'] if p.get('BPS01'))
+            if len(d) == 8: out[st, str(b.get('BID01') or '').strip()] = f'{d[:4]}-{d[4:6]}-{d[6:]}'
+    return out
+
+def reopen(states, proved=None, since=None):
+    """Bridges the NBI lists closed (item 41 'K') and later proof shows open: status set to open ('A'), or to the entry's own `status` ('P', open
+    but posted for weight), in place. The proof is a RouteAll driver's crossing, the state's current inventory, or the DOT's own page.
 
     The NBI is a yearly file and a closure in it can be long over (US 380 over the Salt Fork Brazos, TX, listed closed in 2026, driven
     both ways in December). bridges-open.json names each one by state and structure number with its proof; a structure the file names
-    that FHWA no longer lists closed is left as FHWA has it. Returns the structures changed."""
+    that FHWA no longer lists closed is left as FHWA has it, and so is one closed again after its proof was `checked` (`since`: closed_since).
+    Returns the structures changed."""
     if proved is None: proved = json.load(open(OPEN_FILE))
-    want = {(p['state'], p['structure']) for p in proved}
+    want = {(p['state'], p['structure'].strip()): p.get('status', 'A') for p in proved
+            if not since or since.get((p['state'], p['structure'].strip()), '') <= p.get('checked', '')}
     done = []
     for st, rows in states.items():
         for r in rows:
-            if r[12] == 'K' and (st, r[2]) in want: r[12] = 'A'; done.append(r[2])
+            if r[12] != 'K' or (st, r[2].strip()) not in want: continue
+            r[12] = want[st, r[2].strip()]; done.append(r[2])
+            # The rating of a closed bridge is the closure's (0 t, far below legal): kept, an open bridge reads "weight limit 0 lbs".
+            if r[10] is not None and r[10] <= 1: r[10] = r[11] = None
     return done
 
 def write(work, states, source):
@@ -463,6 +554,27 @@ def validate(states, records, work, year):
     with open(os.path.join(work, 'bridges-review.json'), 'w') as f: json.dump(report, f, indent=1)
     return report
 
+# A driver's warning comes from these. More of them changed than this and a person looks before drivers get it: FHWA's yearly file, or a rule
+# that went wrong. The workflow's `accept` publishes it.
+WATCHED = {'on': 3, 'under_ft': 8, 'width_ft': 9, 'opr_t': 10, 'posting': 11, 'status': 12}
+MOST_CHANGED = 0.02
+
+def changed(states, live_states):
+    """{field: rows of the live build whose value the new build changes}, and 'gone': rows it no longer has."""
+    out = dict.fromkeys(['rows', 'gone', *WATCHED], 0)
+    for st, rows in live_states.items():
+        new = {r[2]: r for r in states.get(st, [])}
+        for r in rows:
+            out['rows'] += 1; n = new.get(r[2])
+            if n is None: out['gone'] += 1; continue
+            for k, i in WATCHED.items(): out[k] += n[i] != r[i]
+    return out
+
+def few_changes(diff):
+    """Stops the publishing job when a field changed on more than MOST_CHANGED of the live rows."""
+    over = {k: n for k, n in diff.items() if k != 'rows' and n > MOST_CHANGED * diff['rows']}
+    if over: sys.exit(f"bridges: {over} of {diff['rows']} live rows changed, over {MOST_CHANGED:.0%}; look at the bridges-build artifact, then run with accept")
+
 def main(argv):
     if len(argv) < 2: sys.exit('usage: python3 bridges.py <work> [<NBI zip or txt, or a folder of SNBI <ST><yy>.json[.gz]>]')
     work = argv[1]; os.makedirs(work, exist_ok=True)
@@ -495,18 +607,25 @@ def main(argv):
             with urllib.request.urlopen(req, timeout=300) as r, open(path, 'wb') as f:
                 while chunk := r.read(1 << 20): f.write(chunk)
             if source['bytes'] and os.path.getsize(path) != source['bytes']: sys.exit(f"downloaded {os.path.getsize(path)} bytes, FHWA said {source['bytes']}")
-    report = None
+    report = since = None
     if source.get('format') == 'snbi':
         records = snbi_states(source, folder)
         states, dropped = build_snbi(records, cells)
         report = validate(states, records, work, source['year'])
+        since = closed_since(records)
     else:
         states, dropped = build(lines_of(path), cells)
         if len(argv) == 2: os.remove(path)
-    reopened = reopen(states)
+    import bridges_fix
+    fixed, stale = bridges_fix.fix(states, federal=report is not None)
+    print('bridges: corrected', json.dumps(fixed), f'; {len(stale)} entries of bridges-fixed.json no longer apply', file=sys.stderr)
+    reopened = reopen(states, since=since)
     if reopened: print(f'bridges: {len(reopened)} listed closed, proved open (bridges-open.json)')
     n = sum(len(b) for b in states.values())
     if short(n, live): sys.exit(f"{n} bridges, under {FLOOR:.0%} of the live build's {live['count']}; not publishing")
+    diff = changed(states, {st: live_rows(st) for st in (live or {}).get('states', {})})
+    print('bridges: changed from live', json.dumps(diff), file=sys.stderr)
+    with open(os.path.join(work, 'bridges-changed.json'), 'w') as f: json.dump(diff, f)
     index = write(work, states, source)
     if report: print('bridges: checks', json.dumps(report['totals']))
     print(f"bridges: {n} in {len(index)} states, {sum(s['bytes'] for s in index.values()) / 1e6:.1f} MB gzip; dropped {dropped}")
