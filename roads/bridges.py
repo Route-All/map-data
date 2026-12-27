@@ -175,13 +175,16 @@ def snbi_status(b):
 
 def legal_factor(b):
     """The load rating factor that counts for a truck: B.LR.07, unless an emergency vehicle (EV2, EV3) alone sets it. Then the lowest of the
-    ordinary legal trucks: 911 open bridges in 25 states read "below legal" for a fire engine only. Kept as reported unless at least three
+    ordinary legal trucks: 900 open bridges read "below legal" for a fire engine only. Kept as reported unless at least three
     ordinary trucks are rated, every one has a factor, and the emergency vehicle's is exactly the controlling one."""
     def f(v):
         try: return float(v)
         except (TypeError, ValueError): return None
     rf, ev, trucks = f(b.get('BLR07')), [], []
-    for e in b.get('PostingEvaluations') or []: (ev if str(e.get('BEP01') or '').upper().startswith('EV') else trucks).append(f(e.get('BEP02')))
+    evals = b.get('PostingEvaluations') or []
+    # A sign for an ordinary truck (B.EP.03 its type, B.EP.04 its value) stands, whatever the factors say.
+    if any(e.get('BEP03') or str(e.get('BEP04') or '0') != '0' for e in evals if not str(e.get('BEP01') or '').upper().startswith('EV')): return b.get('BLR07')
+    for e in evals: (ev if str(e.get('BEP01') or '').upper().startswith('EV') else trucks).append(f(e.get('BEP02')))
     ev = [v for v in ev if v is not None]
     if rf is None or rf >= 1 or not ev or len(trucks) < 3 or None in trucks or abs(min(ev) - rf) > 0.011: return b.get('BLR07')
     return max(rf, min(trucks))
@@ -319,20 +322,32 @@ def should_build(found, live):
 
 OPEN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bridges-open.json')
 
-def reopen(states, proved=None):
+def closed_since(records):
+    """{(ST, structure): 'YYYY-MM-DD'} the date of the newest B.PS.01 of every bridge FHWA's file has closed."""
+    out = {}
+    for st, rows in records.items():
+        for b in rows:
+            if snbi_status(b) != 'K': continue
+            d = max(str(p.get('BPS02') or '') for p in b['PostingStatuses'] if p.get('BPS01'))
+            if len(d) == 8: out[st, str(b.get('BID01') or '').strip()] = f'{d[:4]}-{d[4:6]}-{d[6:]}'
+    return out
+
+def reopen(states, proved=None, since=None):
     """Bridges the NBI lists closed (item 41 'K') and later proof shows open: status set to open ('A'), or to the entry's own `status` ('P', open
     but posted for weight), in place. The proof is a RouteAll driver's crossing, the state's current inventory, or the DOT's own page.
 
     The NBI is a yearly file and a closure in it can be long over (US 380 over the Salt Fork Brazos, TX, listed closed in 2026, driven
     both ways in December). bridges-open.json names each one by state and structure number with its proof; a structure the file names
-    that FHWA no longer lists closed is left as FHWA has it. Returns the structures changed."""
+    that FHWA no longer lists closed is left as FHWA has it, and so is one closed again after its proof was `checked` (`since`: closed_since).
+    Returns the structures changed."""
     if proved is None: proved = json.load(open(OPEN_FILE))
-    want = {(p['state'], p['structure']): p.get('status', 'A') for p in proved}
+    want = {(p['state'], p['structure'].strip()): p.get('status', 'A') for p in proved
+            if not since or since.get((p['state'], p['structure'].strip()), '') <= p.get('checked', '')}
     done = []
     for st, rows in states.items():
         for r in rows:
-            if r[12] != 'K' or (st, r[2]) not in want: continue
-            r[12] = want[st, r[2]]; done.append(r[2])
+            if r[12] != 'K' or (st, r[2].strip()) not in want: continue
+            r[12] = want[st, r[2].strip()]; done.append(r[2])
             # The rating of a closed bridge is the closure's (0 t, far below legal): kept, an open bridge reads "weight limit 0 lbs".
             if r[10] is not None and r[10] <= 1: r[10] = r[11] = None
     return done
@@ -512,18 +527,19 @@ def main(argv):
             with urllib.request.urlopen(req, timeout=300) as r, open(path, 'wb') as f:
                 while chunk := r.read(1 << 20): f.write(chunk)
             if source['bytes'] and os.path.getsize(path) != source['bytes']: sys.exit(f"downloaded {os.path.getsize(path)} bytes, FHWA said {source['bytes']}")
-    report = None
+    report = since = None
     if source.get('format') == 'snbi':
         records = snbi_states(source, folder)
         states, dropped = build_snbi(records, cells)
         report = validate(states, records, work, source['year'])
+        since = closed_since(records)
     else:
         states, dropped = build(lines_of(path), cells)
         if len(argv) == 2: os.remove(path)
     import bridges_fix
-    fixed, stale = bridges_fix.fix(states)
+    fixed, stale = bridges_fix.fix(states, federal=report is not None)
     print('bridges: corrected', json.dumps(fixed), f'; {len(stale)} entries of bridges-fixed.json no longer apply', file=sys.stderr)
-    reopened = reopen(states)
+    reopened = reopen(states, since=since)
     if reopened: print(f'bridges: {len(reopened)} listed closed, proved open (bridges-open.json)')
     n = sum(len(b) for b in states.values())
     if short(n, live): sys.exit(f"{n} bridges, under {FLOOR:.0%} of the live build's {live['count']}; not publishing")
