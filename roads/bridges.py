@@ -231,8 +231,8 @@ def snbi_width(b, on_f, st):
         n = lanes(x)
         if not 1 <= n <= 12: return 0
         return 8 * (n // 2 if n > 2 and (two(x) or not x.get('Routes') or divided) or n == 2 and divided else n)
-    # Both directions together under 24 ft: whatever else is unclear, it is narrow. Not 8 ft for four lanes on a 40 ft approach (metres).
-    low = curb if curb and MIN_ROAD_FT <= curb < 24 and not (approach and approach >= curb + 8) else None
+    # Both directions together under 32 ft: whatever else is unclear, it is narrow for a wide load. Not 8 ft for four lanes on a 40 ft approach (metres).
+    low = curb if curb and MIN_ROAD_FT <= curb < 32 and not (approach and approach >= curb + 8) else None
     if len(on_f) > 1:
         c = [(width(x), x) for x in main if width(x)]
         good = [w for w, x in c if not (w < least(x) and curb and curb >= w + 4)] or [w for w, _ in c]
@@ -253,7 +253,7 @@ def snbi_width(b, on_f, st):
     if out is None: out = low
     # Under 8 ft, and the approach is hardly wider: a single track, kept as written.
     raw = f(x.get('BH16'))
-    if w is None and raw and FILLER_WIDTH_FT <= raw < MIN_ROAD_FT and approach and approach < raw + 4 and lanes(x) == 1: out = raw
+    if w is None and raw and FILLER_WIDTH_FT <= raw < MIN_ROAD_FT and approach and approach < raw + 4 and lanes(x) <= 2: out = raw
     return None if out is None else round(out, 2)
 
 def snbi_row(b, st, cells):

@@ -78,6 +78,20 @@ def widths(states, want, stats):
             w = by.get(r[F['structure']].strip())
             if w and r[F['opr_method']] not in ('NTI', 'OSM') and r[F['width_ft']] == w[0]: r[F['width_ft']] = w[1]; stats['width: the road\'s own, not a ramp\'s or a filler'] += 1
 
+def side_roads(states, want, stats):
+    """A narrower road beside the highway on one structure (a frontage road, a local street) gets a row of its own: the bridge's row holds one
+    width, the highway's, and a truck on the frontage road would be cleared by it. {ST: {structure: [[name, on, width_ft]]}}, in place."""
+    for st, rows in states.items():
+        have, new = {r[F['structure']] for r in rows}, []
+        for r in rows:
+            for name, on, w in (want.get(st) or {}).get(r[F['structure']].strip(), []):
+                sid = f"{r[F['structure']].strip()} {name}"
+                if sid in have: continue
+                have.add(sid); x = list(r); x[F['structure']], x[F['on']], x[F['carried']], x[F['width_ft']] = sid, on, name, w
+                # The highway's row answers for the road below.
+                x[F['under']] = x[F['under_ref']] = x[F['under_ft']] = None; new.append(x); stats['narrower road beside the highway: its own row'] += 1
+        rows += new
+
 def fix(states, data=None, federal=False):
     """Every correction, in place. Returns (counts, entries that no longer apply). `federal`: the rows come from FHWA's own file, where
     bridges.legal_factor has judged the emergency vehicles already: a bridge still below legal there is below it for an ordinary truck too."""
@@ -87,6 +101,7 @@ def fix(states, data=None, federal=False):
     stale = listed(states, data['fixes'], stats)
     if not federal: widths(states, data.get('widths') or {}, stats)
     for st, rows in states.items(): rules(st, rows, set(data['nyFrontage']), stats)
+    side_roads(states, data.get('sideRoads') or {}, stats)
     return dict(stats), stale
 
 def main(work):
