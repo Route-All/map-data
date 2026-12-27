@@ -148,3 +148,35 @@ test('bridges-open.json: every entry names a state, a structure and its proof, o
     seen.add(`${r.state}:${r.structure}`);
   }
 });
+
+test('bridges_fix: New York and North Carolina route text read as the road it names', () => {
+  const [ny, nc] = py(`import bridges_fix as X
+ny = ['I NY211 |', 'I I84 |', 'US | FOX CREEK RD', 'I 940T | INNER LO', 'I 87 N', 'I | RAMP A TO RAM Ramp']
+nc = [('I 87 Byp', 'NC87'), ('I 74 Alt', 'US74'), ('I 85 S Alt', 'I85S.BUS'), ('I 30007 Alt', 'BUS LANE')]
+print(json.dumps([[X.ny_route(x) for x in ny], [X.nc_route(*x) for x in nc]]))`);
+  assert.deepEqual(ny, ['SR 211', 'I 84', null, 'SR 940T', 'I 87 N', 'I | RAMP A TO RAM Ramp']);
+  assert.deepEqual(nc, ['SR 87', 'US 74', 'I 85 S Alt', null]);
+});
+
+test('bridges_fix: a frontage road beside the highway gets its own row; a second pass adds nothing', () => {
+  const { first, second } = py(`import bridges_fix as X
+row = [27.5, -99.5, '1', 'I 45', 'IH 45 / IH 45 NBFR', 'ELM ST', 'H', None, 16.0, 59.6, 36.0, 5, 'A', None, '1']
+data = {'fixes': [], 'nyFrontage': [], 'widths': {}, 'sideRoads': {'TX': {'1': [['IH 45 NBFR', 'I 45 Frontage', 23.8]]}}}
+s = {'TX': [row]}; X.fix(s, data); first = [list(r) for r in s['TX']]; X.fix(s, data)
+print(json.dumps({'first': first, 'second': s['TX']}))`);
+  assert.equal(first.length, 2);
+  assert.equal(first[0][F.width_ft], 59.6);
+  assert.deepEqual(['on', 'carried', 'width_ft', 'under', 'under_ft'].map((k) => first[1][F[k]]), ['I 45 Frontage', 'IH 45 NBFR', 23.8, null, null]);
+  assert.deepEqual(second, first);
+});
+
+test('bridges: a build that changes over 2% of the live rows in a value a warning reads does not publish itself', () => {
+  const [diff, small, big] = py(`def stops(d):
+    try: B.few_changes(d); return False
+    except SystemExit: return True
+row = lambda i, w: [1, 1, str(i), 'I 5', None, None, None, None, None, w, None, 5, 'A', None, '1']
+diff = B.changed({'CA': [row(0, 12), row(1, 30)]}, {'CA': [row(0, 30), row(1, 30), row(2, 30)]})
+print(json.dumps([diff, stops({'rows': 1000, 'gone': 3, 'on': 20}), stops({'rows': 1000, 'gone': 3, 'on': 21})]))`);
+  assert.deepEqual([diff.rows, diff.gone, diff.width_ft, diff.on], [3, 1, 1, 0]);
+  assert.deepEqual([small, big], [false, true]);
+});

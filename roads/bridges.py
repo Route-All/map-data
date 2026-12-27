@@ -554,6 +554,27 @@ def validate(states, records, work, year):
     with open(os.path.join(work, 'bridges-review.json'), 'w') as f: json.dump(report, f, indent=1)
     return report
 
+# A driver's warning comes from these. More of them changed than this and a person looks before drivers get it: FHWA's yearly file, or a rule
+# that went wrong. The workflow's `accept` publishes it.
+WATCHED = {'on': 3, 'under_ft': 8, 'width_ft': 9, 'opr_t': 10, 'posting': 11, 'status': 12}
+MOST_CHANGED = 0.02
+
+def changed(states, live_states):
+    """{field: rows of the live build whose value the new build changes}, and 'gone': rows it no longer has."""
+    out = dict.fromkeys(['rows', 'gone', *WATCHED], 0)
+    for st, rows in live_states.items():
+        new = {r[2]: r for r in states.get(st, [])}
+        for r in rows:
+            out['rows'] += 1; n = new.get(r[2])
+            if n is None: out['gone'] += 1; continue
+            for k, i in WATCHED.items(): out[k] += n[i] != r[i]
+    return out
+
+def few_changes(diff):
+    """Stops the publishing job when a field changed on more than MOST_CHANGED of the live rows."""
+    over = {k: n for k, n in diff.items() if k != 'rows' and n > MOST_CHANGED * diff['rows']}
+    if over: sys.exit(f"bridges: {over} of {diff['rows']} live rows changed, over {MOST_CHANGED:.0%}; look at the bridges-build artifact, then run with accept")
+
 def main(argv):
     if len(argv) < 2: sys.exit('usage: python3 bridges.py <work> [<NBI zip or txt, or a folder of SNBI <ST><yy>.json[.gz]>]')
     work = argv[1]; os.makedirs(work, exist_ok=True)
@@ -602,6 +623,9 @@ def main(argv):
     if reopened: print(f'bridges: {len(reopened)} listed closed, proved open (bridges-open.json)')
     n = sum(len(b) for b in states.values())
     if short(n, live): sys.exit(f"{n} bridges, under {FLOOR:.0%} of the live build's {live['count']}; not publishing")
+    diff = changed(states, {st: live_rows(st) for st in (live or {}).get('states', {})})
+    print('bridges: changed from live', json.dumps(diff), file=sys.stderr)
+    with open(os.path.join(work, 'bridges-changed.json'), 'w') as f: json.dump(diff, f)
     index = write(work, states, source)
     if report: print('bridges: checks', json.dumps(report['totals']))
     print(f"bridges: {n} in {len(index)} states, {sum(s['bytes'] for s in index.values()) / 1e6:.1f} MB gzip; dropped {dropped}")

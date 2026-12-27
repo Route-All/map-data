@@ -27,6 +27,20 @@ def nc_route(label, said):
     if len(m[1]) > (4 if m[3] == 'Byp' else 3): return None
     return ('SR ' if m[3] == 'Byp' else 'US ') + m[1] + (m[2] or '')
 
+def ny_route(label):
+    """New York writes its own text in the route number and its own codes in the class: 'I NY211 |' is NY 211, 'US | FOX CREEK RD' names no
+    route (the road's name is on the bridge). The number's own prefix gives the class. A ramp whose text is no number keeps its label."""
+    m = re.fullmatch(r'(I|US|SR|CR) (.*?)( [NESW])?( (?:Ramp|Frontage|Spur|Bus|Byp|Alt|Conn))?', label)
+    if not m: return label
+    kind, text, way, service = m[1], m[2].strip(), m[3] or '', m[4] or ''
+    if re.fullmatch(r'\d+[A-Z]?', text) and not re.fullmatch(r'9\d\d[A-Z]', text): return label
+    n = re.fullmatch(r'(NY|US|I)?[ -]?0*(\d+)([A-Z]?)', text.split('|')[0].strip())
+    if n and n[2] != '0':
+        # 9xx and a letter: the state's reference routes (parkways, ramps), whatever class it gives them
+        kind = {'NY': 'SR', 'US': 'US', 'I': 'I'}.get(n[1]) or ('SR' if re.fullmatch(r'9\d\d[A-Z]', n[2] + n[3]) else kind)
+        return f'{kind} {n[2]}{n[3]}{way}{service}'
+    return label if service == ' Ramp' else None
+
 def rules(st, rows, ny_frontage, stats):
     """The corrections that follow from the value itself, in place."""
     for r in rows:
@@ -57,6 +71,8 @@ def rules(st, rows, ny_frontage, stats):
         # never warns of a frontage-road bridge on the road itself. Kept where the bridge's own name says so, and on the listed ones.
         if (r[F['on']] or '').endswith(' Frontage') and r[F['structure']] not in ny_frontage and not SERVICE_ROAD.search(r[F['carried']] or ''):
             r[F['on']] = r[F['on']][:-len(' Frontage')]; stats['on: NY service code 8'] += 1
+        on = r[F['on']] and ny_route(r[F['on']])
+        if on != r[F['on']]: r[F['on']] = on; stats['on: NY route text'] += 1
 
 def listed(states, fixes, stats):
     """bridges-fixed.json's entries: {state, structure, set: {field: [was, now]}, drop?}, in place. Returns the entries that no longer apply."""
