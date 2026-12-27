@@ -196,6 +196,7 @@ def snbi_posting(rf):
     if rf >= 1: return 5
     return max(0, 4 - int((1 - rf) * 10))
 
+FILLER_WIDTH_FT = 6.0  # no road bridge is narrower than a car
 MIN_ROAD_FT = 8.0  # B.H.16 under this is a sidewalk, a shoulder or a filler, not a road's width
 SIDE_NAME = re.compile(r'RAMP|\b((?:OFF|ON)?RMP|FRONTAGE|FTG|[NSEW]BFR|[NSEW]FR|SERVICE RD|SERVICE ROAD|TURNAROUND|TURN ?AROUND|U-?TURN|HOV|CONN(ECTOR)?)\b')
 TWO_WAY = ('NS', 'EW', '2-T', '2T', 'BOTH', '')
@@ -230,10 +231,12 @@ def snbi_width(b, on_f, st):
         n = lanes(x)
         if not 1 <= n <= 12: return 0
         return 8 * (n // 2 if n > 2 and (two(x) or not x.get('Routes') or divided) or n == 2 and divided else n)
+    # Both directions together under 24 ft: whatever else is unclear, it is narrow. Not 8 ft for four lanes on a 40 ft approach (metres).
+    low = curb if curb and MIN_ROAD_FT <= curb < 24 and not (approach and approach >= curb + 8) else None
     if len(on_f) > 1:
         c = [(width(x), x) for x in main if width(x)]
         good = [w for w, x in c if not (w < least(x) and curb and curb >= w + 4)] or [w for w, _ in c]
-        return round(min(good), 2) if good else None
+        return round(min(good), 2) if good else low and round(low, 2)
     x = on_f[0]; w = width(x)
     if room and room < least(x) and approach and approach >= room + 8: room = None
     both = divided or lanes(x) > 2 and two(x)
@@ -241,10 +244,16 @@ def snbi_width(b, on_f, st):
     elif divided: out = None if w < least(x) and curb and curb >= w + 4 else w
     elif not room: out = None if curb and curb >= 99.9 and w < least(x) else w
     elif w < least(x) and room >= w + 4 and (not approach or approach >= w + 4): out = None if both else room
-    elif room < w and deck and deck >= MIN_ROAD_FT and w > deck + 1: out = room
+    # Wider than its own deck. On a highway the record may be half the road (US 2 over a slope, MT: deck 16 ft, road 34), so there the
+    # approach and the lanes must agree with the deck too.
+    elif room < w and deck and deck >= MIN_ROAD_FT and w > deck + 1 and (top not in '123' or approach and approach < room + 4 and room >= least(x)): out = room
     else: out = w
     # On one or two lanes a narrow number the deck does not contradict stays: Long Bridge Rd, Tangier VA, 6.9 ft on an 8.9 ft deck.
     if out is None and curb and (not deck or deck > 900 or curb <= deck <= curb + 6) and lanes(x) <= 2 and not divided: out = curb
+    if out is None: out = low
+    # Under 8 ft, and the approach is hardly wider: a single track, kept as written.
+    raw = f(x.get('BH16'))
+    if w is None and raw and FILLER_WIDTH_FT <= raw < MIN_ROAD_FT and approach and approach < raw + 4 and lanes(x) == 1: out = raw
     return None if out is None else round(out, 2)
 
 def snbi_row(b, st, cells):

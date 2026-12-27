@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FIXED = os.path.join(HERE, 'bridges-fixed.json')
 EMERGENCY = 'below legal for emergency vehicles only'
 FILLER_FT = 6  # no road runs under 6 ft of clearance; all 50 such records over a road were fillers (I-75, I-95, I-285), none real
-SERVICE_ROAD = re.compile(r'\b(SERVICE|FRONTAGE|SERV|SVC)\b', re.I)
+SERVICE_ROAD = re.compile(r'\b(SERVICE|FRONTAGE|SERV|SVC|SRVC|SVCE)\b', re.I)
 F = {n: i for i, n in enumerate(['lat', 'lng', 'structure', 'on', 'carried', 'under', 'under_ref', 'over_ft', 'under_ft', 'width_ft', 'opr_t',
                                  'posting', 'status', 'min_ft', 'opr_method'])}
 

@@ -107,10 +107,12 @@ def check_state(st, fips, rows, records, old_rows, cty, stats, state_rings):
 # ---- 3. OSM posted clearances -------------------------------------------------------------------------------------------------------------
 
 def feet_of(s):
-    """OSM maxheight -> feet: 13'6", 13 ft 6 in, 4.1, 4.1 m; None for default / none / below_default / unsigned."""
-    s = str(s or '').strip().lower().replace('″', '"').replace('′', "'")
+    """OSM maxheight -> feet: 13'6", 13 ft 6 in, 15.5', 4.1, 4.1 m; None for default / none / below_default / unsigned."""
+    s = str(s or '').strip().lower().replace('″', '"').replace('′', "'").replace("''", '"')
     a = re.fullmatch(r"(\d+)\s*(?:'|ft|feet)\s*-?\s*(?:(\d+(?:\.\d+)?)\s*(?:\"|in|inch|inches)?)?", s)
     if a: return round(int(a.group(1)) + float(a.group(2) or 0) / 12, 2)
+    d = re.fullmatch(r"(\d+\.\d+)\s*(?:'|ft|feet)", s)
+    if d: return round(float(d.group(1)), 2)
     b = re.fullmatch(r'(\d+(?:\.\d+)?)\s*(?:m)?', s)
     if b: v = float(b.group(1)); return round(v * 3.28084, 2) if v < 10 else None
     return None
