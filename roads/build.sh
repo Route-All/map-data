@@ -29,7 +29,7 @@ echo '{"attributes":{"id":true},"linear_tags":false,"area_tags":false,"include_t
 echo '{"attributes":{"id":true},"linear_tags":false,"area_tags":false,"include_tags":["highway","distance","pk","ref","highway:ref","route_ref"]}' > "$WORK/milestone-tags.json"
 mkdir -p "$WORK/milestones"
 # Places (pois.mjs): the tags that say what a place is and what it offers a truck.
-echo '{"attributes":{"id":true},"linear_tags":false,"area_tags":true,"include_tags":["amenity","highway","name","brand","hgv","fuel","fuel:diesel","fuel:HGV_diesel","shower","showers","food","restaurant","opening_hours","phone","contact:phone","capacity:hgv","truck_wash","addr:housenumber","addr:street","addr:city"]}' > "$WORK/places.json"
+echo '{"attributes":{"id":true},"linear_tags":false,"area_tags":true,"include_tags":["amenity","highway","name","brand","hgv","fuel","fuel:diesel","fuel:HGV_diesel","shower","showers","food","restaurant","opening_hours","phone","contact:phone","capacity:hgv","truck_wash","addr:housenumber","addr:street","addr:city","shop","office","craft","emergency","building","access","description","website","contact:website","url","contact:mobile","truck:tyres","service:vehicle:truck_repair","service:vehicle:car_repair","service:vehicle:tyres"]}' > "$WORK/places.json"
 
 for state in $([ -n "${FINISH_ONLY:-}" ] || echo $STATES); do
   start=$SECONDS
@@ -55,7 +55,8 @@ for state in $([ -n "${FINISH_ONLY:-}" ] || echo $STATES); do
   timeout 20m python3 frontage.py "$state" "$WORK/frontage" "$WORK/highways.pbf" || echo "  frontage: $state failed, skipped (roads and names carry on)" >&2
   rm -f "$WORK/highways.pbf"
   osmium tags-filter "$pbf" nwr/amenity=fuel,weighbridge,parking,car_wash nwr/highway=rest_area,services \
-    -o "$WORK/places-full.pbf" --overwrite
+    nwr/shop=truck_repair,tyres,car_repair,repair,truck,towing,tow nwr/office=towing nwr/amenity=towing,truck_repair nwr/craft=truck_repair \
+    'nwr/name=*Towing*,*TOWING*,*Wrecker*' -o "$WORK/places-full.pbf" --overwrite
   # Freeways, trunk roads and ramps: an unnamed scale beside one is a weigh station, elsewhere a private scale.
   osmium tags-filter "$pbf" w/highway=motorway,motorway_link,trunk,trunk_link -o "$WORK/freeways.pbf" --overwrite
   osmium export "$WORK/freeways.pbf" -c "$WORK/signs.json" -f geojsonseq -x print_record_separator=false \

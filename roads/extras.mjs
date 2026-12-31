@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { hoursOf } from './pois.mjs';
+import { webOf } from './truck-shops.mjs';
 
 const UA = { 'user-agent': 'RouteAll places build (admin@routeall.app)' };
 const ATP_LATEST = 'https://data.alltheplaces.xyz/runs/latest.json';
@@ -26,6 +27,8 @@ export const SPIDERS = {
   road_ranger_us: { cat: 'truck_stop', floor: 40 },
   cat_scale_ca_us: { cat: 'scale', floor: 1600 },
   blue_beacon_us: { cat: 'truck_wash', floor: 80 },
+  // Heavy-duty parts stores and repair shops; only the shops count (89 of 477 on 2026-12-26).
+  fleetpride_us: { cat: 'truck_repair', floor: 60 },
   // Gas brands: their own locators give the street address, phone and often hours that OSM lacks
   // on most stations (31% of California's had an address). Floors are about 60% of October 2026.
   bp: { cat: 'fuel', floor: 5000 },
@@ -57,7 +60,7 @@ export const SPIDERS = {
 const sellsFuel = (p) => p.amenity === 'fuel' || Object.keys(p).some((k) => k.startsWith('fuel:'));
 const NTAD_FLOOR = 1500;
 const US_STATES = new Set('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' '));
-const KIND = { fuel: 'fuel', truck_stop: 'truck_stop', parking: 'truck_stop', scale: 'weigh_station', weigh_station: 'weigh_station', rest_area: 'rest_area', truck_wash: 'truck_wash' };
+const KIND = { fuel: 'fuel', truck_stop: 'truck_stop', parking: 'truck_stop', scale: 'weigh_station', weigh_station: 'weigh_station', rest_area: 'rest_area', truck_wash: 'truck_wash', truck_repair: 'truck_repair' };
 
 const yes = (v) => v === 'yes' || v === 'designated';
 const r5 = (x) => Math.round(x * 1e5) / 1e5;
@@ -73,11 +76,10 @@ export function fromAtp(spider, feature) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
   if ((p['addr:country'] ?? 'US') !== 'US' || !US_STATES.has(String(p['addr:state'] ?? '').toUpperCase())) return null;
   if (/coming soon/i.test(`${p.branch ?? ''} ${p.name ?? ''}`)) return null;
-  // Love's lists its Speedco repair shops with its truck stops. They sell no fuel, yet 53 were on the
-  // map as truck stops with diesel, 24 of them over another place's pin (2026-12-31).
-  if (p.shop === 'truck_repair') return null;
   // Kwik Trip sites with showers are truck stops (truck-stop audit, 2026-10-24); the rest stay gas stations.
-  const cat = spider === 'kwik_trip' && (yes(p.shower) || yes(p.showers)) ? 'truck_stop' : SPIDERS[spider].cat;
+  // Love's lists its Speedco repair shops with its truck stops; they sell no fuel (53 were on the map as truck stops, 2026-12-31).
+  const cat = spider === 'kwik_trip' && (yes(p.shower) || yes(p.showers)) ? 'truck_stop' : p.shop === 'truck_repair' ? 'truck_repair' : SPIDERS[spider].cat;
+  if (spider === 'fleetpride_us' && p.shop !== 'car_repair') return null;
   if (cat === 'fuel' && !sellsFuel(p)) return null;
   const street = p['addr:street_address'] ?? p['addr:full'] ?? null;
   const city = p['addr:city'];
@@ -93,6 +95,7 @@ export function fromAtp(spider, feature) {
     food: cat === 'truck_stop' ? 1 : 0,
     scales: cat === 'scale' ? 1 : 0,
     parking: Number.parseInt(p['capacity:hgv'] ?? '', 10) || null,
+    ...(cat === 'truck_repair' ? { website: webOf(p.website), ...(p.brand === 'Speedco' ? { also: ['tire_shop'] } : {}) } : {}),
   });
 }
 

@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import zlib from 'node:zlib';
+import { isShop, isSpeedco, placeShops, toShop } from './truck-shops.mjs';
 
 export const PLACE_PER_DEGREE = 2; // 0.5° tiles: a 40 km search touches at most 9
 // Chains that are truck stops whoever tagged them; OSM rarely says hgv=yes on these.
@@ -17,8 +18,6 @@ const TRUCK_NAME = /\b(truck ?stop|travel (center|centre|plaza|stop)|truck plaza
 const SHOWER_TRUCK_BRANDS = /\bkwik (trip|star)\b/i;
 // Signed for cars only: never a truck stop, whatever else the tags say.
 const CARS_ONLY = /\bbuc-?ee'?s\b/i;
-// Repair shops some mappers draw as highway=services: no fuel, so no truck stop.
-const REPAIR_ONLY = /\bspeedco\b/i;
 // Geofabrik extract name → USPS code, stored on each place so the app can find its region's fuel price.
 export const STATE_CODES = {
   alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA', colorado: 'CO', connecticut: 'CT',
@@ -45,7 +44,8 @@ const TRUCK_WASH = /\b(truck ?wash|blue beacon)\b/i;
 
 // One GeoJSON feature from `osmium export` → a place row, or null. Kinds, most specific first:
 //   truck_stop (travel centers, truck-stop chains, diesel-for-trucks fuel, truck parking),
-//   weigh_station (state inspection sites and CAT scales), rest_area, fuel, truck_wash.
+//   weigh_station (state inspection sites and CAT scales), rest_area, fuel, truck_wash;
+//   anything else is offered to truck-shops.mjs (truck_repair, tire_shop, towing).
 // `kind` is what the Find Stops search filters on and never changes meaning, because installed
 // apps read the same tiles. `cat` is the map's pin: it splits truck parking out of truck_stop and
 // CAT scales out of weigh_station. Apps older than the map layer ignore `cat` and unknown kinds.
@@ -58,15 +58,14 @@ export function toPlace(feature) {
     || yes(p.hgv) || yes(p['fuel:HGV_diesel']));
   const truckParking = p.amenity === 'parking' && yes(p.hgv);
   let kind = null;
-  if (p.highway === 'services' && !p.amenity && REPAIR_ONLY.test(label)) return null;
   if ((p.highway === 'services' && !CARS_ONLY.test(label)) || truckFuel || truckParking) kind = 'truck_stop';
   else if (p.amenity === 'weighbridge') kind = 'weigh_station';
   else if (p.highway === 'rest_area') kind = 'rest_area';
   else if (p.amenity === 'fuel' || (p.highway === 'services' && CARS_ONLY.test(label))) kind = 'fuel';
   else if (p.amenity === 'car_wash' && (yes(p.hgv) || yes(p.truck_wash) || TRUCK_WASH.test(name))) kind = 'truck_wash';
-  if (!kind) return null;
   const at = centre(feature.geometry);
   if (!at) return null;
+  if (!kind || isSpeedco(p)) return toShop(p, at, hoursOf); // truck_repair, tire_shop, towing, or null
   const cat = truckParking && !truckFuel && p.highway !== 'services' ? 'parking'
     : kind === 'weigh_station' && (CAT_SCALE.test(name) || CAT_SCALE.test(p.brand ?? '')) ? 'scale' : kind;
   return {
@@ -397,8 +396,10 @@ function finish(work) {
   fs.mkdirSync(out, { recursive: true });
   let rows = uniquePlaces(fs.readdirSync(raw).flatMap((key) => fs.readFileSync(path.join(raw, key), 'utf8').split('\n')));
   const extrasFile = path.join(work, 'extras.jsonl');
-  if (fs.existsSync(extrasFile)) rows = mergeExtras(rows, fs.readFileSync(extrasFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)));
-  rows = nameUnnamedStops(rows);
+  const extras = fs.existsSync(extrasFile) ? fs.readFileSync(extrasFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
+  const shops = [...rows, ...extras].filter(isShop);
+  rows = mergeExtras(rows.filter((r) => !isShop(r)), extras.filter((r) => !isShop(r)));
+  rows = placeShops(nameUnnamedStops(rows), shops);
   // An unnamed scale at a truck stop is the truck stop's own scale, not the state's station.
   const stops = rows.filter((r) => r.cat === 'truck_stop');
   for (const r of rows) {
