@@ -317,7 +317,10 @@ def snbi_head(year):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, method='HEAD', headers=UA), timeout=30) as r:
                 found.append((email.utils.parsedate_to_datetime(r.headers['Last-Modified']), r.headers['Last-Modified'], int(r.headers.get('Content-Length') or 0)))
-        except Exception:
+        except Exception as e:
+            # Said, not swallowed: on 2026-12-27 every shard stopped with "no FHWA NBI file found" while the same
+            # HEADs answered 200 from elsewhere, and nothing showed why.
+            print(f'bridges: SNBI {year} {st}: {type(e).__name__}: {e}', file=sys.stderr)
             return None
     newest = max(found)
     return {'url': SNBI.format(year=year, st='{st}', yy=str(year)[2:]), 'year': year, 'lastModified': newest[1], 'bytes': sum(f[2] for f in found), 'format': 'snbi'}
@@ -339,7 +342,8 @@ def fhwa_head(year):
     try:
         with urllib.request.urlopen(urllib.request.Request(FHWA.format(year=year), method='HEAD', headers=UA), timeout=30) as r:
             return {'url': FHWA.format(year=year), 'year': year, 'lastModified': r.headers.get('Last-Modified'), 'bytes': int(r.headers.get('Content-Length') or 0)}
-    except Exception:
+    except Exception as e:
+        print(f'bridges: FHWA {year} zip: {type(e).__name__}: {e}', file=sys.stderr)
         return None
 
 def get(url):

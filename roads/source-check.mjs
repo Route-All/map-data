@@ -12,7 +12,10 @@ if (process.argv.includes('--force')) say(true, 'forced');
 else if (!live?.sourceDates) say(true, 'no live build with source dates');
 else {
   // Geofabrik's server sometimes stalls a request or answers 502 for a few minutes: 20 s each, five
-  // tries with 30 s, 60 s, 90 s, 120 s between them (about 7 minutes in all), then the job fails.
+  // tries with 30 s, 60 s, 90 s, 120 s between them (about 7 minutes in all). If a state's stamp still
+  // cannot be read, build anyway: until 2026-12-31 the job failed here instead (alaska on 12-19, 12-23 and
+  // 12-25), so a day of road updates was lost to one unreadable stamp. A build when nothing is newer only
+  // re-publishes the same roads; build.sh downloads the extracts itself and fails loudly if it cannot.
   const stateTxt = async (state) => {
     for (let attempt = 1; ; attempt++) {
       try {
@@ -29,8 +32,10 @@ else {
   let newer = null;
   // One newer state is enough: the build downloads every state's latest extract anyway.
   for (const [state, built] of Object.entries(live.sourceDates)) {
-    const at = (await stateTxt(state)).match(/^timestamp=(.+)$/m)?.[1].replaceAll('\\:', ':');
-    if (!Date.parse(at)) throw new Error(`${state}: no timestamp in state.txt`);
+    let text;
+    try { text = await stateTxt(state); } catch (e) { newer = `${e.message}; building anyway`; break; }
+    const at = text.match(/^timestamp=(.+)$/m)?.[1].replaceAll('\\:', ':');
+    if (!Date.parse(at)) { newer = `${state}: no timestamp in Geofabrik state.txt; building anyway`; break; }
     if (Date.parse(at) > Date.parse(built)) { newer = `${state}: built from ${built}, Geofabrik has ${at}`; break; }
   }
   say(Boolean(newer), newer ?? `live build ${live.buildId} is current with Geofabrik`);
