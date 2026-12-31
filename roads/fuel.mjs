@@ -49,7 +49,9 @@ async function main(work) {
   // a minute apart, on a 5xx or a dropped connection; a 4xx (a bad key or query) fails at once.
   let res;
   for (let k = 1; ; k++) {
-    res = await fetch(`https://api.eia.gov/v2/petroleum/pri/gnd/data/?${q}`).catch((e) => (k < 3 ? null : Promise.reject(e)));
+    // EIA's edge answers 403 "Access Denied" (HTML) to Node's default user-agent `node`, whatever the key: the cause of the
+    // failed runs on 12-22, 12-29 and 12-31 (reproduced 12-31: `curl -A node` 403, any other user-agent through).
+    res = await fetch(`https://api.eia.gov/v2/petroleum/pri/gnd/data/?${q}`, { headers: { 'user-agent': 'RouteAll fuel prices', accept: 'application/json' } }).catch((e) => (k < 3 ? null : Promise.reject(e)));
     if ((res?.ok || (res && res.status < 500)) || k >= 3) break;
     console.log(`EIA try ${k}: ${res ? res.status : 'no answer'}; again in 60 s`);
     await new Promise((r) => setTimeout(r, Number(process.env.EIA_RETRY_MS ?? 60_000)));
