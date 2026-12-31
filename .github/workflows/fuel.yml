@@ -12,8 +12,8 @@
 name: Fuel
 
 on:
-  schedule:
-    - cron: '17 14 * * 2' # Tuesdays 14:17 UTC
+  # No schedule since 2026-12-31: EIA refuses GitHub's machines, so the weekly run is on the owner's Mac
+  # (roads/local/fuel.sh, README "Fuel from a Mac"). Kept for a manual run if EIA lets GitHub in again.
   workflow_dispatch:
 
 permissions: {}

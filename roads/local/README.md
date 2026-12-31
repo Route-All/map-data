@@ -33,6 +33,23 @@ WORK=/scratch/roads R2_ENV=/path/to/r2.env roads/local/golive.sh publish
 has all 51 states; `PARTIAL_OK=1` publishes a partial one. Bridges and mileposts are built during `publish`, after the boundaries go
 live, because they read the live boundaries pointer.
 
+## Fuel from a Mac (weekly)
+
+EIA refuses GitHub's machines (2026-12-31), so the weekly fuel prices are fetched and published from the owner's Mac by `fuel.sh`:
+fetch, `KIND=fuel node publish.mjs`, then check `fuel/current.json` names the new week. GitHub's `fuel.yml` stays for a manual run.
+
+```bash
+security add-generic-password -s routeall.eia -a routeall -w        # once: paste the EIA key at the prompt
+git clone https://github.com/Route-All/map-data ~/.routeall/map-data   # once: a clean copy the job pulls before each run
+cp ~/.routeall/map-data/roads/local/app.routeall.fuel.plist ~/Library/LaunchAgents/
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/app.routeall.fuel.plist
+launchctl kickstart gui/$(id -u)/app.routeall.fuel                  # run it now; output in /tmp/routeall-fuel.log
+```
+
+The R2 keys come from Milo's Cloudflare token (Keychain `milo.ra.cloudflare`), turned into S3 keys as `app`'s `prod.mjs` does.
+The plist's PATH names this Mac's Node (nvm v20.19.4): change it there if Node moves. The Freshness job still alarms if a week
+is missed.
+
 ## Traps
 
 - **Bash 3.2.** macOS `/bin/bash` is 3.2: an apostrophe inside `${var:?...}` or a `$(...)` inside a `case` arm breaks the parse. Run
