@@ -29,7 +29,7 @@ fi
 export EIA_API_KEY R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_S3_ENDPOINT CLOUDFLARE_PURGE_TOKEN
 
 cd "$(dirname "$0")/.."   # roads/
-echo "fuel: $(date -u +%FT%TZ) from $(git rev-parse --short HEAD)"
+echo "fuel: $(date -u +%FT%TZ) from $(git rev-parse --short HEAD), node $(node -v)"
 rm -rf .build && npm ci --omit=dev --silent
 node fuel.mjs .build
 KIND=fuel node publish.mjs
