@@ -73,6 +73,9 @@ export function fromAtp(spider, feature) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
   if ((p['addr:country'] ?? 'US') !== 'US' || !US_STATES.has(String(p['addr:state'] ?? '').toUpperCase())) return null;
   if (/coming soon/i.test(`${p.branch ?? ''} ${p.name ?? ''}`)) return null;
+  // Love's lists its Speedco repair shops with its truck stops. They sell no fuel, yet 53 were on the
+  // map as truck stops with diesel, 24 of them over another place's pin (2026-12-31).
+  if (p.shop === 'truck_repair') return null;
   // Kwik Trip sites with showers are truck stops (truck-stop audit, 2026-10-24); the rest stay gas stations.
   const cat = spider === 'kwik_trip' && (yes(p.shower) || yes(p.showers)) ? 'truck_stop' : SPIDERS[spider].cat;
   if (cat === 'fuel' && !sellsFuel(p)) return null;
