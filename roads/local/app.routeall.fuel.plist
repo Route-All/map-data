@@ -11,7 +11,7 @@
     <string>cd "$HOME/.routeall/map-data" &amp;&amp; git pull -q --ff-only origin main &amp;&amp; roads/local/fuel.sh</string>
   </array>
   <key>EnvironmentVariables</key>
-  <dict><key>PATH</key><string>/Users/awelemdyorakwue/.nvm/versions/node/v20.19.4/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin</string></dict>
+  <dict><key>PATH</key><string>/Users/awelemdyorakwue/.nvm/versions/node/v22.23.3/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin</string></dict>
   <key>StartCalendarInterval</key>
   <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>15</integer><key>Minute</key><integer>17</integer></dict>
   <key>StandardOutPath</key><string>/tmp/routeall-fuel.log</string>

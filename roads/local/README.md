@@ -47,7 +47,7 @@ launchctl kickstart gui/$(id -u)/app.routeall.fuel                  # run it now
 ```
 
 The R2 keys come from Milo's Cloudflare token (Keychain `milo.ra.cloudflare`), turned into S3 keys as `app`'s `prod.mjs` does.
-The plist's PATH names this Mac's Node (nvm v20.19.4): change it there if Node moves. The Freshness job still alarms if a week
+The plist's PATH names this Mac's Node (nvm v22.23.3; Homebrew's node@22 runs Node 24 on this Mac): change it there if Node moves. The Freshness job still alarms if a week
 is missed.
 
 ## Traps
