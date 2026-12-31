@@ -17,6 +17,8 @@ const TRUCK_NAME = /\b(truck ?stop|travel (center|centre|plaza|stop)|truck plaza
 const SHOWER_TRUCK_BRANDS = /\bkwik (trip|star)\b/i;
 // Signed for cars only: never a truck stop, whatever else the tags say.
 const CARS_ONLY = /\bbuc-?ee'?s\b/i;
+// Repair shops some mappers draw as highway=services: no fuel, so no truck stop.
+const REPAIR_ONLY = /\bspeedco\b/i;
 // Geofabrik extract name → USPS code, stored on each place so the app can find its region's fuel price.
 export const STATE_CODES = {
   alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA', colorado: 'CO', connecticut: 'CT',
@@ -56,6 +58,7 @@ export function toPlace(feature) {
     || yes(p.hgv) || yes(p['fuel:HGV_diesel']));
   const truckParking = p.amenity === 'parking' && yes(p.hgv);
   let kind = null;
+  if (p.highway === 'services' && !p.amenity && REPAIR_ONLY.test(label)) return null;
   if ((p.highway === 'services' && !CARS_ONLY.test(label)) || truckFuel || truckParking) kind = 'truck_stop';
   else if (p.amenity === 'weighbridge') kind = 'weigh_station';
   else if (p.highway === 'rest_area') kind = 'rest_area';
