@@ -114,15 +114,16 @@ test('every weigh station entry has a source and is inside the US', async () => 
 test('a Speedco repair shop is never a truck stop, and leaves the pin beside it alone', async () => {
   const { fromAtp } = await import('../extras.mjs');
   const { mergeExtras } = await import('../pois.mjs');
+  const { placeShops } = await import('../truck-shops.mjs');
   // Love's own list, as it was on 2026-12-26: the shop and the truck stop differ only in `shop`.
   const site = (props) => ({ geometry: { type: 'Point', coordinates: [-88.5687, 39.1355] }, properties: { ref: '9', 'addr:state': 'IL', 'addr:country': 'US', ...props } });
   const shop = fromAtp('loves_us', site({ brand: 'Speedco', name: 'Speedco', shop: 'truck_repair' }));
   const stop = fromAtp('loves_us', site({ brand: "Love's", name: "Love's Travel Stop" }));
-  assert.equal(shop, null);
+  assert.deepEqual([shop.kind, shop.cat, shop.fuel, shop.diesel, shop.also], ['truck_repair', 'truck_repair', 0, 0, ['tire_shop']]);
   assert.equal(stop.kind, 'truck_stop');
   const petro = toPlace(at({ highway: 'services', name: 'Petro Stopping Centers' }, { type: 'Point', coordinates: [-88.5690, 39.1356] }));
-  assert.deepEqual(mergeExtras([petro], [shop].filter(Boolean)).map((r) => r.name), ['Petro Stopping Centers']);
+  assert.deepEqual(placeShops(mergeExtras([petro], []), [shop]).map((r) => [r.kind, r.name]), [['truck_stop', 'Petro Stopping Centers'], ['truck_repair', 'Speedco']]);
   // Some mappers draw one as a service area.
-  assert.equal(toPlace(at({ highway: 'services', name: 'Speedco Indianapolis' })), null);
+  assert.equal(toPlace(at({ highway: 'services', name: 'Speedco Indianapolis' })).kind, 'truck_repair');
   assert.equal(toPlace(at({ highway: 'services', brand: "Love's", name: "Love's Travel Stop" })).kind, 'truck_stop');
 });
