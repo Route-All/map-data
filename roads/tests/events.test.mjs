@@ -6,7 +6,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildGrid, encodeJson } from '../../format/stateBoundary.mjs';
-import { usOnly, usRows, usLocator, wzdxSources, refreshEvents, OUTSIDE_US, morePages } from '../events.mjs';
+import { usOnly, usRows, usLocator, wzdxSources, refreshEvents, OUTSIDE_US, morePages, normalizeMidrive, newestUpdate } from '../events.mjs';
 import { memoryStore } from '../store.mjs';
 
 const TILES = 'https://tiles.routeall.app';
@@ -250,4 +250,64 @@ test('morePages: a feed that counts more than it sent is flagged; the count it m
   assert.equal(morePages({ json: fc(154), paging: { total: 154 } }), null);
   assert.equal(morePages({ json: fc(100), paging: { total: 154 } }), '100 of the 154 it counts');
   assert.equal(morePages({ json: null, paging: { total: 154 } }), null, 'an unchanged body is not recounted');
+});
+
+// A MiDrive construction row as MDOT serves it (2027-01-02).
+const MIDRIVE_URL = 'https://mdotjboss.state.mi.us/MiDrive/construction/list/loadConstruction';
+const midriveRow = (id, lat, lon) => ({ route: 'WB I-96', county: 'Wayne', type: 'some-lanes-closed',
+  description: `WB I-96 from Fullerton St to Greenfield Rd shoulder closure <a href="/MiDrive/map?constZone=true&lat=${lat}&lon=${lon}&zoom=15&id=${id}"target="_blank">Go to</a>`,
+  startDate: "<span class='data-table-hidden-date'>20261116</span>11/16/2026", endDate: "<span class='data-table-hidden-date'>20270115</span>01/15/2027" });
+
+test('normalizeMidrive: the point, id, road, direction and Michigan days from a MiDrive row (2027-01-02)', () => {
+  const r = normalizeMidrive(midriveRow('ETX-23193', 42.379367, -83.192139), { id: 'midrive', name: 'Michigan DOT (MiDrive)' });
+  assert.equal(r.id, 'midrive:ETX-23193');
+  assert.deepEqual([r.lon, r.lat, r.line], [-83.19214, 42.37937, null]);
+  assert.deepEqual([r.road, r.dir, r.impact, r.place], ['I-96', 'westbound', 'some-lanes-closed', 'Wayne County']);
+  assert.equal(r.desc, 'WB I-96 from Fullerton St to Greenfield Rd shoulder closure');
+  assert.equal(new Date(r.from).toISOString(), '2026-11-16T05:00:00.000Z'); // midnight in Detroit (EST)
+  assert.equal(new Date(r.to).toISOString(), '2027-01-16T04:59:59.999Z'); // end of 01-15 in Detroit
+  assert.equal(normalizeMidrive({ ...midriveRow('x', 1, 2), description: 'no link' }, { id: 'midrive' }), null);
+});
+
+test('MiDrive stands in for RIDE only while RIDE is not fresh, never both on the map (Cloudflare 526, 2027-01-01)', async () => {
+  const files = boundaryFiles();
+  files.set(REGISTRY_URL, JSON.stringify([reg('mdot_4', 'michigan')]));
+  files.set('https://mdot_4.example/wzdx', feed([-95, 40]));
+  files.set(MIDRIVE_URL, JSON.stringify([midriveRow('ETX-1', 40.001, -95.001)]));
+  const store = memoryStore();
+  const m1 = await run(store, files, Date.parse('2026-12-20T12:00:00Z'));
+  assert.equal(m1.feeds.mdot_4.status, 'fresh');
+  assert.deepEqual([m1.feeds.mdot_4.count, m1.feeds.midrive.count], [1, 0], 'RIDE up: MiDrive hidden');
+  assert.deepEqual(m1.feeds.midrive.standsInFor, { feed: 'mdot_4', active: false });
+  files.delete('https://mdot_4.example/wzdx'); // RIDE answers 404 now
+  const m2 = await run(store, files, Date.parse('2026-12-20T13:00:00Z'));
+  assert.equal(m2.feeds.mdot_4.status, 'retained');
+  assert.deepEqual([m2.feeds.mdot_4.count, m2.feeds.midrive.count], [0, 1], 'RIDE down: MiDrive replaces its last copy');
+  assert.deepEqual(m2.feeds.midrive.standsInFor, { feed: 'mdot_4', active: true });
+});
+
+test('newestUpdate is the latest upd of a feed, or null when none says', () => {
+  assert.equal(newestUpdate([{ upd: Date.parse('2026-12-16T17:55:54Z') }, { upd: Date.parse('2026-12-01T00:00:00Z') }, { upd: null }]), '2026-12-16T17:55:54.000Z');
+  assert.equal(newestUpdate([{ upd: null }, {}]), null);
+  assert.equal(newestUpdate([]), null);
+});
+
+test('freshness alerts on a feed that answers but has not changed in 7 days (DriveTexas, 2026-12-16), warns under 20 events', () => {
+  const at = new Date().toISOString(), days = (n) => new Date(Date.now() - n * 86_400_000).toISOString();
+  const out = freshness({
+    'events/v2/manifests/b.json': { builtAt: at, registry: { objectKey: 'events/v2/objects/reg.json' }, skipped: {}, feeds: {
+      txdot_v4_2: { status: 'fresh', lastValidatedAt: at, total: 2107, newestUpdate: days(16.6) },
+      ak511: { status: 'fresh', lastValidatedAt: at, total: 6, newestUpdate: days(15.4) },
+      odot: { status: 'fresh', lastValidatedAt: at, total: 76, newestUpdate: days(3.8) },
+      austin: { status: 'fresh', lastValidatedAt: at, total: 2980, newestUpdate: null },
+      mdot_4: { status: 'retained', lastValidatedAt: days(1.5), total: 95, error: 'HTTP 526', newestUpdate: days(1.5) },
+      midrive: { status: 'fresh', lastValidatedAt: at, total: 95, newestUpdate: null, standsInFor: { feed: 'mdot_4', active: true } },
+    } },
+    'events/v2/objects/reg.json': [],
+    'events/v2/current.json': { manifest: 'events/v2/manifests/b.json' },
+  });
+  assert.match(out, /ALERT events\/txdot_v4_2: answers, but none of its 2107 events has changed since .* \(16\.6 days\)/);
+  assert.match(out, /WARN events\/ak511: answers, but none of its 6 events/);
+  assert.match(out, /WARN events\/mdot_4: last checked 36\.0 h ago \(HTTP 526\); midrive stands in/);
+  assert.doesNotMatch(out, /ALERT events\/(ak511|odot|austin|mdot_4|midrive)/);
 });

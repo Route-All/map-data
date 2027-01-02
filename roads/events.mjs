@@ -51,6 +51,10 @@ export const ARCADIS_511 = [
 ];
 // Alabama DOT's ALGO Traffic: keyless JSON of its traffic events, roadwork among them (not WZDx).
 const ALGO = { id: 'algo', name: 'Alabama DOT (ALGO Traffic)', state: 'alabama', url: 'https://api.algotraffic.com/v4.0/TrafficEvents' };
+// MDOT's MiDrive construction list: keyless JSON, the same work zones as RIDE (95 and 95, 2027-01-02) but one point each.
+// It stands in for RIDE (mdot_4) only while RIDE is not fresh: RIDE's origin certificate failed (Cloudflare 526) from
+// 2027-01-01 22:17 UTC. See STAND_INS.
+const MIDRIVE = { id: 'midrive', name: 'Michigan DOT (MiDrive)', state: 'michigan', url: 'https://mdotjboss.state.mi.us/MiDrive/construction/list/loadConstruction' };
 const IDRIVE = 'https://layers.idrivearkansas.com';
 const HDOT_SECTIONS = 'https://services.arcgis.com/HQ0xoN0EzDPBOEci/arcgis/rest/services/Lane_Closure_WFL1_View_NoEd/FeatureServer/0/query';
 const HDOT_PAGE_SIZE = 2000;
@@ -439,6 +443,29 @@ function geojsonRows(body, source, normalize) {
   return features.map((feature) => normalize(feature, source));
 }
 
+const MICHIGAN_TIME = zoneTime('America/Detroit');
+/**
+ * One MiDrive construction row → an event row, or null without its map link. The row's point, MiDrive id and dates are read
+ * from its HTML: the "Go to" link carries lat, lon and id; each date cell leads with a hidden yyyymmdd (Michigan days).
+ * `type` is WZDx's vehicle_impact vocabulary. MiDrive gives no update time.
+ */
+export function normalizeMidrive(r, source) {
+  const html = String(r?.description ?? '');
+  const link = /[?&]lat=(-?\d+(?:\.\d+)?)&lon=(-?\d+(?:\.\d+)?)[^"'\s]*?&id=([^"'&\s]+)/.exec(html);
+  if (!link) return null;
+  const day = (v, end) => {
+    const m = /(\d{4})(\d{2})(\d{2})<\/span>/.exec(String(v ?? ''));
+    return m ? localTime(`${m[1]}-${m[2]}-${m[3]}T${end ? '23:59:59.999' : '00:00:00'}`, MICHIGAN_TIME) : null;
+  };
+  const route = /^(NB|SB|EB|WB)\s+(.+)$/i.exec(String(r.route ?? '').trim());
+  const desc = html.replace(/<a\b[\s\S]*?<\/a>/gi, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  return publicRoadworkEvent({ geometry: { type: 'Point', coordinates: [Number(link[2]), Number(link[1])] } }, source, {
+    key: link[3], road: route ? route[2] : String(r.route ?? '').trim(), dir: cardinalDirection(route?.[1]), desc,
+    impact: impactCode(r.type), from: day(r.startDate), to: day(r.endDate, true), upd: null,
+    place: r.county ? `${String(r.county).trim()} County` : null,
+  });
+}
+
 /** The Arcadis 511 sites that have a key in `keys` (ROADWORK_KEYS), as sources. */
 export const arcadisSources = (keys = {}) => ARCADIS_511.filter((s) => keys[s.id]).map((s) => ({
   id: s.id, name: s.name, state: s.state, url: `${s.host}/api/v2/get/event?key=${encodeURIComponent(keys[s.id])}&format=json`,
@@ -730,6 +757,12 @@ async function putObject(store, text, known) {
   return key;
 }
 
+/** When the state last changed any of these events (their `upd`), or null when none says. freshness.mjs alerts when it stops moving. */
+export const newestUpdate = (rows) => {
+  const t = rows.reduce((m, r) => (Number.isFinite(r.upd) && r.upd > m ? r.upd : m), -Infinity);
+  return Number.isFinite(t) ? iso(t) : null;
+};
+
 /**
  * One feed this run → { state, rows }. `rows` is its full normalized snapshot: parsed now when
  * the bytes changed, reloaded when they did not, and last run's when the fetch failed (keeping the
@@ -757,7 +790,7 @@ async function refreshFeed(source, prev, { store, known, now, fetchImpl, secrets
       // Same first page: the headers still say whether more pages exist; a full-page flag needs the body, so it stays.
       const more = morePages({ json: null, paging: body.paging }) ?? (was?.startsWith('a full page') ? was : null);
       if (more) console.log(`::warning::road work ${source.id} (${source.name}): more pages exist (${more}); only the first was read`);
-      return { rows, state: { ...kept, ...fix, ...attempt, status: 'fresh', coverage: more ? 'partial' : 'complete', ...(more && { morePages: more }), lastValidatedAt: iso(now),
+      return { rows, state: { ...kept, ...fix, ...attempt, status: 'fresh', coverage: more ? 'partial' : 'complete', ...(more && { morePages: more }), lastValidatedAt: iso(now), newestUpdate: newestUpdate(rows),
         validators: { etag: body.stamp?.etag ?? prev.validators?.etag ?? null, modified: body.stamp?.modified ?? prev.validators?.modified ?? null } } };
     }
     // A FeatureCollection wrapped in a one-element list (MDOT RIDE) is read as the collection: its rows and its feed_info alike.
@@ -771,7 +804,7 @@ async function refreshFeed(source, prev, { store, known, now, fetchImpl, secrets
     const more = morePages(body);
     if (more) console.log(`::warning::road work ${source.id} (${source.name}): more pages exist (${more}); only the first was read`);
     return { rows, state: { ...attempt, status: 'fresh', coverage: more ? 'partial' : 'complete', ...(more && { morePages: more }), lastValidatedAt: iso(now),
-      sourcePublishedAt: published === null ? null : iso(published), sourceBodyHash: body.stamp.hash,
+      newestUpdate: newestUpdate(rows), sourcePublishedAt: published === null ? null : iso(published), sourceBodyHash: body.stamp.hash,
       normalizedObjectKey: await putObject(store, JSON.stringify(rows), known), ...(source.usFilter && { usChecked: true }),
       validators: { etag: body.stamp.etag, modified: body.stamp.modified }, total: rows.length, bbox: bboxOf(rows) } };
   } catch (e) {
@@ -868,6 +901,9 @@ const v1Areas = (index) => Object.fromEntries(Object.entries(index?.feedTiles ??
  * snapshot, then writes objects → manifest → current.json → v1 output, and cleans up when due.
  * Refuses to publish over a newer manifest unless `rollback`.
  */
+/** Backup feed → the feed it stands in for (see refreshEvents). */
+export const STAND_INS = { midrive: 'mdot_4' };
+
 export async function refreshEvents(store, { fetchImpl = fetch, now = Date.now(), keys = {}, rollback = false, gc, holding = async () => {} } = {}) {
   const pointer = await store.getJson(`${V2}/current.json`);
   const prev = pointer && (await store.getJson(pointer.manifest));
@@ -897,6 +933,7 @@ export async function refreshEvents(store, { fetchImpl = fetch, now = Date.now()
     ...arcadisSources(keys),
     ...penndotSources(keys),
     { ...ALGO, parse: (j) => asArray(j, ALGO.id).map((e) => normalizeAlgo(e)) },
+    { ...MIDRIVE, parse: (j) => asArray(j, MIDRIVE.id).map((r) => normalizeMidrive(r, MIDRIVE)) },
     ...PUBLIC_ROADWORK.map((source) => ({ ...source, parse: (j) => geojsonRows(j, source, source.normalize) })),
   ];
   // First v2 run: each feed's area from the v1 index's feedTiles, so a feed down today still
@@ -907,7 +944,12 @@ export async function refreshEvents(store, { fetchImpl = fetch, now = Date.now()
   const feeds = Object.fromEntries(sources.map((s, i) => [s.id, results[i].state]));
 
   const order = new Map(sources.map((s, i) => [s.id, i]));
-  const visible = results.flatMap((r) => r.rows.filter((row) => inWindow(row, now)));
+  // A stand-in's events show only while the feed it backs is not fresh (down, retained or missing its key); then the
+  // stand-in's current events replace the backed feed's last copy, which would otherwise show the same work twice.
+  const standing = new Set(Object.entries(STAND_INS).filter(([backup, main]) => feeds[backup]?.status === 'fresh' && feeds[main]?.status !== 'fresh').map(([b]) => b));
+  for (const [backup, main] of Object.entries(STAND_INS)) if (feeds[backup]) feeds[backup].standsInFor = { feed: main, active: standing.has(backup) };
+  const hidden = new Set(Object.entries(STAND_INS).flatMap(([backup, main]) => (standing.has(backup) ? [main] : [backup])));
+  const visible = results.flatMap((r, i) => (hidden.has(sources[i].id) ? [] : r.rows.filter((row) => inWindow(row, now))));
   const unique = dedupeAcrossFeeds(visible, order);
   if (visible.length !== unique.length) console.log(`  ${visible.length - unique.length} events repeated by another feed, kept once`);
   for (const [id, f] of Object.entries(feeds)) f.count = unique.filter((r) => r.feed === id).length;
