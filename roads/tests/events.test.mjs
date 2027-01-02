@@ -215,3 +215,39 @@ test('morePages: a first page is flagged, a whole feed is not (feed audit, 2026-
   assert.equal(morePages({ json: null, paging: { token: true } }), 'X-Continuation-Token');
   assert.equal(morePages({ json: null, paging: {} }), null);
 });
+
+test('an ArcGIS layer is read page by page: TDOT 2,500 closures in pages of 2,000, with or without the flag (2027-01-02)', async () => {
+  const TDOT = 'https://spatial.tdot.tn.gov/arcgis/rest/services/Smartway/Smartway_Events/MapServer/0/query';
+  const closure = (n) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [-95, 40] },
+    properties: { OBJECTID: n, ID: n, EVENT_TYPE: 'Operations', DESCRIPTION: `Closure ${n}` } });
+  const all = Array.from({ length: 2500 }, (_, i) => closure(i + 1));
+  for (const flag of [true, false]) {
+    const files = boundaryFiles(), log = [];
+    files.set(REGISTRY_URL, JSON.stringify([]));
+    const base = fakeFetch(files, log);
+    const fetchImpl = async (url) => {
+      if (!String(url).startsWith(TDOT)) return base(url);
+      log.push(String(url));
+      const q = new URL(url).searchParams, at = Number(q.get('resultOffset')), size = Number(q.get('resultRecordCount'));
+      assert.equal(q.get('orderByFields'), 'OBJECTID', 'pages are asked for in a stable order');
+      const page = all.slice(at, at + size);
+      return new Response(JSON.stringify({ type: 'FeatureCollection', features: page,
+        ...(flag && at + size < all.length && { properties: { exceededTransferLimit: true } }) }));
+    };
+    const store = memoryStore();
+    const m = await store.getJson((await refreshEvents(store, { fetchImpl, now: NOW })).manifest);
+    const tn = m.feeds['tdot-smartway'];
+    assert.equal(tn.status, 'fresh', `flag ${flag}: ${tn.error}`);
+    assert.equal(tn.total, 2500, `flag ${flag}: every page is read`);
+    assert.equal(tn.coverage, 'complete');
+    assert.deepEqual(log.filter((u) => u.startsWith(TDOT)).map((u) => new URL(u).searchParams.get('resultOffset')), ['0', '2000'],
+      'a short last page ends the read');
+  }
+});
+
+test('morePages: a feed that counts more than it sent is flagged; the count it matches is not', () => {
+  const fc = (n) => ({ features: Array.from({ length: n }, (_, i) => ({ id: String(i) })) });
+  assert.equal(morePages({ json: fc(154), paging: { total: 154 } }), null);
+  assert.equal(morePages({ json: fc(100), paging: { total: 154 } }), '100 of the 154 it counts');
+  assert.equal(morePages({ json: null, paging: { total: 154 } }), null, 'an unchanged body is not recounted');
+});

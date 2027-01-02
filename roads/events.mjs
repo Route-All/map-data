@@ -58,18 +58,19 @@ const HDOT_QUERY = new URLSearchParams({
   // The public map filters on Active and DIRPInfo. Keep enough future work for the display window to roll if a refresh fails.
   where: "Active = 1 AND DIRPInfo = 'Yes' AND beginDate <> enDate AND enDate >= CURRENT_TIMESTAMP AND beginDate <= CURRENT_TIMESTAMP + INTERVAL '2' DAY",
   outFields: 'OBJECTID,globalid,Route,RoadName,direct,CloseFact,ClosureSide,beginDate,enDate,EditDate,Island,DirPRemarks,Remarks',
-  outSR: '4326', resultRecordCount: String(HDOT_PAGE_SIZE), f: 'geojson',
+  // A stable order, so resultOffset pages neither skip nor repeat a closure (arcgisBody).
+  outSR: '4326', resultRecordCount: String(HDOT_PAGE_SIZE), orderByFields: 'OBJECTID', f: 'geojson',
 });
 const TDOT_EVENTS = 'https://spatial.tdot.tn.gov/arcgis/rest/services/Smartway/Smartway_Events/MapServer/0/query';
-const TDOT_QUERY = new URLSearchParams({ where: "EVENT_TYPE = 'Operations'", outFields: '*', outSR: '4326', resultRecordCount: '2000', f: 'geojson' });
+const TDOT_QUERY = new URLSearchParams({ where: "EVENT_TYPE = 'Operations'", outFields: '*', outSR: '4326', resultRecordCount: '2000', orderByFields: 'OBJECTID', f: 'geojson' });
 const PUBLIC_ROADWORK = [
   { id: 'nmroads', name: 'New Mexico DOT (NMRoads)', state: 'new-mexico', url: 'https://nmroads.com/nmroads.json', normalize: normalizeNm },
   { id: 'ar-full-closures', name: 'Arkansas DOT (IDrive Arkansas)', state: 'arkansas', url: `${IDRIVE}/closures.geojson`, normalize: normalizeIdrive },
   { id: 'ar-lane-closures', name: 'Arkansas DOT (IDrive Arkansas)', state: 'arkansas', url: `${IDRIVE}/laneclosures.geojson`, normalize: normalizeIdrive },
   { id: 'mdt-construction', name: 'Montana DOT', state: 'montana', url: 'https://mt.cdn.iteris-atis.com/geojson/icons/metadata/icons.construction.geojson', normalize: normalizeMdt },
-  { id: 'hidot', name: 'Hawaii DOT', state: 'hawaii', url: `${HDOT_SECTIONS}?${HDOT_QUERY}`, normalize: normalizeHdot, limit: HDOT_PAGE_SIZE },
+  { id: 'hidot', name: 'Hawaii DOT', state: 'hawaii', url: `${HDOT_SECTIONS}?${HDOT_QUERY}`, normalize: normalizeHdot, arcgis: true },
   // TDOT's public SmartWay layer: road work ('Operations') as points, keyless. Partial until TDOT's OpenData key (`tdot`) comes.
-  { id: 'tdot-smartway', name: 'Tennessee DOT (SmartWay)', state: 'tennessee', url: `${TDOT_EVENTS}?${TDOT_QUERY}`, normalize: normalizeTdot, limit: 2000 },
+  { id: 'tdot-smartway', name: 'Tennessee DOT (SmartWay)', state: 'tennessee', url: `${TDOT_EVENTS}?${TDOT_QUERY}`, normalize: normalizeTdot, arcgis: true },
   // 511SC publishes construction as Iteris icons, like Montana's, in Eastern time and with no category field.
   { id: 'sc511-construction', name: 'South Carolina DOT (511SC)', state: 'south-carolina', url: 'https://sc.cdn.iteris-atis.com/geojson/icons/metadata/icons.construction.geojson',
     normalize: normalizeMdt, zone: 'America/New_York', anyCategory: true },
@@ -433,8 +434,8 @@ const asArray = (j, id) => { if (!Array.isArray(j)) throw new Error(`${id}: not 
 const oneWrapped = (j) => (Array.isArray(j) && j.length === 1 && Array.isArray(j[0]?.features) ? j[0] : j);
 function geojsonRows(body, source, normalize) {
   const features = asArray(body?.features, source.id);
-  // An ArcGIS service flags a truncated page itself; the record limit is the backstop if it ever stops saying so.
-  if (body?.properties?.exceededTransferLimit || body?.exceededTransferLimit || (source.limit && features.length >= source.limit)) throw new Error(`${source.id}: feature service reached its record limit`);
+  // An ArcGIS service flags a truncated page itself. ArcGIS sources arrive whole (arcgisBody); any other feed that says so fails.
+  if (body?.properties?.exceededTransferLimit || body?.exceededTransferLimit) throw new Error(`${source.id}: feature service reached its record limit`);
   return features.map((feature) => normalize(feature, source));
 }
 
@@ -540,23 +541,63 @@ async function getBody(url, fetchImpl, seen = null, extraHeaders = {}) {
   return { json: JSON.parse(new TextDecoder().decode(bytes)), stamp, paging };
 }
 
-/** What a response's headers say about further pages: an SDX continuation token, a Link rel=next, CDOT's next-offset. */
+/**
+ * What a response's headers say about further pages: an SDX continuation token, a Link rel=next, CDOT's next-offset, and the
+ * count some feeds send of their whole list (ALGO's X-Total-Count, CrewCast's X-Features-Count).
+ */
 function pagingOf(headers) {
   return { token: !!headers.get('x-continuation-token'), link: /rel="?next"?/i.test(headers.get('link') ?? ''),
-    pageSize: headers.get('next-offset') ? Number(headers.get('page-size')) || null : null };
+    pageSize: headers.get('next-offset') ? Number(headers.get('page-size')) || null : null,
+    total: Number(headers.get('x-total-count') ?? headers.get('x-features-count')) || null };
+}
+
+// An ArcGIS layer is read page by page; past this many pages something is wrong (HDOT and TDOT hold one page today).
+const ARCGIS_MAX_PAGES = 50;
+/**
+ * Every page of an ArcGIS query (hidot, tdot-smartway), as one FeatureCollection: resultOffset moves on by the features read,
+ * in OBJECTID order, until a page neither says exceededTransferLimit nor comes back full. Checked live 2027-01-02: pages of
+ * 7 gave the same 14 HDOT and 60 TDOT closures as one page. `unchanged` when every page's bytes are as last run.
+ */
+async function arcgisBody(source, fetchImpl, seen) {
+  const size = Number(new URL(source.url).searchParams.get('resultRecordCount')) || null;
+  const features = [], hashes = [];
+  let first = null;
+  for (let page = 0; ; page++) {
+    if (page >= ARCGIS_MAX_PAGES) throw new Error(`${source.id}: more than ${ARCGIS_MAX_PAGES} pages`);
+    const url = new URL(source.url);
+    url.searchParams.set('resultOffset', String(features.length));
+    const body = await getBody(url.toString(), fetchImpl, null, source.headers);
+    const list = asArray(body.json?.features, source.id);
+    first ??= body;
+    hashes.push(body.stamp.hash);
+    features.push(...list);
+    const flagged = !!(body.json?.properties?.exceededTransferLimit || body.json?.exceededTransferLimit);
+    if (flagged && !list.length) throw new Error(`${source.id}: an empty page says more features follow`);
+    // The flag is ArcGIS's own; a full page without it is read on too, in case a server stops sending it.
+    if (!flagged && !(size && list.length >= size)) break;
+  }
+  const stamp = { etag: null, modified: first.stamp.modified, hash: hashes.length === 1 ? hashes[0] : sha256(hashes.join(',')) };
+  if (seen?.hash && seen.hash === stamp.hash) return { unchanged: true, stamp, paging: {} };
+  return { json: { type: 'FeatureCollection', features }, stamp, paging: {} };
 }
 
 /**
- * Why a feed's body is only its first page, or null. Audit 2026-12-12: no connected feed pages today (VDOT is one 10 MB
- * file; CDOT sends next-offset on every answer but its 298 events fit its 300 page, and the offset returns the same page).
- * ponytail: a feed that starts paging is flagged (coverage partial, freshness alerts), not followed: each provider's next-
- * page request is its own and untested until one needs it.
+ * Why a feed's body is only part of its list, or null. ArcGIS layers are followed page by page (arcgisBody); the rest are
+ * flagged (coverage partial, freshness alerts), because no connected feed has a next page that can be asked for.
+ * Audit of all 69 feeds from GitHub's runners, 2027-01-02: none sends a next link or continuation token; ALGO and CrewCast
+ * send their whole count and it matched. CDOT sends next-offset and page-size 300 on every answer (29 events too), but the
+ * cursor is a Datastore one over its cache record (RTDHCache "rtdh_cache_latest"), and every request tried (the cursor with
+ * or without its b'' wrapper as offset, nextOffset, next-offset, next_offset, startOffset, start, or an offset header;
+ * page=2; limit, pageSize, page-size, page_size, size 2000) answered the same events. Whether CDOT holds more than 300 is
+ * not known: it has never sent more (288-300 on 2027-01-01, three runs at exactly 300), so 300 stays flagged.
+ * SDX (Wyoming) answers 400 to every page-size parameter, so its token could not be tested.
  */
 export function morePages(body) {
   const json = oneWrapped(body.json), items = Array.isArray(json) ? json.length : json?.features?.length ?? json?.data?.length ?? json?.values?.length ?? 0;
   if (body.paging?.token) return 'X-Continuation-Token';
   if (body.paging?.link || json?.links?.some?.((l) => l?.rel === 'next')) return 'a next link';
   if (body.paging?.pageSize && items >= body.paging.pageSize) return `a full page of ${body.paging.pageSize}`;
+  if (json != null && body.paging?.total && items < body.paging.total) return `${items} of the ${body.paging.total} it counts`;
   return null;
 }
 
@@ -708,7 +749,7 @@ async function refreshFeed(source, prev, { store, known, now, fetchImpl, secrets
   };
   try {
     const seen = prev?.normalizedObjectKey ? { ...prev.validators, hash: prev.sourceBodyHash } : null;
-    const body = await getBody(source.url, fetchImpl, seen, source.headers);
+    const body = source.arcgis ? await arcgisBody(source, fetchImpl, seen) : await getBody(source.url, fetchImpl, seen, source.headers);
     if (body.unchanged) {
       // A 304 or the same bytes: confirmed again (lastValidatedAt moves), published time does not.
       const { rows, fix } = await snapshot(prev.normalizedObjectKey);
