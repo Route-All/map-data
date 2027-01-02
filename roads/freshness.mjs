@@ -5,6 +5,9 @@
 // - the events manifest was built over 3 h ago (the hourly publisher has stopped);
 // - a road-work feed's last successful check (lastValidatedAt) is over 24 h old, or it never had one;
 // - a feed's snapshot row count fell more than 50% from the previous manifest (from 20 rows up);
+// - a feed still answers but none of its events has changed in 7 days (newestUpdate), from 20 events up; fewer is a WARN
+//   line. DriveTexas (2,107 events) stopped changing on 2026-12-16 and South Dakota (58) on 12-15 while both read fresh;
+//   on 2027-01-02 every other feed had changed within 3.8 days;
 // - a feed is skipped for any reason but "outside the US", or an active keyless feed in the manifest's registry
 //   copy is in neither `feeds` nor `skipped` (a US feed lost, events.mjs usOnly); a manifest with no registry copy is a WARN line;
 // - the road build is 35 days old, or fuel prices are over 15 days old.
@@ -13,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const HOUR = 3_600_000;
+const STALE_DAYS = 7, STALE_MIN_EVENTS = 20;
 const origin = process.argv[2] ?? 'https://tiles.routeall.app';
 const get = async (key) => {
   if (!/^https?:/.test(origin)) return JSON.parse(fs.readFileSync(path.join(origin, key), 'utf8'));
@@ -40,9 +44,18 @@ await check('events', async () => {
     // A source that has never answered (NM 503, NY's HTML page) carries no data to go stale: skipped, noted,
     // not failed (owner, 2026-10-31). One that answered before and stopped is still an alert.
     if (!f.lastValidatedAt) console.log(`SKIP events/${id}: has never answered (${f.error ?? f.status})`);
-    else if (age(f.lastValidatedAt) > 24) alerts.push(`events/${id}: last checked ${age(f.lastValidatedAt).toFixed(1)} h ago (${f.error ?? f.status})`);
+    else if (age(f.lastValidatedAt) > 24) {
+      // A feed another one is standing in for (events.mjs STAND_INS) is covered: said, not failed.
+      const line = `events/${id}: last checked ${age(f.lastValidatedAt).toFixed(1)} h ago (${f.error ?? f.status})`;
+      const standIn = Object.entries(manifest.feeds).find(([, b]) => b.standsInFor?.feed === id && b.standsInFor.active);
+      if (standIn) console.log(`WARN ${line}; ${standIn[0]} stands in`); else alerts.push(line);
+    }
     const before = previous?.feeds?.[id]?.total;
     if (f.morePages) alerts.push(`events/${id}: only the first page is read (${f.morePages})`);
+    if (f.status === 'fresh' && f.newestUpdate && age(f.newestUpdate) > STALE_DAYS * 24) {
+      const line = `events/${id}: answers, but none of its ${f.total ?? 0} events has changed since ${f.newestUpdate} (${(age(f.newestUpdate) / 24).toFixed(1)} days)`;
+      if ((f.total ?? 0) >= STALE_MIN_EVENTS) alerts.push(line); else console.log(`WARN ${line}`);
+    }
     if (before >= 20 && (f.total ?? 0) < before / 2) alerts.push(`events/${id}: ${f.total ?? 0} rows, down from ${before}`);
   }
   // A feed may stay out of `feeds` only as a non-US skip (events.mjs usOnly). Checked against the registry copy this
